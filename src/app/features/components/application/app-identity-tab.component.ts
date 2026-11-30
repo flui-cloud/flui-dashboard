@@ -9,6 +9,7 @@ import {
   AppIdentityService,
   IdentityInstall,
   IdentityUser,
+  InvitationResult,
 } from '../../service/app-identity.service';
 import { consoleError } from '../database-console/search-format';
 import { FlPanel } from '../../../ui/patterns/panel';
@@ -38,6 +39,23 @@ const USER_STATE: Record<IdentityUser['state'], string> = {
   locked: 'Locked',
 };
 
+const MAIL_REASON: Record<string, string> = {
+  no_transactional_connection:
+    'No transactional mail provider is connected yet (Mail → Providers).',
+  no_sender:
+    'There is no sender address: give the transactional provider a sending domain, or set one.',
+  sender_not_ready: 'The transactional mail provider is not ready to send yet (Mail → Readiness).',
+  endpoint_unknown: 'Flui cannot tell this identity install where to send its mail.',
+  identity_provider_unreachable: 'Flui cannot reach this identity install right now.',
+  sync_failed: 'The last attempt to set up its mail failed.',
+  unmanaged: 'This install predates the key Flui manages it with. Reinstall it.',
+  disabled: 'Sign-in mail for identity installs is turned off on this installation.',
+};
+
+function mailReason(reason: string | null | undefined): string {
+  return (reason && MAIL_REASON[reason]) || 'Its mail does not go through Flui yet.';
+}
+
 @Component({
   selector: 'app-identity-tab',
   imports: [
@@ -65,6 +83,23 @@ const USER_STATE: Record<IdentityUser['state'], string> = {
     }
 
     @if (isServer()) {
+      @if (notice(); as n) {
+        <fl-alert [tone]="n.tone" [title]="n.title" data-testid="identity-notice">
+          {{ n.body }}
+          <button alertActions flButton="ghost" size="sm" type="button" (click)="notice.set(null)">
+            Dismiss
+          </button>
+        </fl-alert>
+      }
+      @if (mailUnavailable(); as why) {
+        <fl-alert
+          tone="warning"
+          title="Invitations are not mailed yet"
+          data-testid="identity-mail-warning"
+        >
+          People you invite are created, but receive no email until this is fixed. {{ why }}
+        </fl-alert>
+      }
       <fl-panel
         title="People"
         [count]="loading() ? null : users().length"
@@ -127,15 +162,28 @@ const USER_STATE: Record<IdentityUser['state'], string> = {
                     </td>
                     <td><fl-status [tone]="userTone[u.state]" [label]="userState[u.state]" /></td>
                     <td class="is-fit">
-                      <button
-                        flButton
-                        size="sm"
-                        type="button"
-                        [disabled]="busy()"
-                        (click)="toggle(u)"
-                      >
-                        {{ u.state === 'blocked' ? 'Unblock' : 'Block' }}
-                      </button>
+                      <div class="flex gap-2">
+                        @if (u.state === 'invited') {
+                          <button
+                            flButton
+                            size="sm"
+                            type="button"
+                            [disabled]="busy()"
+                            (click)="resend(u)"
+                          >
+                            Resend invitation
+                          </button>
+                        }
+                        <button
+                          flButton
+                          size="sm"
+                          type="button"
+                          [disabled]="busy()"
+                          (click)="toggle(u)"
+                        >
+                          {{ u.state === 'blocked' ? 'Unblock' : 'Block' }}
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 }
@@ -250,6 +298,16 @@ export class AppIdentityTabComponent {
   readonly loading = signal(false);
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
+  readonly mail = signal<IdentityInstall['mail'] | null>(null);
+  readonly notice = signal<{
+    tone: 'info' | 'warning';
+    title: string;
+    body: string;
+  } | null>(null);
+  readonly mailUnavailable = computed(() => {
+    const mail = this.mail();
+    return mail && mail.state !== 'active' ? mailReason(mail.reason) : null;
+  });
   readonly userTone = USER_TONE;
   readonly userState = USER_STATE;
 
@@ -285,7 +343,11 @@ export class AppIdentityTabComponent {
     try {
       if (this.isServer()) {
         const install = this.installId_();
-        if (install) this.users.set(await firstValueFrom(this.identity.users(install)));
+        if (install) {
+          this.users.set(await firstValueFrom(this.identity.users(install)));
+          const installs = await firstValueFrom(this.identity.installs());
+          this.mail.set(installs.find((i) => i.identityInstallId === install)?.mail ?? null);
+        }
       } else {
         this.link.set(await firstValueFrom(this.identity.link(app.id)));
         const installs = await firstValueFrom(this.identity.installs());
@@ -302,16 +364,27 @@ export class AppIdentityTabComponent {
   invite(): Promise<void> {
     const install = this.installId_();
     if (!install) return Promise.resolve();
+    const email = this.email.trim();
     return this.run(async () => {
-      await firstValueFrom(
+      const result = await firstValueFrom(
         this.identity.invite(install, {
-          email: this.email.trim(),
+          email,
           givenName: this.givenName.trim(),
           familyName: this.familyName.trim(),
         }),
       );
       this.email = this.givenName = this.familyName = '';
+      this.notice.set(invitationNotice(result, email));
       await this.load();
+    });
+  }
+
+  resend(user: IdentityUser): Promise<void> {
+    const install = this.installId_();
+    if (!install) return Promise.resolve();
+    return this.run(async () => {
+      const result = await firstValueFrom(this.identity.resendInvite(install, user.id));
+      this.notice.set(invitationNotice(result, user.email ?? user.username));
     });
   }
 
@@ -351,4 +424,22 @@ export class AppIdentityTabComponent {
       this.link.set(null);
     });
   }
+}
+
+function invitationNotice(
+  result: InvitationResult,
+  who: string,
+): { tone: 'info' | 'warning'; title: string; body: string } {
+  if (result.mail === 'will_send') {
+    return {
+      tone: 'info',
+      title: 'Invitation sent',
+      body: `${who} receives an email to set their password.`,
+    };
+  }
+  return {
+    tone: 'warning',
+    title: 'No email was sent',
+    body: `${who} is invited but receives nothing yet. ${mailReason(result.reason)} Then use Resend invitation.`,
+  };
 }

@@ -9,6 +9,14 @@ export interface IdentityInstall {
   name: string;
   issuer: string | null;
   managed: boolean;
+  mail?: { state: 'active' | 'attention' | 'not_configured' | 'error'; reason: string | null };
+}
+
+/** Whether the identity install's own mail carries the invitation. */
+export interface InvitationResult {
+  id: string;
+  mail: 'will_send' | 'not_configured';
+  reason?: string;
 }
 
 export interface IdentityUser {
@@ -50,10 +58,19 @@ export class AppIdentityService {
   invite(
     installId: string,
     person: { email: string; givenName: string; familyName: string },
-  ): Observable<{ id: string }> {
-    return this.http.post<{ id: string }>(
+  ): Observable<InvitationResult> {
+    return this.http.post<InvitationResult>(
       this.api(`/identity/installs/${encodeURIComponent(installId)}/users`),
       person,
+    );
+  }
+
+  resendInvite(installId: string, userId: string): Observable<InvitationResult> {
+    return this.http.post<InvitationResult>(
+      this.api(
+        `/identity/installs/${encodeURIComponent(installId)}/users/${encodeURIComponent(userId)}/resend-invite`,
+      ),
+      {},
     );
   }
 
