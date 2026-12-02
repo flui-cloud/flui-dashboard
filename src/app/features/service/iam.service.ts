@@ -181,7 +181,7 @@ export class IamService {
       });
   }
 
-  private loadGrants(): void {
+  loadGrants(): void {
     this.http.get<ApiRoleBinding[]>(`${this.iamBase}/grants`).subscribe({
       next: (rows) => this._grants.set(rows.map((r) => toGrantRecord(r))),
       error: () => this._grants.set([]),
@@ -466,7 +466,7 @@ export class IamService {
     return e?.error?.message ?? e?.message ?? 'Unexpected error';
   }
 
-  private fail(action: string, err: unknown): void {
+  fail(action: string, err: unknown): void {
     this.notify.add({
       title: `Couldn't ${action}`,
       body: this.errorMessage(err),

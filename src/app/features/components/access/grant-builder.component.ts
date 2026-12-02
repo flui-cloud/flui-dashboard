@@ -13,6 +13,7 @@ import {
   AccessScope,
   GrantDuration,
   PLATFORM_OPERATOR_ROLE,
+  INSTALLATION_KEYS_ROLE,
   ScopeKind,
   formatWhen,
   grantExpiry,
@@ -54,11 +55,13 @@ export class GrantBuilderComponent implements OnInit {
 
   ngOnInit(): void {
     const role = this.presetRole();
-    if (role) this.role.set(role);
+    if (role) this.onRoleChosen(role);
     const duration = this.presetDuration();
     if (duration) this.duration.set(duration);
-    else if (role === PLATFORM_OPERATOR_ROLE) this.duration.set('1d');
   }
+
+  /** Whether the scope is fixed by the role rather than chosen. */
+  readonly scopeFixed = computed(() => this.role() === INSTALLATION_KEYS_ROLE);
 
   readonly expiryPreview = computed(() => grantExpiry(this.duration(), this.endDate()));
 
@@ -155,11 +158,14 @@ export class GrantBuilderComponent implements OnInit {
   }
 
   onRole(e: Event): void {
-    const role = this.value(e) as AccessRole;
+    this.onRoleChosen(this.value(e) as AccessRole);
+  }
+
+  private onRoleChosen(role: AccessRole): void {
     this.role.set(role);
-    if (role === PLATFORM_OPERATOR_ROLE && this.duration() === 'never') {
-      this.duration.set('1d');
-    }
+    const temporary = role === PLATFORM_OPERATOR_ROLE || role === INSTALLATION_KEYS_ROLE;
+    if (temporary && this.duration() === 'never') this.duration.set('1d');
+    if (role === INSTALLATION_KEYS_ROLE) this.scopeKind.set('everything');
   }
 
   onDuration(e: Event): void {

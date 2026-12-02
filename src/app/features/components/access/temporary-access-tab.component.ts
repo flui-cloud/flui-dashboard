@@ -1,6 +1,9 @@
 import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
+import { map } from 'rxjs';
 import { provideIcons } from '@ng-icons/core';
 import { lucideChevronDown, lucideChevronRight, lucideCirclePlus } from '@ng-icons/lucide';
 import { FlPanel } from '../../../ui/patterns/panel';
@@ -10,16 +13,20 @@ import { FlButton } from '../../../ui/primitives/button';
 import { FlIcon } from '../../../ui/primitives/icon';
 import { FlTag } from '../../../ui/primitives/tag';
 import { IamService } from '../../service/iam.service';
+import { AccessRequestsService } from '../../service/access-requests.service';
 import { AuditService } from '../../service/audit.service';
 import { MaskModeService } from '../../../core/services/mask-mode.service';
+import { AuthService } from '../../../core/services/auth.service';
 import { CanDirective } from '../../../core/directives/can.directive';
 import { GrantBuilderComponent } from './grant-builder.component';
 import { AuditEventListComponent } from './audit-event-list.component';
 import {
   AccessBinding,
+  AccessRequestRecord,
   GrantRecord,
   PLATFORM_OPERATOR_ROLE,
   formatWhen,
+  requestLength,
   temporaryGrants,
   timeLeft,
 } from '../../model/iam.model';
@@ -58,6 +65,46 @@ interface ActivityState {
         [presetRole]="platformOperator"
         presetDuration="1d"
       />
+    }
+
+    @if (linkedOutcome(); as outcome) {
+      <p class="text-sm" role="status" data-testid="linked-request-outcome">{{ outcome }}</p>
+    }
+
+    @if (accessRequests.pending().length) {
+      <fl-panel title="Requests" [count]="accessRequests.pending().length" data-testid="access-requests">
+        @for (r of accessRequests.pending(); track r.id) {
+          <div
+            class="fl-stack request"
+            [class.request--linked]="r.id === linkedRequest()"
+            [attr.aria-current]="r.id === linkedRequest() ? 'true' : null"
+            [attr.data-testid]="r.id === linkedRequest() ? 'linked-request' : null"
+          >
+            <div>
+              <strong>{{ r.requesterEmail }}</strong> asks for the data of
+              <strong>{{ r.scopeLabel }}</strong> for {{ lengthOf(r.durationMinutes) }}.
+            </div>
+            <div class="text-sm">{{ r.reason }}</div>
+            @if (isMine(r)) {
+              <div style="display: flex; gap: var(--fl-space-2); align-items: center">
+                <span class="text-sm">Your request: somebody else answers it.</span>
+                <button flButton="ghost" size="sm" type="button" (click)="accessRequests.withdraw(r.id)">
+                  Withdraw
+                </button>
+              </div>
+            } @else {
+              <div *fluiCan="'iam:assign-role'" style="display: flex; gap: var(--fl-space-2)">
+                <button flButton="primary" size="sm" type="button" (click)="accessRequests.decide(r.id, 'approve')">
+                  Approve
+                </button>
+                <button flButton="ghost" size="sm" type="button" (click)="accessRequests.decide(r.id, 'reject')">
+                  Turn down
+                </button>
+              </div>
+            }
+          </div>
+        }
+      </fl-panel>
     }
 
     <fl-panel title="Active" [count]="split().active.length" [flush]="true">
@@ -227,9 +274,23 @@ interface ActivityState {
       </div>
     </ng-template>
   `,
+  styles: [
+    `
+      .request {
+        padding-block: var(--fl-space-3);
+      }
+      .request--linked {
+        padding-inline: var(--fl-space-3);
+        background: var(--fl-accent-soft);
+        outline: 2px solid var(--fl-accent);
+        border-radius: var(--fl-radius-md);
+      }
+    `,
+  ],
 })
 export class TemporaryAccessTabComponent {
   protected readonly iam = inject(IamService);
+  protected readonly accessRequests = inject(AccessRequestsService);
   private readonly audit = inject(AuditService);
   private readonly maskMode = inject(MaskModeService);
 
@@ -237,6 +298,39 @@ export class TemporaryAccessTabComponent {
   readonly revoke = output<GrantRecord>();
 
   protected readonly platformOperator = PLATFORM_OPERATOR_ROLE;
+
+  protected readonly lengthOf = requestLength;
+  private readonly auth = inject(AuthService);
+
+  /** A request is answered by somebody else; its author can only take it back. */
+  protected isMine(r: AccessRequestRecord): boolean {
+    const me = this.auth.currentUser()?.email;
+    return !!me && me.toLowerCase() === r.requesterEmail.toLowerCase();
+  }
+
+  /** The request a mail linked to, picked out on the page. */
+  readonly linkedRequest = toSignal(
+    inject(ActivatedRoute).queryParamMap.pipe(map((p) => p.get('request'))),
+    { initialValue: null },
+  );
+
+  /** What already happened to the linked request, when somebody answered it first. */
+  readonly linkedOutcome = computed(() => {
+    const id = this.linkedRequest();
+    const r = id ? this.accessRequests.requests().find((x) => x.id === id) : undefined;
+    if (!r || r.status === 'pending') return null;
+    const by = r.decidedBy ? ` by ${r.decidedBy}` : '';
+    switch (r.status) {
+      case 'approved':
+        return `${r.requesterEmail}'s request for ${r.scopeLabel} was already approved${by}.`;
+      case 'rejected':
+        return `${r.requesterEmail}'s request for ${r.scopeLabel} was already turned down${by}.`;
+      case 'withdrawn':
+        return `${r.requesterEmail} withdrew the request for ${r.scopeLabel}.`;
+      default:
+        return `The request for ${r.scopeLabel} lapsed without an answer.`;
+    }
+  });
 
   readonly showBuilder = signal(false);
   readonly showEnded = signal(false);
@@ -246,6 +340,7 @@ export class TemporaryAccessTabComponent {
   readonly split = computed(() => temporaryGrants(this.iam.grants()));
 
   constructor() {
+    this.accessRequests.load();
     let first = true;
     effect(() => {
       this.maskMode.enabled();

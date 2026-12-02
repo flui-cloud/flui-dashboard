@@ -35,12 +35,17 @@
           </select>
         </span>
       </fl-field>
-      <fl-field label="What" for="gb-what">
+      <fl-field
+        label="What"
+        for="gb-what"
+        [hint]="scopeFixed() ? 'The installation keys are held over the whole installation. Add them to a role that already reaches those screens.' : ''"
+      >
         <span class="fl-select-wrap">
           <select
             id="gb-what"
             aria-labelledby="gb-what-label"
             class="fl-select"
+            [disabled]="scopeFixed()"
             (change)="onScopeKind($event)"
           >
             <option value="everything" [selected]="scopeKind() === 'everything'">Everything</option>
@@ -210,6 +215,12 @@
       <span class="font-medium">Preview</span>
       @if (!scope()) {
         <p class="text-fl-ink-muted">Complete the grant above to see what it applies to.</p>
+      } @else if (scopeFixed()) {
+        <p data-testid="installation-keys-preview">
+          Opens no application and no screen on its own. It lets whoever already reaches them
+          change the installation's keys: cloud provider accounts, DNS zones and their
+          certificates, mail connections and object storage.
+        </p>
       } @else if (scope()!.type === 'section') {
         <p>
           Applies to portal section

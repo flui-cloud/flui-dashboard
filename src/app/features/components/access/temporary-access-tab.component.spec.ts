@@ -1,11 +1,15 @@
+import { AccessRequestRecord } from '../../model/iam.model';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
-import { of } from 'rxjs';
+import { BehaviorSubject, of } from 'rxjs';
+import { ActivatedRoute, ParamMap, convertToParamMap } from '@angular/router';
 import { TemporaryAccessTabComponent } from './temporary-access-tab.component';
 import { GrantBuilderComponent } from './grant-builder.component';
 import { IamService } from '../../service/iam.service';
+import { AccessRequestsService } from '../../service/access-requests.service';
 import { AuditService } from '../../service/audit.service';
 import { PermissionService } from '../../../core/services/permission.service';
+import { AuthService } from '../../../core/services/auth.service';
 import { GrantRecord, temporaryGrants } from '../../model/iam.model';
 
 const HOUR = 3600_000;
@@ -43,6 +47,24 @@ describe('TemporaryAccessTabComponent', () => {
   let fixture: ComponentFixture<TemporaryAccessTabComponent>;
   let list: jasmine.Spy;
   const grants = signal<GrantRecord[]>([]);
+  const pendingRequests = signal<AccessRequestRecord[]>([]);
+  const requests = signal<AccessRequestRecord[]>([]);
+  const decideRequest = jasmine.createSpy('decideRequest');
+  const withdrawRequest = jasmine.createSpy('withdrawRequest');
+  const me = signal<{ userId: string; email: string } | null>({ userId: 'own', email: 'owner@acme.example' });
+  const query = new BehaviorSubject<ParamMap>(convertToParamMap({}));
+  const request = (over: Partial<AccessRequestRecord> = {}): AccessRequestRecord => ({
+    id: 'r1',
+    requesterEmail: 'op@support.example',
+    scopeLabel: 'application shop-api',
+    reason: 'Checkout fails with a database error.',
+    durationMinutes: 120,
+    status: 'pending',
+    decidedBy: null,
+    decisionNote: null,
+    createdAt: new Date().toISOString(),
+    ...over,
+  });
 
   beforeEach(async () => {
     list = jasmine.createSpy('list').and.returnValue(
@@ -86,6 +108,18 @@ describe('TemporaryAccessTabComponent', () => {
             sectionName: (k: string) => k,
           },
         },
+        {
+          provide: AccessRequestsService,
+          useValue: {
+            pending: pendingRequests,
+            requests,
+            load: () => undefined,
+            decide: decideRequest,
+            withdraw: withdrawRequest,
+          },
+        },
+        { provide: AuthService, useValue: { currentUser: me } },
+        { provide: ActivatedRoute, useValue: { queryParamMap: query } },
         { provide: AuditService, useValue: { list } },
         {
           provide: PermissionService,
@@ -104,6 +138,65 @@ describe('TemporaryAccessTabComponent', () => {
     (Array.from(fixture.nativeElement.querySelectorAll('button')) as HTMLButtonElement[]).find(
       (b) => b.textContent?.trim().startsWith(label),
     );
+
+  it('puts pending requests on top, with a way to answer them', () => {
+    pendingRequests.set([
+      {
+        id: 'r1',
+        requesterEmail: 'op@support.example',
+        scopeLabel: 'application shop-api',
+        reason: 'Checkout fails with a database error.',
+        durationMinutes: 120,
+        status: 'pending',
+        decidedBy: null,
+        decisionNote: null,
+        createdAt: new Date().toISOString(),
+      },
+    ]);
+    fixture.detectChanges();
+    expect(text()).toContain('op@support.example asks for the data of application shop-api for 2 h.');
+    button('Approve')!.click();
+    expect(decideRequest).toHaveBeenCalledWith('r1', 'approve');
+    pendingRequests.set([]);
+  });
+
+  it('picks out the request a mail linked to, and reads its length as asked', () => {
+    query.next(convertToParamMap({ request: 'r2' }));
+    const linked = request({ id: 'r2', durationMinutes: 45 });
+    pendingRequests.set([request(), linked]);
+    requests.set([request(), linked]);
+    fixture.detectChanges();
+    const picked = fixture.nativeElement.querySelector('[data-testid="linked-request"]') as HTMLElement;
+    expect(picked.textContent).toContain('for 45 min.');
+    expect(picked.getAttribute('aria-current')).toBe('true');
+    expect(fixture.nativeElement.querySelectorAll('[aria-current="true"]')).toHaveSize(1);
+    pendingRequests.set([]);
+    requests.set([]);
+    query.next(convertToParamMap({}));
+  });
+
+  it('offers only to withdraw a request of one\'s own, since somebody else answers it', () => {
+    me.set({ userId: 'op', email: 'OP@support.example' });
+    pendingRequests.set([request()]);
+    fixture.detectChanges();
+    expect(button('Approve')).toBeUndefined();
+    expect(text()).toContain('Your request: somebody else answers it.');
+    button('Withdraw')!.click();
+    expect(withdrawRequest).toHaveBeenCalledWith('r1');
+    pendingRequests.set([]);
+    me.set({ userId: 'own', email: 'owner@acme.example' });
+  });
+
+  it('says who answered a linked request first', () => {
+    query.next(convertToParamMap({ request: 'r1' }));
+    requests.set([request({ status: 'approved', decidedBy: 'owner@acme.example' })]);
+    fixture.detectChanges();
+    expect(text()).toContain(
+      "op@support.example's request for application shop-api was already approved by owner@acme.example.",
+    );
+    requests.set([]);
+    query.next(convertToParamMap({}));
+  });
 
   it('lists only active temporary grants, with ended ones collapsed', () => {
     grants.set([

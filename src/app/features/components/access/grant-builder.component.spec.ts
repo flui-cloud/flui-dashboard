@@ -30,6 +30,7 @@ describe('GrantBuilderComponent end of a grant', () => {
             grantableRoles: signal([
               role('viewer', 'Viewer'),
               role('platform_operator', 'Platform operator'),
+              role('installation_keys', 'Installation keys'),
             ]),
             clusters: signal([]),
             projects: signal([]),
@@ -113,6 +114,19 @@ describe('GrantBuilderComponent end of a grant', () => {
     fixture.componentInstance.save();
     expect(addGrant.calls.mostRecent().args[0].role).toBe('platform_operator');
     expect(addGrant.calls.mostRecent().args[1]).toBeNull();
+  });
+
+  it('holds the installation keys over everything, for a day by default', async () => {
+    await build();
+    select('gb-what', 'cluster');
+    select('gb-role', 'installation_keys');
+    expect(fixture.componentInstance.scopeKind()).toBe('everything');
+    expect(fixture.componentInstance.duration()).toBe('1d');
+    const what = fixture.nativeElement.querySelector('#gb-what') as HTMLSelectElement;
+    expect(what.disabled).toBeTrue();
+    expect(text()).toContain('held over the whole installation');
+    expect(text()).toContain('Opens no application and no screen on its own.');
+    expect(text()).not.toContain('Applies to');
   });
 
   it('opens with a preset role and end', async () => {
