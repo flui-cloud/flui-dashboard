@@ -21,6 +21,7 @@ import { RemoveWorkerDialogComponent } from './remove-worker-dialog.component';
 import { ResizeNodeDialogComponent } from './resize-node-dialog.component';
 import { ByosConnectNodeDialogComponent } from './byos-connect-node-dialog.component';
 import { NodeRow, buildNodeRows, isMasterNode } from './cluster-nodes-rows';
+import { ClusterNodeMaintenanceCardComponent } from './cluster-node-maintenance-card.component';
 
 @Component({
   selector: 'cluster-nodes-tab',
@@ -40,6 +41,7 @@ import { NodeRow, buildNodeRows, isMasterNode } from './cluster-nodes-rows';
     RemoveWorkerDialogComponent,
     ResizeNodeDialogComponent,
     ByosConnectNodeDialogComponent,
+    ClusterNodeMaintenanceCardComponent,
   ],
   providers: [provideIcons({ lucidePlus, lucideRefreshCw, lucideServer })],
   host: { class: 'fl-stack' },
@@ -184,6 +186,12 @@ import { NodeRow, buildNodeRows, isMasterNode } from './cluster-nodes-rows';
           </div>
         }
       </fl-panel>
+    }
+
+    @if (cluster()?.id; as cid) {
+      @if (!isByos()) {
+        <app-cluster-node-maintenance-card [clusterId]="cid" />
+      }
     }
 
     @if (showByosDialog() && cluster()?.id; as cid) {
