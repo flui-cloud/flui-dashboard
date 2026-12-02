@@ -140,6 +140,7 @@ internal-docs/
 /tools/*
 !/tools/theme/
 !/tools/slop/
+!/tools/ci/
 structure.sh
 build.log
 build-output.log
