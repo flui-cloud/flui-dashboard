@@ -1,4 +1,4 @@
-import { Injectable, inject, signal, computed, effect, OnDestroy } from '@angular/core';
+import { Injectable, inject, signal, computed, effect, untracked, OnDestroy } from '@angular/core';
 import { AppRuntimeWebSocketService } from '../../features/service/app-runtime-websocket.service';
 import { ClusterIssuerWebSocketService } from '../../features/service/cluster-issuer-websocket.service';
 import { UserEventsService } from './user-events.service';
@@ -47,7 +47,9 @@ export interface AppNotification {
   source: NotificationSource;
 }
 
-const STORAGE_KEY = 'flui-notifications';
+/** Before the bell was kept per person, every account on a browser shared this one. */
+const SHARED_STORAGE_KEY = 'flui-notifications';
+const storageKey = (userId: string) => `flui-notifications:${userId}`;
 const MAX_NOTIFICATIONS = 50;
 const DEFAULT_TTL = 7 * 24 * 60 * 60 * 1000;
 const WEBSOCKET_TTL = 24 * 60 * 60 * 1000; // 24h — cluster/app IDs become stale after recreation
@@ -59,7 +61,9 @@ export class NotificationService implements OnDestroy {
   private readonly userEvents = inject(UserEventsService);
   private readonly authService = inject(AuthService);
 
-  private readonly _notifications = signal<AppNotification[]>(this.loadFromStorage());
+  private readonly _notifications = signal<AppNotification[]>([]);
+  /** Whose bell is on screen, and so under which key it is kept. */
+  private owner: string | null = null;
   readonly notifications = this._notifications.asReadonly();
   readonly unreadCount = computed(() => this._notifications().filter((n) => !n.read).length);
   readonly hasUnread = computed(() => this.unreadCount() > 0);
@@ -70,21 +74,53 @@ export class NotificationService implements OnDestroy {
   private readonly cleanupInterval: ReturnType<typeof setInterval> | null = null;
 
   constructor() {
-    this.applyTtlFilter();
+    this.forgetStored(SHARED_STORAGE_KEY);
 
-    // Persist to localStorage on every change
     effect(() => {
       const data = this._notifications();
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      if (this.owner) {
+        try {
+          localStorage.setItem(storageKey(this.owner), JSON.stringify(data));
+        } catch {
+          /* storage unavailable: the bell still works for this page */
+        }
+      }
     });
 
     // Periodic TTL cleanup every 5 minutes
     this.cleanupInterval = setInterval(() => this.applyTtlFilter(), 5 * 60_000);
 
     effect(() => {
-      const userId = this.authService.currentUser()?.userId;
-      if (userId) this.userEvents.connect(userId);
+      const userId = this.authService.currentUser()?.userId || null;
+      untracked(() => this.showBellOf(userId));
     });
+  }
+
+  /**
+   * The bell belongs to whoever is signed in. When that person leaves, what
+   * they were told leaves with them — the list, the copy in this browser and
+   * the socket that delivered it — so the next account here starts empty.
+   */
+  private showBellOf(userId: string | null): void {
+    if (userId === this.owner) return;
+    const previous = this.owner;
+    this.owner = null;
+    if (previous) this.forgetStored(storageKey(previous));
+    this._notifications.set(userId ? this.loadFromStorage(userId) : []);
+    this.owner = userId;
+    if (userId) {
+      this.userEvents.connect(userId);
+    } else {
+      this.userEvents.disconnect();
+    }
+  }
+
+  private forgetStored(key: string): void {
+    try {
+      localStorage.removeItem(key);
+    } catch {
+      /* nothing stored, or storage unavailable */
+    }
   }
 
   bootstrapWebSocketListeners(): void {
@@ -316,9 +352,9 @@ export class NotificationService implements OnDestroy {
     return `notif-${Date.now()}-${Math.random().toString(36).slice(2)}`;
   }
 
-  private loadFromStorage(): AppNotification[] {
+  private loadFromStorage(userId: string): AppNotification[] {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      const raw = localStorage.getItem(storageKey(userId));
       if (!raw) return [];
       const parsed: AppNotification[] = JSON.parse(raw).map(
         (n: AppNotification & { createdAt: string }) => ({
