@@ -55,7 +55,7 @@ export interface PlatformUpdateComponentProgress {
 export const WITHOUT_BACKUP_ACKNOWLEDGEMENT =
   'Without a backup, a database migration cannot be undone.';
 
-export type UpgradePhaseKey = 'backup' | 'manifests' | 'images' | 'k3s' | 'verify';
+export type UpgradePhaseKey = 'backup' | 'manifests' | 'images' | 'k3s' | 'certificates' | 'verify';
 
 export interface PlatformUpgradeBlocker {
   phase: string;
@@ -71,6 +71,7 @@ export interface PlatformUpgradePlanCluster {
   files?: { name: string; action: string }[];
   leftAlone?: number;
   steps?: string[];
+  changes?: string[];
   fromVersion?: string | null;
   upToDate: boolean;
   blockers: string[];
@@ -116,6 +117,7 @@ export interface PlatformUpgradePhaseCluster {
   steps?: string[];
   stepIndex?: number;
   nodes?: PlatformUpgradeNodeState[];
+  changes?: string[];
   error?: string;
 }
 

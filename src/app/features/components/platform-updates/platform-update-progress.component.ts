@@ -13,6 +13,7 @@ import {
   isRunningOperation,
   operationStatus,
   operationSubline,
+  phaseClusterLine,
   phaseNote,
   stepLabel,
   stepTone,
@@ -62,7 +63,7 @@ import {
                       @if (phase.key !== 'k3s' && phase.clusters?.length) {
                         <span>
                           @for (c of phase.clusters; track c.clusterId; let last = $last) {
-                            {{ c.clusterName }}: {{ c.status }}{{ last ? '' : ' · ' }}
+                            {{ clusterLine(c) }}{{ last ? '' : ' · ' }}
                           }
                         </span>
                       }
@@ -148,6 +149,7 @@ export class PlatformUpdateProgressComponent {
   protected readonly clock = clockTime;
   protected readonly took = elapsed;
   protected readonly detail = componentDetail;
+  protected readonly clusterLine = phaseClusterLine;
 
   protected note(phase: Parameters<typeof phaseNote>[0]): string | null {
     return phaseNote(phase, this.operation().withoutBackup ?? false);

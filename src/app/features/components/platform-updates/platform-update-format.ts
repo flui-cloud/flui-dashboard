@@ -4,6 +4,7 @@ import {
   PlatformUpdateComponentProgress,
   PlatformUpdateOperation,
   PlatformUpgradePhase,
+  PlatformUpgradePhaseCluster,
 } from '../../service/platform-update.service';
 
 const STEP_TONES: Record<string, StatusTone> = {
@@ -69,6 +70,12 @@ export function phaseNote(phase: PlatformUpgradePhase, withoutBackup: boolean): 
     default:
       return null;
   }
+}
+
+/** One cluster of a phase in progress, with what moved on it when the phase says. */
+export function phaseClusterLine(cluster: PlatformUpgradePhaseCluster): string {
+  const moved = cluster.changes?.length ? ` (${cluster.changes.join(', ')})` : '';
+  return `${cluster.clusterName}: ${cluster.status}${moved}`;
 }
 
 export function componentDetail(component: PlatformUpdateComponentProgress): string {

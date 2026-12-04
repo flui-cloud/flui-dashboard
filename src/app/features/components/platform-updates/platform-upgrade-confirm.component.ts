@@ -111,6 +111,10 @@ import { canApplyPlan, planBlockers } from './platform-upgrade-plan';
                               ' → ' +
                               (cluster.steps ?? []).join(' → ')
                         }}
+                      } @else if (phase.key === 'certificates') {
+                        {{
+                          cluster.upToDate ? 'already in line' : (cluster.changes ?? []).join(', ')
+                        }}
                       } @else {
                         {{
                           cluster.upToDate
