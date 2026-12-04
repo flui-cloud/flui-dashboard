@@ -284,7 +284,9 @@
         >
           <fl-status panelActions [tone]="tone[a.sshAlerts]" [label]="label[a.sshAlerts]" />
           @if (markError(); as message) {
-            <fl-alert tone="error" data-testid="mark-error">{{ message }}</fl-alert>
+            <fl-alert tone="error" title="Not marked as known" data-testid="mark-error">{{
+              message
+            }}</fl-alert>
           }
           @if (
             si.withoutCertificate.length + si.newAddresses.length + si.failedAttempts.length === 0
