@@ -118,6 +118,7 @@ export interface PlatformUpgradePhaseCluster {
   stepIndex?: number;
   nodes?: PlatformUpgradeNodeState[];
   changes?: string[];
+  note?: string;
   error?: string;
 }
 

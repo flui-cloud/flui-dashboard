@@ -74,8 +74,9 @@ export function phaseNote(phase: PlatformUpgradePhase, withoutBackup: boolean): 
 
 /** One cluster of a phase in progress, with what moved on it when the phase says. */
 export function phaseClusterLine(cluster: PlatformUpgradePhaseCluster): string {
-  const moved = cluster.changes?.length ? ` (${cluster.changes.join(', ')})` : '';
-  return `${cluster.clusterName}: ${cluster.status}${moved}`;
+  const detail = cluster.note ?? cluster.changes?.join(', ');
+  const suffix = detail ? ` (${detail})` : '';
+  return `${cluster.clusterName}: ${cluster.status}${suffix}`;
 }
 
 export function componentDetail(component: PlatformUpdateComponentProgress): string {
