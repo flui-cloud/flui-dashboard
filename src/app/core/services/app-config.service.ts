@@ -77,24 +77,27 @@ export class AppConfigService {
           this.config.certificateMode = raw.certificateMode as CertificateMode;
         }
       }),
-      switchMap(() => this.ensureOidcClientId()),
+      switchMap(() => this.alignOidcWithApi()),
       map(() => void 0),
     );
   }
 
-  /** flui-web's config.json (frozen subPath) can serve an empty client id —
-   *  fall back to the API's public auth config so OIDC sign-in still works. */
-  private ensureOidcClientId(): Observable<void> {
-    if (this.config.authMode !== 'oidc' || this.config.oidcClientId) {
+  /**
+   * The API only accepts tokens from its own issuer and client, so those win
+   * over config.json, which can lag behind a domain move. config.json still
+   * stands when the API cannot be reached.
+   */
+  private alignOidcWithApi(): Observable<void> {
+    if (this.config.authMode !== 'oidc') {
       return of(void 0);
     }
     return this.fetchApiAuthConfig().pipe(
       tap((api) => {
-        if (api?.clientId) {
-          this.config.oidcClientId = api.clientId;
-        }
-        if (!this.config.oidcIssuer && api?.issuer) {
+        if (api.issuer) {
           this.config.oidcIssuer = api.issuer;
+        }
+        if (api.clientId) {
+          this.config.oidcClientId = api.clientId;
         }
       }),
       map(() => void 0),
