@@ -218,7 +218,6 @@ const MIN_H = 280;
             <app-ssh-terminal
               [serverId]="session.serverId"
               [serverIp]="session.serverIp"
-              [clusterId]="session.clusterId"
             />
           </div>
         }

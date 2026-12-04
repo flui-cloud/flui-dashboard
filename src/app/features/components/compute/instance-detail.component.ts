@@ -188,13 +188,9 @@ import {
               inst.status !== 'running' ? 'Instance must be running' : 'No IP address available'
             "
             [terminalVisible]="isTerminalVisible()"
-            [showBootstrapKey]="isWorkloadInstance()"
-            [useBootstrapKey]="useBootstrapKey()"
             [serverId]="getServerIdForSsh()"
             [serverIp]="getServerIpForSsh()"
-            [clusterId]="clusterInfo()?.clusterId"
             (toggleTerminal)="toggleTerminal()"
-            (toggleBootstrapKey)="toggleBootstrapKey()"
           />
         }
       } @else {
@@ -301,12 +297,7 @@ export class InstanceDetailComponent implements OnInit, OnDestroy {
     return isControlClusterType(this.instanceClusterType());
   });
 
-  isWorkloadInstance = computed(() => {
-    return this.instanceClusterType() === ClusterType.WORKLOAD;
-  });
-
   isTerminalVisible = signal(false);
-  useBootstrapKey = signal(false);
   canConnectSsh = computed(() => {
     const inst = this.instance();
     return inst?.status === 'running' && inst?.ipConfig?.v4?.ip && this.isManaged();
@@ -411,13 +402,6 @@ export class InstanceDetailComponent implements OnInit, OnDestroy {
 
   toggleTerminal(): void {
     this.isTerminalVisible.update((visible) => !visible);
-  }
-
-  toggleBootstrapKey(): void {
-    this.useBootstrapKey.update((v) => !v);
-    if (this.isTerminalVisible()) {
-      this.isTerminalVisible.set(false);
-    }
   }
 
   getServerIdForSsh(): string {

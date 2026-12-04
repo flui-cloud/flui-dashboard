@@ -129,8 +129,6 @@ import { readTerminalTheme } from './ssh-terminal-theme';
 export class SshTerminalComponent implements OnInit, AfterViewInit, OnDestroy {
   serverId = input.required<string>();
   serverIp = input.required<string>();
-  useBootstrapKey = input<boolean>(false);
-  clusterId = input<string | undefined>(undefined);
 
   private readonly terminalService = inject(TerminalService);
 
@@ -279,8 +277,6 @@ export class SshTerminalComponent implements OnInit, AfterViewInit, OnDestroy {
       {
         cols: actualCols,
         rows: actualRows,
-        useBootstrapKey: this.useBootstrapKey(),
-        clusterId: this.clusterId(),
       },
     );
   }

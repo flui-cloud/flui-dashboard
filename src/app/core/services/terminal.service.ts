@@ -31,8 +31,6 @@ export class TerminalService {
       cols?: number;
       rows?: number;
       authToken?: string;
-      useBootstrapKey?: boolean;
-      clusterId?: string;
     },
   ): void {
     if (this.socket?.connected) {
@@ -62,8 +60,6 @@ export class TerminalService {
       serverIp,
       cols: options?.cols || 80,
       rows: options?.rows || 24,
-      useBootstrapKey: options?.useBootstrapKey ?? false,
-      ...(options?.clusterId ? { clusterId: options.clusterId } : {}),
     });
   }
 
