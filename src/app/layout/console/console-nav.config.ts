@@ -273,6 +273,14 @@ export const CONSOLE_NAV: readonly NavGroup[] = [
         keywords: ['ai', 'assistant', 'automation'],
       },
       {
+        id: 'security',
+        label: 'Security',
+        link: '/management/security',
+        icon: 'lucideShieldCheck',
+        section: 'infrastructure',
+        keywords: ['vulnerabilities', 'exposure', 'cve', 'reboot', 'grants'],
+      },
+      {
         id: 'updates',
         label: 'Updates',
         link: '/management/updates',

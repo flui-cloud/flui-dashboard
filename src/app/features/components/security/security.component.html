@@ -1,0 +1,453 @@
+<div class="fl-page">
+  <fl-page-header title="Security">
+    <span headerStatus class="contents">
+      @if (data(); as d) {
+        <fl-status [tone]="tone[d.state]" [label]="label[d.state]" data-testid="security-state" />
+      }
+    </span>
+    @if (data()?.clusters !== undefined) {
+      <span headerMeta>
+        {{ data()?.clusters }} clusters · {{ data()?.nodes }} nodes · Flui {{ data()?.release }}
+      </span>
+    }
+    @if (data(); as d) {
+      <span headerMeta class="fl-mono" data-testid="security-checked">
+        Checked {{ d.checkedAt | date: 'd MMM y, HH:mm' }}
+      </span>
+    }
+    <ng-container headerActions>
+      @if (data()?.exposure) {
+        <button
+          flButton
+          type="button"
+          [disabled]="service.loading()"
+          (click)="checkNow()"
+          data-testid="security-check"
+        >
+          <fl-icon name="lucideRefreshCw" />
+          Check now
+        </button>
+      } @else {
+        <button
+          flButton
+          type="button"
+          aria-label="Refresh"
+          [disabled]="service.loading()"
+          (click)="refresh()"
+          data-testid="security-refresh"
+        >
+          <fl-icon name="lucideRefreshCw" />
+        </button>
+      }
+    </ng-container>
+  </fl-page-header>
+
+  @if (service.refused()) {
+    <fl-alert tone="info" title="Security unavailable" data-testid="security-refused">
+      Seeing this page needs the infrastructure or the access section.
+    </fl-alert>
+  }
+  @if (service.error(); as message) {
+    <fl-alert tone="error" title="Could not refresh" data-testid="security-error">
+      {{ message }}
+    </fl-alert>
+  }
+
+  @if (data(); as d) {
+    <fl-metric-strip>
+      @if (d.exposure; as e) {
+        <fl-metric
+          label="Actively exploited"
+          [value]="e.exploited"
+          [caption]="'In ' + e.exploitedImages + ' running images'"
+          [tone]="e.exploited > 0 ? 'warning' : 'default'"
+          data-testid="metric-exploited"
+        />
+        <fl-metric
+          label="Critical with a fix"
+          [value]="e.criticalWithFix"
+          [caption]="
+            e.update
+              ? 'Flui ' + e.update.version + ' fixes ' + e.update.fixes + ' images'
+              : 'In images Flui builds or updates'
+          "
+          data-testid="metric-critical"
+        />
+      }
+      @if (d.access; as a) {
+        <fl-metric
+          label="Granted permanently"
+          [value]="a.grantedPermanently.length"
+          caption="Cover any future request"
+          [tone]="a.grantedPermanently.length > 0 ? 'warning' : 'default'"
+          data-testid="metric-granted"
+        />
+      }
+      @if (d.nodeHygiene; as n) {
+        <fl-metric
+          label="Nodes to reboot"
+          [value]="toReboot() + ' of ' + n.items.length"
+          caption="Rebooted in the maintenance window"
+        />
+      }
+      @if (d.runtime; as r) {
+        <fl-metric
+          label="Runtime detection"
+          [value]="r.state === 'not-set-up' ? 'Off' : 'On'"
+          [caption]="label[r.state]"
+        />
+      }
+    </fl-metric-strip>
+
+    @if (d.exposure; as e) {
+      <fl-panel
+        title="Exposure"
+        [count]="rows().shown.length"
+        [flush]="true"
+        data-testid="exposure"
+      >
+        <fl-status panelActions [tone]="tone[e.state]" [label]="label[e.state]" />
+        <div class="flex flex-col gap-3 px-4 pt-3 pb-3">
+          <span class="text-fl-body-sm text-fl-ink-secondary" data-testid="exposure-reason">
+            {{ e.reason }}
+          </span>
+          @if (e.findingsAt) {
+            <span class="text-fl-caption text-fl-ink-muted" data-testid="exposure-file">
+              Vulnerability file of {{ e.findingsAt | date: 'd MMM y, HH:mm' }}
+            </span>
+          }
+          @if (e.update; as u) {
+            <fl-alert tone="info" [title]="'Flui ' + u.version + ' fixes ' + u.fixes + ' of these'">
+              <a class="fl-link" routerLink="/management/updates">Review the update</a>
+            </fl-alert>
+          }
+          @if (e.unreachableClusters.length) {
+            <fl-alert tone="warning" title="Not read">
+              {{ e.unreachableClusters.join(', ') }}: what runs there is unknown.
+            </fl-alert>
+          }
+        </div>
+        @if (rows().shown.length === 0) {
+          <fl-empty-state
+            [compact]="true"
+            title="Nothing to fix"
+            body="No exploited vulnerability and no fix waiting to be applied."
+            data-testid="exposure-empty"
+          />
+        } @else {
+          <div class="fl-table-wrap">
+            <table flTable>
+              <thead>
+                <tr>
+                  <th scope="col">Component</th>
+                  <th scope="col">Where</th>
+                  <th scope="col">Running</th>
+                  <th scope="col">Findings</th>
+                  <th scope="col">Fixed by</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (
+                  item of showWaiting() ? rows().shown.concat(rows().waiting) : rows().shown;
+                  track item.component + item.image
+                ) {
+                  <tr data-testid="exposure-row">
+                    <td>
+                      {{ item.component }} <fl-tag>{{ item.group }}</fl-tag>
+                    </td>
+                    <td class="fl-mono">{{ whereLabel(item, d.clusters ?? 0) }}</td>
+                    <td class="fl-mono">{{ item.running }}</td>
+                    <td><fl-status [tone]="findingsTone(item)" [label]="findingsLabel(item)" /></td>
+                    <td [class.text-fl-ink-muted]="!item.open">
+                      @if (item.fix === 'platform-update') {
+                        <a class="fl-link" routerLink="/management/updates">{{ fixLabel(item) }}</a>
+                      } @else {
+                        {{ fixLabel(item) }}
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+        @if (rows().waiting.length) {
+          <div class="px-4 py-3">
+            <button
+              flButton="ghost"
+              size="sm"
+              type="button"
+              (click)="showWaiting.set(!showWaiting())"
+              data-testid="exposure-waiting"
+            >
+              {{
+                showWaiting()
+                  ? 'Hide the images waiting upstream'
+                  : 'Show ' + rows().waiting.length + ' more waiting upstream'
+              }}
+            </button>
+          </div>
+        }
+      </fl-panel>
+    }
+
+    @if (d.access; as a) {
+      <div class="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
+        <fl-panel
+          title="Granted permanently"
+          [count]="a.grantedPermanently.length"
+          [flush]="true"
+          data-testid="grants"
+        >
+          <a panelActions class="fl-link text-fl-body-sm" routerLink="/agents">Agents</a>
+          @if (a.grantedPermanently.length === 0) {
+            <fl-empty-state
+              [compact]="true"
+              title="Nothing stands"
+              body="Every action your agents take is asked for one at a time."
+            />
+          } @else {
+            <div class="fl-table-wrap">
+              <table flTable density="dense">
+                <thead>
+                  <tr>
+                    <th scope="col">What it can do</th>
+                    <th scope="col">Granted</th>
+                    <th scope="col" class="is-fit"><span class="fl-sr">Actions</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (g of a.grantedPermanently; track g.id) {
+                    <tr data-testid="grant-row">
+                      <td class="is-wrap">{{ g.sentence }}</td>
+                      <td class="fl-num text-fl-ink-secondary">{{ g.since | date: 'd MMM' }}</td>
+                      <td class="is-fit">
+                        <button
+                          flButton="ghost"
+                          size="sm"
+                          type="button"
+                          [disabled]="!a.canRevoke || revoking() === g.id"
+                          (click)="openRevoke(g)"
+                          data-testid="revoke"
+                        >
+                          Revoke
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </fl-panel>
+
+        <fl-panel title="Access to nodes and data" data-testid="access">
+          <fl-status panelActions [tone]="tone[a.state]" [label]="label[a.state]" />
+          <div class="flex flex-col gap-3 text-fl-body-sm">
+            <span class="text-fl-ink-secondary" data-testid="access-reason">{{ a.reason }}</span>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <span class="font-semibold">SSH to nodes</span>
+              <fl-status [tone]="tone[a.sshAlerts]" [label]="label[a.sshAlerts]" />
+            </div>
+            <span class="text-fl-caption text-fl-ink-muted">
+              Alerts on a login without a Flui certificate, from a new address, or repeated
+              failures.
+            </span>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <span class="font-semibold">Access requests</span>
+              @if (a.pendingRequests > 0) {
+                <a
+                  class="fl-link"
+                  routerLink="/management/access/temporary"
+                  data-testid="access-requests"
+                >
+                  {{ a.pendingRequests }} waiting · Review
+                </a>
+              } @else {
+                <span>None waiting</span>
+              }
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <span class="text-fl-ink-muted">Temporary grants in force</span>
+              <span>{{ a.temporaryGrants || 'None' }}</span>
+            </div>
+          </div>
+        </fl-panel>
+      </div>
+
+      @if (a.signIns; as si) {
+        <fl-panel
+          title="Sign-ins to nodes"
+          [count]="si.withoutCertificate.length + si.newAddresses.length + si.failedAttempts.length"
+          [flush]="true"
+          data-testid="sign-ins"
+        >
+          <fl-status panelActions [tone]="tone[a.sshAlerts]" [label]="label[a.sshAlerts]" />
+          @if (markError(); as message) {
+            <fl-alert tone="error" data-testid="mark-error">{{ message }}</fl-alert>
+          }
+          @if (
+            si.withoutCertificate.length + si.newAddresses.length + si.failedAttempts.length === 0
+          ) {
+            <fl-empty-state
+              [compact]="true"
+              title="Nothing to look at"
+              body="Every sign-in of the last week used a Flui certificate, from an address someone knows."
+            />
+          } @else {
+            <div class="fl-table-wrap">
+              <table flTable density="dense">
+                <thead>
+                  <tr>
+                    <th scope="col">What</th>
+                    <th scope="col">Where</th>
+                    <th scope="col">From</th>
+                    <th scope="col">When</th>
+                    <th scope="col" class="is-fit"><span class="fl-sr">Actions</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (s of si.withoutCertificate; track s.at + s.node + s.address) {
+                    <tr data-testid="sign-in-without-certificate">
+                      <td class="is-wrap">
+                        <fl-status
+                          [tone]="s.open ? 'error' : 'warning'"
+                          [label]="'Without a certificate · ' + s.user"
+                        />
+                      </td>
+                      <td>{{ s.cluster }}/{{ s.node }}</td>
+                      <td class="fl-num">{{ s.address }}</td>
+                      <td class="fl-num text-fl-ink-secondary">{{ s.at | date: 'd MMM HH:mm' }}</td>
+                      <td class="is-fit"></td>
+                    </tr>
+                  }
+                  @for (n of si.newAddresses; track n.id) {
+                    <tr data-testid="sign-in-new-address">
+                      <td class="is-wrap">
+                        <fl-status tone="warning" [label]="'New address · ' + n.user" />
+                      </td>
+                      <td>{{ n.cluster }}/{{ n.node }}</td>
+                      <td class="fl-num">{{ n.address }}</td>
+                      <td class="fl-num text-fl-ink-secondary">
+                        {{ n.lastSeenAt | date: 'd MMM HH:mm' }}
+                      </td>
+                      <td class="is-fit">
+                        <button
+                          flButton="ghost"
+                          size="sm"
+                          type="button"
+                          [disabled]="!a.canMarkKnown || marking() === n.id"
+                          (click)="markKnown(n)"
+                          data-testid="mark-known"
+                        >
+                          Mark as known
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                  @for (f of si.failedAttempts; track f.cluster + f.node) {
+                    <tr data-testid="sign-in-failures">
+                      <td class="is-wrap"><fl-status tone="warning" label="Failed sign-ins" /></td>
+                      <td>{{ f.cluster }}/{{ f.node }}</td>
+                      <td class="text-fl-ink-muted">Many addresses</td>
+                      <td class="fl-num text-fl-ink-secondary">
+                        since {{ f.since | date: 'd MMM HH:mm' }}
+                      </td>
+                      <td class="is-fit"></td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </fl-panel>
+      }
+    }
+
+    @if (d.runtime; as r) {
+      <fl-panel title="Runtime detection" data-testid="runtime">
+        <fl-status panelActions [tone]="tone[r.state]" [label]="label[r.state]" />
+        <span class="text-fl-body-sm text-fl-ink-muted">
+          Watches processes, files and connections on every node and in every container.
+        </span>
+      </fl-panel>
+    }
+
+    @if (d.nodeHygiene; as n) {
+      <fl-panel title="Nodes" [count]="n.items.length" [flush]="true" data-testid="nodes">
+        <fl-status panelActions [tone]="tone[n.state]" [label]="label[n.state]" />
+        <div class="flex flex-col gap-1 px-4 py-3">
+          <span class="text-fl-body-sm text-fl-ink-secondary" data-testid="nodes-reason">
+            {{ n.reason }}
+          </span>
+          <span class="text-fl-caption text-fl-ink-muted">
+            K3s of this release: {{ n.releaseK3s }}
+            @if (n.sshCaSince) {
+              · SSH certificate authority since {{ n.sshCaSince | date: 'd MMM y' }}
+            }
+          </span>
+        </div>
+        <div class="fl-table-wrap">
+          <table flTable>
+            <thead>
+              <tr>
+                <th scope="col">Node</th>
+                <th scope="col">Cluster</th>
+                <th scope="col">OS updates</th>
+                <th scope="col">Reboot</th>
+                <th scope="col">K3s</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of nodes(); track row.node.cluster + row.node.node) {
+                <tr data-testid="node-row">
+                  <td class="fl-mono">{{ row.node.node }}</td>
+                  <td class="fl-mono">{{ row.node.cluster }}</td>
+                  <td><fl-status [tone]="row.updates.tone" [label]="row.updates.label" /></td>
+                  <td data-testid="node-reboot">
+                    @if (row.reboot.tone) {
+                      <fl-status
+                        [tone]="row.reboot.tone"
+                        [label]="
+                          row.reboot.label +
+                          (row.reboot.at ? ' ' + (row.reboot.at | date: 'd MMM, HH:mm') : '')
+                        "
+                      />
+                    } @else {
+                      {{ row.reboot.label }}
+                      @if (row.reboot.at) {
+                        {{ row.reboot.at | date: 'EEE d MMM, HH:mm' }}
+                      }
+                    }
+                  </td>
+                  <td class="fl-mono" [class.text-fl-warning-text]="row.k3sTone">
+                    {{ row.node.k3s ?? '—' }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (n.unreachableClusters.length) {
+          <div class="px-4 py-3 text-fl-caption text-fl-ink-muted">
+            Not read: {{ n.unreachableClusters.join(', ') }}.
+          </div>
+        }
+      </fl-panel>
+    }
+  } @else if (service.loading()) {
+    <fl-loading-state [rows]="6" />
+  }
+
+  @if (revokeTarget(); as target) {
+    <app-agent-revoke-dialog
+      [concession]="target"
+      [running]="running()"
+      [loading]="loadingRunning()"
+      [busy]="revoking() === target.id"
+      [error]="revokeError()"
+      (dismissed)="closeRevoke()"
+      (confirm)="confirmRevoke($event.alsoStop)"
+    />
+  }
+</div>

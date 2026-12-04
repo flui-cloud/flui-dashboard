@@ -61,6 +61,12 @@ export const managementRoutes: Routes = [
     title: 'Projects - flui.cloud',
   },
   {
+    path: 'security',
+    loadComponent: () =>
+      import('./features/components/security/security.component').then((m) => m.SecurityComponent),
+    title: 'Security - flui.cloud',
+  },
+  {
     path: 'updates',
     loadComponent: () =>
       import('./features/components/platform-updates/platform-updates.component').then(
