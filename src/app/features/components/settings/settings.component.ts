@@ -29,6 +29,8 @@ import { InferenceConnectionsComponent } from './inference-connections.component
 import { AgentKeysComponent } from './agent-keys/agent-keys.component';
 import { DemoSignInComponent } from './demo-sign-in.component';
 import { DemoVisitorsComponent } from './demo-visitors.component';
+import { DemoTrialsComponent } from './demo-trials.component';
+import { DemoSettingsComponent } from './demo-settings.component';
 import { InferenceUsageComponent } from './inference-usage.component';
 import { PermissionService } from '../../../core/services/permission.service';
 import { SandboxSignInService } from '../../service/sandbox-sign-in.service';
@@ -57,6 +59,8 @@ interface SectionDef {
     AgentKeysComponent,
     DemoSignInComponent,
     DemoVisitorsComponent,
+    DemoTrialsComponent,
+    DemoSettingsComponent,
     InferenceUsageComponent,
   ],
   template: `
@@ -122,6 +126,8 @@ interface SectionDef {
           @case ('demo-sign-in') {
             <app-demo-sign-in />
             <app-demo-visitors />
+            <app-demo-settings />
+            <app-demo-trials />
           }
         }
       </div>
@@ -182,8 +188,9 @@ export class SettingsComponent implements OnInit, OnDestroy {
     },
     {
       id: 'demo-sign-in',
-      label: 'Demo sign-in',
-      description: "Let the demo's guests sign in with GitHub or Google.",
+      label: 'Demo',
+      description:
+        "How the demo's guests sign in, how many visitors are looking around, and each guest's trial.",
       visible: () => this.perms.can('sandbox:operate') && this.demoInstall(),
     },
   ];

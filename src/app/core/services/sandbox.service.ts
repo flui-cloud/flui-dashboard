@@ -24,6 +24,18 @@ export interface SandboxSession {
   loginUrl: string;
   /** Catalog entries a trial area may not install. Absent on an older instance. */
   catalogExcluded?: string[];
+  /** The guest's trial. Absent on an older instance or one on the short demo clocks. */
+  trial?: SandboxTrialView | null;
+}
+
+export interface SandboxTrialView {
+  state: 'invited' | 'waiting' | 'active' | 'ended';
+  cohort: 'standard' | 'early';
+  days: number;
+  startedAt: string | null;
+  endsAt: string | null;
+  daysLeft: number;
+  graceEndsAt: string | null;
 }
 
 export type SandboxLevel = 'full' | 'read-only' | 'stand-in' | 'closed';
@@ -136,6 +148,14 @@ export class SandboxService {
   readonly visitor = computed(() => this._session()?.visitor === true);
   readonly appsKeptUntil = computed(() => this._session()?.appsKeptUntil ?? null);
   readonly catalogExcluded = computed(() => new Set(this._session()?.catalogExcluded ?? []));
+
+  readonly trial = computed(() => this._session()?.trial ?? null);
+  /** The last week of a running trial, or its end: the only times the banner raises its voice. */
+  readonly trialUrgent = computed(() => {
+    const trial = this.trial();
+    if (!trial) return false;
+    return trial.state === 'ended' || (trial.state === 'active' && trial.daysLeft <= 7);
+  });
 
   readonly urgent = computed(() => this.hasArea() && this._secondsRemaining() < 3600);
   readonly expired = computed(() => this.hasArea() && this._secondsRemaining() <= 0);

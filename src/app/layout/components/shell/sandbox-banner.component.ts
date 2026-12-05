@@ -17,7 +17,7 @@ import { FlStatus, StatusTone } from '../../../ui/primitives/status';
         role="status"
         class="fl-row border-b border-fl-border bg-fl-surface px-4 py-1.5 text-fl-body-sm"
       >
-        @if (sandbox.visitor() || !sandbox.hasArea()) {
+        @if (sandbox.visitor() || (!sandbox.trial() && !sandbox.hasArea())) {
           <fl-status [tone]="tone()" [label]="sandbox.visitor() ? 'Visitor' : 'Demo guest'" />
           <span class="text-fl-ink-secondary">You are looking around a read-only demo.</span>
           <a
@@ -30,6 +30,32 @@ import { FlStatus, StatusTone } from '../../../ui/primitives/status';
           >
             Install Flui
           </a>
+        } @else if (sandbox.trial(); as t) {
+          @if (t.state === 'ended') {
+            <fl-status tone="warning" label="Trial ended" data-testid="trial-status" />
+            <span class="text-fl-ink-secondary">
+              Your apps are stopped and kept until {{ day(t.graceEndsAt) }}: read them and
+              download their databases before then.
+            </span>
+            <a flButton size="sm" [href]="installUrl" target="_blank" rel="noopener">
+              Install Flui
+            </a>
+          } @else {
+            <fl-status
+              [tone]="sandbox.trialUrgent() ? 'warning' : 'neutral'"
+              [label]="trialLabel()"
+              data-testid="trial-status"
+            />
+            @if (sandbox.trialUrgent()) {
+              <span class="text-fl-ink-secondary">
+                Ends on {{ day(t.endsAt) }}. To keep your apps running, install Flui on your own
+                server.
+              </span>
+              <a flButton size="sm" [href]="installUrl" target="_blank" rel="noopener">
+                Install Flui
+              </a>
+            }
+          }
         } @else if (sandbox.expired()) {
           <fl-status [tone]="tone()" label="Your demo space has expired." />
           <span class="text-fl-ink-secondary">
@@ -85,6 +111,24 @@ export class SandboxBannerComponent {
     this.sandbox.keep().subscribe((ok) => {
       this.keeping.set(false);
       this.kept.set(ok);
+    });
+  }
+
+  protected readonly trialLabel = computed(() => {
+    const t = this.sandbox.trial();
+    if (!t) return '';
+    if (t.state === 'active') {
+      return `Trial · ${t.daysLeft} ${t.daysLeft === 1 ? 'day' : 'days'} left`;
+    }
+    return `Trial · ${t.days} days from your first deploy`;
+  });
+
+  protected day(iso: string | null): string {
+    if (!iso) return '—';
+    return new Date(iso).toLocaleDateString('en-GB', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
     });
   }
 

@@ -2,12 +2,19 @@ import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { of } from 'rxjs';
 import { SandboxBannerComponent } from './sandbox-banner.component';
-import { SandboxService } from '../../../core/services/sandbox.service';
+import { SandboxService, SandboxTrialView } from '../../../core/services/sandbox.service';
 import { FLUI_CORE_REPO_URL, INSTALL_FLUI_URL } from '../../../core/utils/install-flui';
 
 describe('SandboxBannerComponent', () => {
-  const build = (hasArea: boolean, visitor = false, inSandbox = true) => {
+  const build = (
+    hasArea: boolean,
+    visitor = false,
+    inSandbox = true,
+    trial: SandboxTrialView | null = null,
+  ) => {
     const keep = jasmine.createSpy('keep').and.returnValue(of(true));
+    const urgentTrial =
+      !!trial && (trial.state === 'ended' || (trial.state === 'active' && trial.daysLeft <= 7));
     TestBed.configureTestingModule({
       providers: [
         {
@@ -19,6 +26,8 @@ describe('SandboxBannerComponent', () => {
             expired: signal(false),
             urgent: signal(false),
             appsKeptUntil: signal('2026-10-12T08:00:00.000Z'),
+            trial: signal(trial),
+            trialUrgent: signal(urgentTrial),
             keep,
           },
         },
@@ -86,5 +95,67 @@ describe('SandboxBannerComponent', () => {
     const { el } = build(false, false, false);
     expect(star(el)).toBeNull();
     expect(el.textContent?.trim()).toBe('');
+  });
+
+  describe('with a trial', () => {
+    const trial = (over: Partial<SandboxTrialView> = {}): SandboxTrialView => ({
+      state: 'active',
+      cohort: 'standard',
+      days: 30,
+      startedAt: '2026-11-15T10:00:00.000Z',
+      endsAt: '2026-12-15T10:00:00.000Z',
+      daysLeft: 23,
+      graceEndsAt: null,
+      ...over,
+    });
+    const status = (el: HTMLElement) =>
+      el.querySelector('[data-testid="trial-status"]')?.textContent ?? '';
+
+    it('says quietly how many days are left, with nothing to click', () => {
+      const { el } = build(true, false, true, trial());
+      expect(status(el)).toContain('Trial · 23 days left');
+      expect(el.textContent).not.toContain('Keep my apps');
+      expect(el.textContent).not.toContain('Ends on');
+      expect(el.querySelector('[data-testid="trial-status"]')?.className).toContain(
+        'fl-status--neutral',
+      );
+    });
+
+    it('says when the days start, before the first deploy', () => {
+      const { el } = build(
+        false,
+        false,
+        true,
+        trial({ state: 'waiting', startedAt: null, endsAt: null, daysLeft: 30 }),
+      );
+      expect(status(el)).toContain('Trial · 30 days from your first deploy');
+      expect(el.textContent).not.toContain('read-only demo');
+    });
+
+    it('speaks up only in the last week, with the end and the way to keep going', () => {
+      const { el } = build(true, false, true, trial({ daysLeft: 1 }));
+      expect(status(el)).toContain('Trial · 1 day left');
+      expect(el.querySelector('[data-testid="trial-status"]')?.className).toContain(
+        'fl-status--warning',
+      );
+      expect(el.textContent).toContain('Ends on');
+      expect(el.textContent).toContain('Install Flui');
+    });
+
+    it('after the end, says until when the apps are kept', () => {
+      const { el } = build(
+        true,
+        false,
+        true,
+        trial({ state: 'ended', daysLeft: 0, graceEndsAt: '2026-12-29T10:00:00.000Z' }),
+      );
+      expect(status(el)).toContain('Trial ended');
+      expect(el.textContent).toContain('kept until 29 Dec 2026');
+    });
+
+    it('is not shown to a visitor', () => {
+      const { el } = build(false, true, true, trial());
+      expect(el.querySelector('[data-testid="trial-status"]')).toBeNull();
+    });
   });
 });
