@@ -147,7 +147,7 @@ import { canApplyPlan, planBlockers } from './platform-upgrade-plan';
                 (change)="acknowledged.set($any($event.target).checked)"
               />
               <span class="text-fl-ink-secondary">
-                I understand the database migrations in this release are not reverted by a rollback.
+                I understand the database migrations in this update are not reverted by a rollback.
               </span>
             </label>
           }

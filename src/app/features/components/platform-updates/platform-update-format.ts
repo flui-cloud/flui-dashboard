@@ -112,8 +112,8 @@ export function operationSubline(operation: PlatformUpdateOperation): string {
     return `Completed ${new Date(operation.completedAt).toLocaleString('en-GB')}`;
   }
   return operation.migrations > 0
-    ? `${plural(operation.migrations, 'database migration')} run with this release.`
-    : 'No database migrations in this release.';
+    ? `${plural(operation.migrations, 'database migration')} run with this update.`
+    : 'No database migrations in this update.';
 }
 
 function plural(count: number, noun: string): string {
