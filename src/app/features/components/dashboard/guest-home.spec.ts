@@ -1,5 +1,12 @@
 import { NODE_SERIES_COLORS } from '../../../shared/components/charts';
-import { appTiles, bytes, copiesOf, historyRange } from './guest-home';
+import {
+  appTiles,
+  bytes,
+  copiesOf,
+  guestInstallText,
+  guestSpaceText,
+  historyRange,
+} from './guest-home';
 
 const point = (cpu: number, memory: number) => ({
   cpu_utilization_percent: cpu,
@@ -55,5 +62,22 @@ describe('guest home readings', () => {
   it('writes sizes the way people read them', () => {
     expect(bytes(35_291_136)).toBe('34 MB');
     expect(bytes(1_536)).toBe('1.5 KB');
+  });
+});
+
+describe('guest home texts', () => {
+  it('calls the demo read-only only for a visitor without an account', () => {
+    expect(guestInstallText(true)).toContain('This demo is read-only');
+    expect(guestInstallText(false)).not.toContain('read-only');
+  });
+
+  it('keeps applications until the trial ends, and on the idle clock without one', () => {
+    expect(guestSpaceText({ endsAt: '2027-03-05T16:20:00Z' }, 24)).toBe(
+      'Your applications run until your trial ends, on 5 Mar 2027.',
+    );
+    expect(guestSpaceText({ endsAt: null }, 24)).toBe(
+      'Your applications run until your trial ends.',
+    );
+    expect(guestSpaceText(null, 6)).toContain('removed after 6 hours without activity');
   });
 });

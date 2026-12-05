@@ -2,6 +2,7 @@ import { NODE_SERIES_COLORS, StatTileData } from '../../../shared/components/cha
 import { formatDelta, formatRate } from '../../../shared/utils/metric-format';
 import { AppGroupView, Application } from '../../model/application.models';
 import { FleetWindow } from '../../service/fleet.service';
+import { SandboxTrialView } from '../../../core/services/sandbox.service';
 
 export interface GuestAppReading {
   /** `GET /observability/applications/:id/metrics/history` */
@@ -23,6 +24,34 @@ const series = (rows: Bag[], pick: (row: Bag) => number | null): number[] =>
   rows.map(pick).filter((v): v is number => v !== null);
 
 const WINDOW_SECONDS: Record<FleetWindow, number> = { '1h': 3600, '3h': 10800, '24h': 86400 };
+
+/** A visitor cannot deploy at all; a guest may, unless the demo is paused for them. */
+export function guestInstallText(visitor: boolean): string {
+  return visitor
+    ? 'This demo is read-only. Install Flui on your own server: it is free and open source.'
+    : 'To keep what you build, install Flui on your own server: it is free and open source.';
+}
+
+/** With a trial the applications run until it ends; without one, the demo's idle clock removes them. */
+export function guestSpaceText(
+  trial: Pick<SandboxTrialView, 'endsAt'> | null,
+  workloadTtlHours: number | null | undefined,
+): string {
+  if (trial) {
+    return trial.endsAt
+      ? `Your applications run until your trial ends, on ${shortDay(trial.endsAt)}.`
+      : 'Your applications run until your trial ends.';
+  }
+  return `Your applications stay while you use them: they are removed after ${workloadTtlHours ?? 24} hours without activity.`;
+}
+
+function shortDay(iso: string): string {
+  return new Date(iso).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+}
 
 /** The range asked of the history routes: the home's window, sixty points across it. */
 export function historyRange(

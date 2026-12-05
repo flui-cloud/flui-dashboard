@@ -29,7 +29,15 @@ import { FlStatus, StatusTone } from '../../../ui/primitives/status';
 import { statusTone } from '../application/applications-list-rows';
 import { DashboardFleetTilesComponent } from './dashboard-fleet-tiles.component';
 import { DashboardClustersTableComponent } from './dashboard-clusters-table.component';
-import { GuestAppReading, appTiles, copiesOf, historyRange, primaryOf } from './guest-home';
+import {
+  GuestAppReading,
+  appTiles,
+  copiesOf,
+  guestInstallText,
+  guestSpaceText,
+  historyRange,
+  primaryOf,
+} from './guest-home';
 import { statusToneOf } from './home-state';
 import { CurrentSurfaceService } from '../../../core/services/current-surface.service';
 import { DashboardSurfaceRevision } from './dashboard-surface';
@@ -41,8 +49,6 @@ import {
 
 const EXPLORE_TEXT =
   'The apps here are real and running. Open them, read their logs and metrics, look inside their database.';
-const INSTALL_TEXT =
-  'This demo is read-only. Install Flui on your own server: it is free and open source.';
 
 const REFRESH_MS = 60_000;
 
@@ -121,9 +127,8 @@ const REFRESH_MS = 60_000;
           @if (sandbox.hasArea()) {
             <fl-panel title="Your space" [count]="ownApps().length" data-testid="guest-space">
               <div class="flex flex-col gap-3">
-                <p class="m-0 text-fl-body-sm text-fl-ink-muted">
-                  Your applications stay while you use them: they are removed after
-                  {{ sandbox.workloadTtlHours() ?? 24 }} hours without activity.
+                <p class="m-0 text-fl-body-sm text-fl-ink-muted" data-testid="guest-space-text">
+                  {{ spaceText() }}
                 </p>
                 @if (ownApps().length > 0) {
                   <div class="fl-table-wrap">
@@ -173,7 +178,9 @@ const REFRESH_MS = 60_000;
 
           <fl-panel title="Run it yourself" data-testid="guest-install">
             <div class="flex flex-col gap-3">
-              <p class="m-0 text-fl-body-sm text-fl-ink-muted">{{ installText }}</p>
+              <p class="m-0 text-fl-body-sm text-fl-ink-muted" data-testid="guest-install-text">
+                {{ installText() }}
+              </p>
               <a
                 flButton="primary"
                 class="self-start"
@@ -209,7 +216,10 @@ export class GuestHomeComponent implements OnInit {
   protected readonly sandbox = inject(SandboxService);
   protected readonly installUrl = INSTALL_FLUI_URL;
   protected readonly exploreText = EXPLORE_TEXT;
-  protected readonly installText = INSTALL_TEXT;
+  protected readonly installText = computed(() => guestInstallText(this.sandbox.visitor()));
+  protected readonly spaceText = computed(() =>
+    guestSpaceText(this.sandbox.trial(), this.sandbox.workloadTtlHours()),
+  );
   protected readonly installWays = [
     { label: 'Guided, with your provider API key' },
     { label: 'On a server you already have' },
@@ -269,7 +279,7 @@ export class GuestHomeComponent implements OnInit {
     quota: this.sandbox.quota(),
     areas: this.sandbox.areas(),
     exploreText: EXPLORE_TEXT,
-    installText: INSTALL_TEXT,
+    installText: this.installText(),
     installWays: this.installWays.map((way) => way.label),
   }));
 
