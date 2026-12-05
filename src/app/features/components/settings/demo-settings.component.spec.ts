@@ -69,7 +69,7 @@ describe('DemoSettingsComponent', () => {
     expect(el.querySelector('[data-testid="demo-cluster"]')?.textContent).toContain(
       'demo-cluster-2',
     );
-    expect(text).toContain('nobody new can deploy');
+    expect(text).toContain('only people you invited can start deploying');
     expect(el.querySelector('[data-testid="demo-cluster-gone"]')).toBeNull();
   });
 

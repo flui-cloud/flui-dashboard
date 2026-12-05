@@ -84,7 +84,8 @@ export function sourceLabel(source: SettingSource): string {
         </dl>
         @if (!s.acceptingClaims) {
           <p class="m-0 mt-3 text-fl-body-sm text-fl-ink-muted">
-            Guests can look around; nobody new can deploy. Those already in keep their areas.
+            Guests can look around; only people you invited can start deploying. Those already in
+            keep their areas.
           </p>
         }
 
