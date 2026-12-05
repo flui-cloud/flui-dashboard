@@ -1,9 +1,9 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
 import { OAuthService, AuthConfig } from 'angular-oauth2-oidc';
 import { Observable, from, throwError } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { AppConfigService } from './app-config.service';
+import { AuthService as ApiAuthService } from '../api/api/auth.service';
 
 /** Which client started the flow, so the callback, refresh and logout use the same one. */
 export const OIDC_CLIENT_KEY = 'flui:oidc-client';
@@ -37,7 +37,7 @@ function rememberVisitorClient(clientId: string | null): void {
 export class OidcAuthService {
   private readonly oauthService = inject(OAuthService);
   private readonly cfg = inject(AppConfigService);
-  private readonly http = inject(HttpClient);
+  private readonly apiAuth = inject(ApiAuthService);
 
   configure(): void {
     const config = this.cfg.get();
@@ -93,14 +93,14 @@ export class OidcAuthService {
   async dropVisit(): Promise<void> {
     rememberVisitorClient(null);
     this.oauthService.logOut(true);
-    this.http.post('/api/v1/auth/oidc-logout', {}).subscribe({ error: () => undefined });
+    this.apiAuth.authControllerOidcLogout().subscribe({ error: () => undefined });
     this.configure();
     await this.oauthService.loadDiscoveryDocument();
   }
 
   logout(): void {
     rememberVisitorClient(null);
-    this.http.post('/api/v1/auth/oidc-logout', {}).subscribe({
+    this.apiAuth.authControllerOidcLogout().subscribe({
       complete: () => this.oauthService.logOut(),
       error: () => this.oauthService.logOut(),
     });

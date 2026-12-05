@@ -4,6 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { AuthConfig, OAuthService } from 'angular-oauth2-oidc';
 import { OIDC_CLIENT_KEY, OidcAuthService } from './oidc-auth.service';
 import { AppConfigService } from './app-config.service';
+import { Configuration } from '../api/configuration';
 
 describe('OidcAuthService and its two clients', () => {
   let oauth: jasmine.SpyObj<OAuthService>;
@@ -27,6 +28,10 @@ describe('OidcAuthService and its two clients', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: OAuthService, useValue: oauth },
+        {
+          provide: Configuration,
+          useValue: new Configuration({ basePath: 'https://api.test', withCredentials: true }),
+        },
         {
           provide: AppConfigService,
           useValue: { get: () => ({ oidcIssuer: 'https://id.test', oidcClientId: 'web' }) },
@@ -89,9 +94,11 @@ describe('OidcAuthService and its two clients', () => {
     await service.dropVisit();
 
     expect(oauth.logOut.calls.mostRecent().args[0] as unknown).toBe(true);
-    TestBed.inject(HttpTestingController)
-      .expectOne('/api/v1/auth/oidc-logout')
-      .flush({ success: true });
+    const req = TestBed.inject(HttpTestingController).expectOne(
+      'https://api.test/api/v1/auth/oidc-logout',
+    );
+    expect(req.request.withCredentials).toBeTrue();
+    req.flush({ success: true });
     expect(service.isVisitorSession()).toBeFalse();
     expect(lastConfig().clientId).toBe('web');
     expect(oauth.loadDiscoveryDocument).toHaveBeenCalled();
@@ -99,5 +106,18 @@ describe('OidcAuthService and its two clients', () => {
     oauth.initCodeFlow.calls.reset();
     await service.login();
     expect(oauth.initCodeFlow).toHaveBeenCalledWith(undefined, undefined);
+  });
+
+  it('clears the session cookie at the API, not at the dashboard, before signing out', () => {
+    service.logout();
+
+    const req = TestBed.inject(HttpTestingController).expectOne(
+      'https://api.test/api/v1/auth/oidc-logout',
+    );
+    expect(req.request.method).toBe('POST');
+    expect(req.request.withCredentials).toBeTrue();
+    expect(oauth.logOut).not.toHaveBeenCalled();
+    req.flush({ success: true });
+    expect(oauth.logOut).toHaveBeenCalled();
   });
 });
