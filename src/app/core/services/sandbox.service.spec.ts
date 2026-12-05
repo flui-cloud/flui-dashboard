@@ -167,3 +167,81 @@ describe('probing for a guest session', () => {
     expect(service.inSandbox()).toBeTrue();
   });
 });
+
+describe('what a visitor and a signed-in guest each get', () => {
+  const API = 'https://api.example.test/api/v1/sandbox';
+  const areas = [
+    {
+      key: 'cluster',
+      area: 'The cluster you are on',
+      level: 'read-only',
+      why: 'Visitor reason.',
+      guestLevel: 'not-in-trial',
+      guestWhy: 'Guest reason.',
+    },
+    { key: 'topology', area: 'Topology', level: 'stand-in', why: 'Example.', guestLevel: 'full' },
+    { key: 'catalog', area: 'Catalog', level: 'full', why: 'Yours.' },
+  ];
+
+  const build = (session: Partial<SandboxSession>): SandboxService => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: AppConfigService, useValue: { apiBaseUrl: 'https://api.example.test' } },
+      ],
+    });
+    const http = TestBed.inject(HttpTestingController);
+    const service = TestBed.inject(SandboxService);
+    service.probe().subscribe();
+    http.expectOne(`${API}/session`).flush({
+      hasArea: false,
+      expiresAt: null,
+      secondsRemaining: 0,
+      ttlHours: 24,
+      loginUrl: '/login',
+      ...session,
+    });
+    http.expectOne(`${API}/limits`).flush({ areas });
+    return service;
+  };
+
+  afterEach(() => sessionStorage.removeItem('flui:sandbox'));
+
+  it('gives a visitor the visitor\u2019s level and reason', () => {
+    const service = build({ visitor: true });
+    expect(service.guest()).toBeFalse();
+    expect(service.levelOf('cluster')).toBe('read-only');
+    expect(service.whyFor('cluster')).toBe('Visitor reason.');
+    expect(service.notInTrialAt('/cluster/c1/overview')).toBeNull();
+  });
+
+  it('tells a signed-in guest the cluster is not in the trial, and opens their own map', () => {
+    const service = build({ visitor: false });
+    expect(service.guest()).toBeTrue();
+    expect(service.levelOf('cluster')).toBe('not-in-trial');
+    expect(service.whyFor('cluster')).toBe('Guest reason.');
+    expect(service.notInTrialAt('/cluster/c1/nodes')).toBe('cluster');
+    expect(service.levelOf('topology')).toBe('full');
+    expect(service.notInTrialAt('/topology')).toBeNull();
+    expect(service.notInTrialAt('/apps/catalog')).toBeNull();
+  });
+
+  it('knows a trial is over only once its grace has passed', () => {
+    const ended = {
+      state: 'ended' as const,
+      cohort: 'standard' as const,
+      days: 30,
+      startedAt: '2026-10-01T00:00:00Z',
+      endsAt: '2026-10-31T00:00:00Z',
+      daysLeft: 0,
+    };
+    expect(
+      build({ trial: { ...ended, graceEndsAt: '2026-11-14T00:00:00Z' } }).trialOver(),
+    ).toBeTrue();
+    TestBed.resetTestingModule();
+    expect(
+      build({ trial: { ...ended, graceEndsAt: '2999-01-01T00:00:00Z' } }).trialOver(),
+    ).toBeFalse();
+  });
+});

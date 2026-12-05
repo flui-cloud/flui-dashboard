@@ -63,6 +63,8 @@ const OWN_ASSISTANT = [
   '/messaging-console',
 ];
 
+import { NotInTrialComponent } from './not-in-trial.component';
+import { TrialOverComponent } from './trial-over.component';
 @Component({
   selector: 'app-shell-layout',
   imports: [
@@ -79,6 +81,9 @@ const OWN_ASSISTANT = [
     SandboxBannerComponent,
     VisitorSignInDialogComponent,
     InstallFluiDialogComponent,
+
+    NotInTrialComponent,
+    TrialOverComponent,
   ],
   providers: [
     ConsoleNav,
@@ -154,7 +159,13 @@ const OWN_ASSISTANT = [
       <main class="fl-shell__main page-outlet outline-none" id="main" tabindex="-1">
         <div class="mx-auto w-full p-2" [class]="widthClass()">
           <app-sandbox-section-notice />
-          <router-outlet />
+          @if (trialOver()) {
+            <app-trial-over />
+          } @else if (notInTrial(); as area) {
+            <app-not-in-trial [area]="area" />
+          } @else {
+            <router-outlet />
+          }
         </div>
       </main>
     </div>
@@ -184,6 +195,12 @@ export class ShellLayoutComponent {
     ),
     { initialValue: this.router.url },
   );
+
+  /** A guest whose trial and grace are over keeps only their account pages. */
+  protected readonly trialOver = computed(
+    () => this.sandbox.trialOver() && !/^\/(account|settings)(\/|$|\?)/.test(this.url()),
+  );
+  protected readonly notInTrial = computed(() => this.sandbox.notInTrialAt(this.url()));
 
   protected readonly widthClass = toSignal(
     this.router.events.pipe(

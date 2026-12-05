@@ -8,7 +8,11 @@ export const INSTALL_PAGE_OPENER = new InjectionToken<() => void>('INSTALL_PAGE_
   factory: () => () => void globalThis.window.open(INSTALL_FLUI_URL, '_blank', 'noopener'),
 });
 
-/** The demo is read-only: a write from someone without a space of their own points to installing Flui. */
+/**
+ * A write from someone who cannot make one here points to installing Flui: a
+ * visitor without an account, or a guest whose trial has ended. A signed-in
+ * guest without a space yet is not one of them: their first deploy takes it.
+ */
 @Injectable({ providedIn: 'root' })
 export class InstallPromptService {
   private readonly sandbox = inject(SandboxService);
@@ -17,7 +21,7 @@ export class InstallPromptService {
   private readonly _open = signal(false);
   readonly dialogOpen = this._open.asReadonly();
   readonly readOnly = computed(
-    () => this.sandbox.visitor() || (this.sandbox.inSandbox() && !this.sandbox.hasArea()),
+    () => this.sandbox.visitor() || this.sandbox.trial()?.state === 'ended',
   );
 
   /** True when the demo is read-only for the caller and the install dialog has been opened instead. */

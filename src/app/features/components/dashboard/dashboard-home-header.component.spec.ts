@@ -20,6 +20,7 @@ describe('DashboardHomeHeaderComponent', () => {
   });
   const setWindow = jasmine.createSpy('setWindow').and.returnValue(Promise.resolve());
   const inSandbox = signal(false);
+  const guest = signal(false);
   const groups = signal<unknown[]>([]);
 
   const q = (id: string): HTMLElement | null =>
@@ -39,7 +40,7 @@ describe('DashboardHomeHeaderComponent', () => {
           useValue: { pulseSummary: pulse, lastRefreshedAt: signal(new Date()) },
         },
         { provide: PermissionService, useValue: { hasSection: (s: string) => s === 'deploy' } },
-        { provide: SandboxService, useValue: { inSandbox } },
+        { provide: SandboxService, useValue: { inSandbox, guest } },
         { provide: ApplicationService, useValue: { applicationGroups: groups } },
       ],
     }).compileComponents();
@@ -51,6 +52,7 @@ describe('DashboardHomeHeaderComponent', () => {
   beforeEach(() => {
     state.set('ready');
     inSandbox.set(false);
+    guest.set(false);
     groups.set([]);
   });
 
@@ -85,7 +87,18 @@ describe('DashboardHomeHeaderComponent', () => {
     expect(q('home-window')).toBeNull();
   });
 
-  it('tells a guest what is in the showcase and what is theirs, not the providers', async () => {
+  it('tells a signed-in guest only how many applications are theirs', async () => {
+    inSandbox.set(true);
+    guest.set(true);
+    groups.set([{ components: [{ access: { tabs: [], showcase: false } }] }]);
+    await build();
+    const line = q('home-status-line')!.textContent!.replace(/\s+/g, ' ');
+    expect(line).toContain('1 application of yours');
+    expect(line).not.toContain('showcase');
+    expect(line).not.toContain('cluster');
+  });
+
+  it('tells a visitor what is in the showcase and what is theirs, not the providers', async () => {
     inSandbox.set(true);
     groups.set([
       { components: [{ access: { tabs: [], showcase: true } }] },

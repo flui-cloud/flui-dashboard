@@ -74,10 +74,81 @@ const REFRESH_MS = 60_000;
   host: { class: 'fl-stack' },
   template: `
     <div class="fl-stack" data-testid="guest-home">
-      <app-dashboard-fleet-tiles />
+      @if (!sandbox.guest()) {
+        <app-dashboard-fleet-tiles />
+      }
 
       <div class="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
         <div class="fl-stack min-w-0 lg:col-span-2">
+          @if (sandbox.guest()) {
+            @if (ownApps().length === 0) {
+              <fl-panel title="Deploy your first application" data-testid="guest-first-deploy">
+                <div class="flex flex-col gap-4">
+                  <p class="m-0 text-fl-body-sm text-fl-ink-muted">
+                    Your trial starts with your first deploy. Pick the way that suits you.
+                  </p>
+                  <ol class="m-0 flex list-decimal flex-col gap-3 pl-5">
+                    <li>
+                      <span class="font-semibold">From the catalog.</span>
+                      Choose an application and install it into your space.
+                      <a class="fl-link" routerLink="/apps/catalog">Open the catalog</a>
+                    </li>
+                    <li>
+                      <span class="font-semibold">From a repository of yours.</span>
+                      Connect GitHub, choose a repository and deploy it; Flui builds it here.
+                      <a class="fl-link" routerLink="/apps/deploy/new">Deploy a repository</a>
+                    </li>
+                    <li>
+                      <span class="font-semibold">From the command line or an agent.</span>
+                      Create an agent key and follow its instructions, or use
+                      <code class="fl-mono">flui deploy</code>.
+                      <a
+                        class="fl-link"
+                        routerLink="/settings"
+                        [queryParams]="{ tab: 'agent-keys' }"
+                        >Agent keys</a
+                      >
+                      ·
+                      <a class="fl-link" [href]="cliDocsUrl" target="_blank" rel="noopener"
+                        >How flui deploy works</a
+                      >
+                    </li>
+                  </ol>
+                </div>
+              </fl-panel>
+            } @else {
+              <fl-panel
+                title="Your applications"
+                [count]="ownApps().length"
+                data-testid="guest-own-apps"
+              >
+                <div class="fl-table-wrap">
+                  <table flTable density="dense">
+                    <thead>
+                      <tr>
+                        <th scope="col">Application</th>
+                        <th scope="col" class="is-fit">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (own of ownApps(); track own.id) {
+                        <tr>
+                          <td class="fl-cell-name">
+                            <a class="fl-link" [routerLink]="['/apps/recap', own.groupId]">{{
+                              own.name
+                            }}</a>
+                          </td>
+                          <td class="is-fit">
+                            <fl-status [tone]="toneOf(own.status)" [label]="labelOf(own.status)" />
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              </fl-panel>
+            }
+          }
           @for (item of showcase(); track item.id) {
             <fl-panel [title]="item.name" data-testid="guest-showcase">
               <ng-container panelActions>
@@ -120,11 +191,31 @@ const REFRESH_MS = 60_000;
               </div>
             </fl-panel>
           }
-          <app-dashboard-clusters-table />
+          @if (!sandbox.guest()) {
+            <app-dashboard-clusters-table />
+          }
         </div>
 
         <div class="fl-stack">
-          @if (sandbox.hasArea()) {
+          @if (sandbox.guest()) {
+            <fl-panel title="Your space" data-testid="guest-space">
+              <div class="flex flex-col gap-3">
+                <p class="m-0 text-fl-body-sm text-fl-ink-muted" data-testid="guest-space-text">
+                  {{ spaceText() }}
+                </p>
+                @if (sandbox.quota(); as q) {
+                  <fl-key-value>
+                    <fl-kv-item key="CPU">{{ q.cpu }}</fl-kv-item>
+                    <fl-kv-item key="Memory">{{ q.memory }}</fl-kv-item>
+                    <fl-kv-item key="Disk">{{ q.storage }}</fl-kv-item>
+                  </fl-key-value>
+                }
+                <a flButton="ghost" size="sm" class="self-start" routerLink="/space"
+                  >What you use</a
+                >
+              </div>
+            </fl-panel>
+          } @else if (sandbox.hasArea()) {
             <fl-panel title="Your space" [count]="ownApps().length" data-testid="guest-space">
               <div class="flex flex-col gap-3">
                 <p class="m-0 text-fl-body-sm text-fl-ink-muted" data-testid="guest-space-text">
@@ -170,11 +261,13 @@ const REFRESH_MS = 60_000;
             </fl-panel>
           }
 
-          <fl-panel title="Explore the showcase" data-testid="guest-explore">
-            <p class="m-0 text-fl-body-sm text-fl-ink-muted" data-testid="sandbox-guide-text">
-              {{ exploreText }}
-            </p>
-          </fl-panel>
+          @if (!sandbox.guest()) {
+            <fl-panel title="Explore the showcase" data-testid="guest-explore">
+              <p class="m-0 text-fl-body-sm text-fl-ink-muted" data-testid="sandbox-guide-text">
+                {{ exploreText }}
+              </p>
+            </fl-panel>
+          }
 
           <fl-panel title="Run it yourself" data-testid="guest-install">
             <div class="flex flex-col gap-3">
@@ -215,6 +308,7 @@ const REFRESH_MS = 60_000;
 export class GuestHomeComponent implements OnInit {
   protected readonly sandbox = inject(SandboxService);
   protected readonly installUrl = INSTALL_FLUI_URL;
+  protected readonly cliDocsUrl = 'https://docs.flui.cloud/cli/deploy/';
   protected readonly exploreText = EXPLORE_TEXT;
   protected readonly installText = computed(() => guestInstallText(this.sandbox.visitor()));
   protected readonly spaceText = computed(() =>
@@ -293,6 +387,9 @@ export class GuestHomeComponent implements OnInit {
 
   ngOnInit(): void {
     void this.applications.loadApplications().finally(() => this.loaded.set(true));
+    // The cluster's own readings are the installation's: a signed-in guest is
+    // not sent them, so they are not asked for.
+    if (this.sandbox.guest()) return;
     void this.clusters.loadClusters();
     void this.fleet.loadMetrics();
   }

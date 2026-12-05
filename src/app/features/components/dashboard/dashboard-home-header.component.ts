@@ -26,7 +26,9 @@ import { FlIcon } from '../../../ui/primitives/icon';
         <fl-status headerStatus tone="error" label="API offline" data-testid="home-status" />
       }
       <span headerMeta class="contents" data-testid="home-status-line">
-        @if (guest()) {
+        @if (signedInGuest()) {
+          <span>{{ plural(guestApps().own, 'application') }} of yours</span>
+        } @else if (guest()) {
           <span>{{ plural(pulse().totalClusters, 'cluster') }}</span>
           <span>{{ guestApps().showcase }} in the showcase</span>
           @if (guestApps().own > 0) {
@@ -89,6 +91,7 @@ export class DashboardHomeHeaderComponent {
   private readonly applications = inject(ApplicationService);
 
   protected readonly guest = computed(() => this.sandbox.inSandbox());
+  protected readonly signedInGuest = computed(() => this.sandbox.guest());
   protected readonly guestApps = computed(() => {
     const groups = this.applications.applicationGroups();
     const showcase = groups.filter((group) =>

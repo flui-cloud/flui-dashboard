@@ -38,13 +38,17 @@ export interface SandboxTrialView {
   graceEndsAt: string | null;
 }
 
-export type SandboxLevel = 'full' | 'read-only' | 'stand-in' | 'closed';
+export type SandboxLevel = 'full' | 'read-only' | 'stand-in' | 'not-in-trial' | 'closed';
 
 export interface SandboxArea {
   key: string;
   area: string;
+  /** What a visitor without an account gets. */
   level: SandboxLevel;
   why: string;
+  /** What a signed-in guest gets, when it is not the visitor's. */
+  guestLevel?: SandboxLevel;
+  guestWhy?: string;
 }
 
 export interface SandboxQuota {
@@ -64,6 +68,7 @@ export const SANDBOX_LEVEL_LABEL: Record<SandboxLevel, string> = {
   full: '',
   'read-only': 'Read-only in the trial',
   'stand-in': 'Example data',
+  'not-in-trial': 'Not available in the free trial',
   closed: 'Not part of the trial',
 };
 
@@ -146,6 +151,8 @@ export class SandboxService {
 
   readonly hasArea = computed(() => this._session()?.hasArea === true);
   readonly visitor = computed(() => this._session()?.visitor === true);
+  /** Signed in with an account of their own: their space is real, the installation is not theirs. */
+  readonly guest = computed(() => this.inSandbox() && !this.visitor());
   readonly appsKeptUntil = computed(() => this._session()?.appsKeptUntil ?? null);
   readonly catalogExcluded = computed(() => new Set(this._session()?.catalogExcluded ?? []));
 
@@ -155,6 +162,13 @@ export class SandboxService {
     const trial = this.trial();
     if (!trial) return false;
     return trial.state === 'ended' || (trial.state === 'active' && trial.daysLeft <= 7);
+  });
+
+  /** The trial and its grace are both over: the space is gone, the account stays. */
+  readonly trialOver = computed(() => {
+    const trial = this.trial();
+    if (!this.guest() || trial?.state !== 'ended') return false;
+    return !!trial.graceEndsAt && Date.parse(trial.graceEndsAt) <= Date.now();
   });
 
   readonly urgent = computed(() => this.hasArea() && this._secondsRemaining() < 3600);
@@ -181,7 +195,16 @@ export class SandboxService {
 
   levelOf(key: string): SandboxLevel {
     if (!this.inSandbox()) return 'full';
-    return this._areas().find((a) => a.key === key)?.level ?? 'full';
+    const area = this._areas().find((a) => a.key === key);
+    if (!area) return 'full';
+    return this.guest() && area.guestLevel ? area.guestLevel : area.level;
+  }
+
+  /** The section a signed-in guest opened that is not in their trial, if that is where they are. */
+  notInTrialAt(url: string): string | null {
+    if (!this.guest()) return null;
+    const key = sandboxAreaForUrl(url);
+    return key && this.levelOf(key) === 'not-in-trial' ? key : null;
   }
 
   /**
@@ -206,7 +229,13 @@ export class SandboxService {
   }
 
   whyFor(key: string): string {
-    return this._areas().find((a) => a.key === key)?.why ?? '';
+    const area = this._areas().find((a) => a.key === key);
+    if (!area) return '';
+    return (this.guest() && area.guestWhy) || area.why;
+  }
+
+  areaName(key: string): string {
+    return this._areas().find((a) => a.key === key)?.area ?? '';
   }
 
   private limitsAsked = false;
@@ -328,6 +357,12 @@ export const SANDBOX_ROUTE_AREAS: ReadonlyArray<readonly [string, string]> = [
   ['/scaling', 'scaling'],
   ['/topology', 'topology'],
   ['/management/operating-context', 'operating-context'],
+  ['/management/now', 'live'],
+  ['/management/security', 'security'],
+  ['/management/updates', 'updates'],
+  ['/management/registry', 'image-registry'],
+  ['/infrastructure/costs', 'costs'],
+  ['/apps/system', 'system-apps'],
 ];
 
 /** A prefix of path segments, where `*` stands for any one segment (a cluster's id). */

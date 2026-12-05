@@ -13,6 +13,8 @@ import { NavItem, NavSection } from '../../ui/frame/sidenav';
 import { PaletteEntry } from '../../ui/frame/command-palette';
 import { CONSOLE_NAV, NavCount, NavEntry } from './console-nav.config';
 
+const GUEST_SPACE_FROM = '/cluster';
+
 const OPENED_APP = /^\/apps\/(?:recap|applications)\/([0-9a-f-]{36})(?:[/?#]|$)/;
 
 @Injectable()
@@ -57,7 +59,9 @@ export class ConsoleNav {
   private readonly visible = computed(() =>
     CONSOLE_NAV.map((group) => ({
       label: group.label,
-      entries: group.entries.filter((entry) => this.shows(entry)),
+      entries: group.entries
+        .filter((entry) => this.shows(entry))
+        .map((entry) => this.forGuest(entry)),
     })).filter((group) => group.entries.length > 0),
   );
 
@@ -89,8 +93,17 @@ export class ConsoleNav {
     this.projects.loadProjects();
   }
 
+  /** A signed-in demo guest reaches their own space where the cluster pages would be. */
+  private forGuest(entry: NavEntry): NavEntry {
+    if (!this.sandbox.guest() || entry.link !== GUEST_SPACE_FROM) return entry;
+    return { ...entry, label: 'Your space', link: '/space', keywords: ['quota', 'usage'] };
+  }
+
   private shows(entry: NavEntry): boolean {
     if (entry.onlyWithSystemApps && !this.systemApps.shown()) return false;
+    // A section that is not in a guest's trial stays in the menu and opens onto
+    // why, rather than disappearing as if Flui could not do it.
+    if (this.sandbox.notInTrialAt(entry.link)) return true;
     if (entry.reads && !this.sandbox.allows('GET', entry.reads)) return false;
     if (!entry.section) return true;
     if (!this.perms.hasSection(entry.section)) return false;

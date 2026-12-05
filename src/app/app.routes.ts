@@ -104,6 +104,14 @@ export const routes: Routes = [
         title: 'Dashboard - flui.cloud',
       },
       {
+        path: 'space',
+        loadComponent: () =>
+          import('./features/components/space/guest-space.component').then(
+            (m) => m.GuestSpaceComponent,
+          ),
+        title: 'Your space - flui.cloud',
+      },
+      {
         path: 'topology',
         loadComponent: () =>
           import('./features/components/topology/topology-page.component').then(

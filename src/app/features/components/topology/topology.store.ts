@@ -33,7 +33,8 @@ export class TopologyStore {
   readonly error = this._error.asReadonly();
   readonly loading = computed(() => !this._snapshot() && !this._error());
   readonly live = this.api.connected;
-  readonly guest = this.sandbox.inSandbox;
+  /** A visitor looks at the example world; a signed-in guest at their own applications. */
+  readonly guest = computed(() => this.sandbox.inSandbox() && !this.sandbox.guest());
 
   readonly state = toSignal(
     this.route.queryParamMap.pipe(

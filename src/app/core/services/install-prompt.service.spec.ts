@@ -4,7 +4,9 @@ import { INSTALL_PAGE_OPENER, InstallPromptService } from './install-prompt.serv
 import { SandboxService } from './sandbox.service';
 
 describe('InstallPromptService', () => {
-  const build = (opts: { visitor?: boolean; inSandbox?: boolean; hasArea?: boolean } = {}) => {
+  const build = (
+    opts: { visitor?: boolean; inSandbox?: boolean; hasArea?: boolean; ended?: boolean } = {},
+  ) => {
     const openPage = jasmine.createSpy('openPage');
     TestBed.configureTestingModule({
       providers: [
@@ -15,6 +17,7 @@ describe('InstallPromptService', () => {
             visitor: signal(opts.visitor ?? false),
             inSandbox: signal(opts.inSandbox ?? false),
             hasArea: signal(opts.hasArea ?? false),
+            trial: signal(opts.ended ? { state: 'ended' } : null),
           },
         },
       ],
@@ -30,8 +33,13 @@ describe('InstallPromptService', () => {
     expect(prompt.dialogOpen()).toBeFalse();
   });
 
-  it('opens it for a demo guest without a space', () => {
+  it('lets a signed-in guest without a space through: their first deploy takes one', () => {
     const { prompt } = build({ inSandbox: true });
+    expect(prompt.requireInstall()).toBeFalse();
+  });
+
+  it('opens it for a guest whose trial has ended', () => {
+    const { prompt } = build({ inSandbox: true, hasArea: true, ended: true });
     expect(prompt.requireInstall()).toBeTrue();
   });
 

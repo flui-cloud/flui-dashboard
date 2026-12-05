@@ -21,7 +21,9 @@ export class SandboxLevelNoticeComponent {
   private readonly sandbox = inject(SandboxService);
 
   protected readonly level = computed<SandboxLevel>(() => this.sandbox.levelOf(this.area()));
-  protected readonly visible = computed(() => this.level() !== 'full');
+  protected readonly visible = computed(
+    () => this.level() !== 'full' && this.level() !== 'not-in-trial',
+  );
   protected readonly label = computed(() => SANDBOX_LEVEL_LABEL[this.level()]);
   protected readonly why = computed(() => this.sandbox.whyFor(this.area()));
 }
