@@ -12,6 +12,7 @@ const settings = (over: Partial<SandboxSettings> = {}): SandboxSettings => ({
   acceptingClaimsSource: 'set',
   clusterId: 'c-old',
   clusterName: 'demo-cluster-2',
+  clusterStatus: 'ready',
   clusterSource: 'environment',
   maxSlots: 6,
   maxSlotsSource: 'environment',
@@ -36,9 +37,10 @@ describe('DemoSettingsComponent', () => {
     const clusters = {
       clustersControllerListClusters: jasmine.createSpy('list').and.returnValue(
         of([
-          { id: 'c-old', name: 'demo-cluster-2', status: 'ready' },
-          { id: 'c-new', name: 'sbx-contabo', status: 'ready' },
-          { id: 'c-half', name: 'half', status: 'creating' },
+          { id: 'c-ctl', name: 'control-cluster', status: 'ready', clusterType: 'control' },
+          { id: 'c-old', name: 'demo-cluster-2', status: 'ready', clusterType: 'workload' },
+          { id: 'c-new', name: 'sbx-contabo', status: 'ready', clusterType: 'workload' },
+          { id: 'c-half', name: 'half', status: 'creating', clusterType: 'workload' },
         ]),
       ),
     };
@@ -68,6 +70,14 @@ describe('DemoSettingsComponent', () => {
       'demo-cluster-2',
     );
     expect(text).toContain('nobody new can deploy');
+    expect(el.querySelector('[data-testid="demo-cluster-gone"]')).toBeNull();
+  });
+
+  it("says when the guests' cluster no longer exists", () => {
+    const { el } = build([], settings({ acceptingClaims: true, clusterStatus: 'deleted' }));
+    expect(el.querySelector('[data-testid="demo-cluster-gone"]')?.textContent).toContain(
+      'This cluster no longer exists: no guest can get an area',
+    );
   });
 
   it('offers no change to someone who may only read', () => {

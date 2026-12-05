@@ -11,6 +11,7 @@ export interface SandboxSettings {
   acceptingClaimsSource: SettingSource;
   clusterId: string | null;
   clusterName: string | null;
+  clusterStatus?: string | null;
   clusterSource: SettingSource;
   maxSlots: number;
   maxSlotsSource: SettingSource;

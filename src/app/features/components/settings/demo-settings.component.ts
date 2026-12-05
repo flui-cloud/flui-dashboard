@@ -71,6 +71,15 @@ export function sourceLabel(source: SettingSource): string {
           <dd class="m-0" data-testid="demo-cluster">
             {{ s.clusterName ?? s.clusterId ?? 'None' }}
             <span class="text-fl-caption text-fl-ink-muted">· {{ source(s.clusterSource) }}</span>
+            @if (s.clusterId && s.clusterStatus !== undefined && s.clusterStatus !== 'ready') {
+              <span class="block text-fl-body-sm text-fl-danger" data-testid="demo-cluster-gone">
+                {{
+                  s.clusterStatus === null || s.clusterStatus === 'deleted'
+                    ? 'This cluster no longer exists'
+                    : 'This cluster is ' + s.clusterStatus
+                }}: no guest can get an area until it is ready or another is chosen.
+              </span>
+            }
           </dd>
         </dl>
         @if (!s.acceptingClaims) {
@@ -166,7 +175,7 @@ export class DemoSettingsComponent implements OnInit {
         next: (list) =>
           this.clusters.set(
             (list ?? [])
-              .filter((c) => c.status === 'ready')
+              .filter((c) => c.status === 'ready' && c.clusterType === 'workload')
               .map((c) => ({ id: c.id, name: c.name })),
           ),
         error: () => this.clusters.set([]),
