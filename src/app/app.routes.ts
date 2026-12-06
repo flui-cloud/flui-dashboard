@@ -112,6 +112,54 @@ export const routes: Routes = [
         title: 'Your space - flui.cloud',
       },
       {
+        path: 'space/live',
+        loadComponent: () =>
+          import('./features/components/space/guest-live.component').then(
+            (m) => m.GuestLiveComponent,
+          ),
+        title: 'Live - flui.cloud',
+      },
+      {
+        path: 'space/domains',
+        loadComponent: () =>
+          import('./features/components/space/guest-domains.component').then(
+            (m) => m.GuestDomainsComponent,
+          ),
+        title: 'Domains - flui.cloud',
+      },
+      {
+        path: 'space/backups',
+        loadComponent: () =>
+          import('./features/components/space/guest-backups.component').then(
+            (m) => m.GuestBackupsComponent,
+          ),
+        title: 'Backups - flui.cloud',
+      },
+      {
+        path: 'space/security',
+        loadComponent: () =>
+          import('./features/components/space/guest-security.component').then(
+            (m) => m.GuestSecurityComponent,
+          ),
+        title: 'Security - flui.cloud',
+      },
+      {
+        path: 'space/costs',
+        loadComponent: () =>
+          import('./features/components/space/guest-costs.component').then(
+            (m) => m.GuestCostsComponent,
+          ),
+        title: 'What it would cost you - flui.cloud',
+      },
+      {
+        path: 'space/export',
+        loadComponent: () =>
+          import('./features/components/space/guest-export.component').then(
+            (m) => m.GuestExportComponent,
+          ),
+        title: 'Export - flui.cloud',
+      },
+      {
         path: 'topology',
         loadComponent: () =>
           import('./features/components/topology/topology-page.component').then(

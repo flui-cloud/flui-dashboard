@@ -9,22 +9,35 @@ describe('guest space', () => {
     expect(mebibytes('134217728')).toBe(128);
   });
 
-  it('draws one bar per limit, and says when use is not known', () => {
+  it('reads each limit as a share, with what is used of what', () => {
     const meters = spaceMeters({
-      cpu: { used: '500m', hard: '2' },
-      memory: { used: '1Gi', hard: '4Gi' },
-      storage: { used: null, hard: '5Gi' },
+      cpu: { used: '350m', hard: '1' },
+      memory: { used: '840Mi', hard: '1Gi' },
+      storage: { used: null, hard: '10Gi' },
       pods: { used: '3', hard: '12' },
     });
-    expect(meters.map((m) => [m.key, m.percent])).toEqual([
-      ['cpu', 25],
-      ['memory', 25],
-      ['storage', 0],
-      ['pods', 25],
+    expect(meters.map((m) => [m.key, m.value, m.warning])).toEqual([
+      ['cpu', '35.0%', false],
+      ['memory', '82.0%', true],
+      ['storage', '—', false],
+      ['pods', '3 of 12', false],
     ]);
-    expect(meters[0].aside).toBe('500m of 2 cores');
-    expect(meters[1].aside).toBe('1 GiB of 4 GiB');
-    expect(meters[2].aside).toBe('use not known · 5 GiB');
+    expect(meters[0].caption).toBe('350m of 1 core');
+    expect(meters[1].caption).toBe('840 MiB of 1 GiB');
+    expect(meters[2].caption).toBe('Use not known · limit 10 GiB');
+    expect(meters[2].percent).toBeNull();
+    expect(meters[3].percent).toBe(25);
+  });
+
+  it('counts nothing used as zero, not as unknown', () => {
+    const [cpu] = spaceMeters({
+      cpu: { used: '0', hard: '2' },
+      memory: { used: '0', hard: '4Gi' },
+      storage: { used: '0', hard: '5Gi' },
+      pods: { used: '0', hard: '12' },
+    });
+    expect(cpu.value).toBe('0.0%');
+    expect(cpu.caption).toBe('0m of 2 cores');
   });
 
   it('says where it runs by provider and region only', () => {

@@ -24,7 +24,7 @@ import { ConfirmationDialogComponent } from '../../../shared/components/confirma
   template: `
     @if (info(); as i) {
       @if (i.supported) {
-        <fl-panel title="Logical backup" data-testid="db-logical-backup">
+        <fl-panel [title]="title()" data-testid="db-logical-backup">
           <span panelActions class="text-fl-body-sm text-fl-ink-muted"
             >{{ i.engine }} · {{ i.format }}</span
           >
@@ -106,6 +106,7 @@ export class DbLogicalBackupComponent {
   private readonly svc = inject(DbBackupService);
 
   readonly appId = input<string | null>(null);
+  readonly title = input('Logical backup');
 
   readonly info = signal<DbBackupInfo | null>(null);
   readonly downloading = signal(false);

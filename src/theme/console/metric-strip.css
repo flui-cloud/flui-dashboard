@@ -51,3 +51,9 @@ a.fl-metric:hover {
 .fl-metric--success .fl-metric__value svg {
   color: var(--fl-success);
 }
+.fl-metric__bar {
+  margin-top: 6px;
+}
+.fl-metric__bar > span.is-warning {
+  background: var(--fl-warning-fill);
+}

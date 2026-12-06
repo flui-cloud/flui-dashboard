@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 import { provideIcons } from '@ng-icons/core';
 import { lucideCircleCheck, lucideTriangleAlert } from '@ng-icons/lucide';
 import { FlIcon } from '../primitives/icon';
@@ -34,6 +34,11 @@ export class FlMetricStrip {}
     @if (caption()) {
       <span class="fl-metric__caption">{{ caption() }}</span>
     }
+    @if (percent() !== null) {
+      <span class="fl-bar fl-metric__bar" aria-hidden="true"
+        ><span [style.width.%]="barWidth()" [class.is-warning]="tone() === 'warning'"></span
+      ></span>
+    }
   `,
 })
 export class FlMetric {
@@ -41,4 +46,7 @@ export class FlMetric {
   readonly value = input.required<string | number>();
   readonly caption = input<string>();
   readonly tone = input<MetricTone>('default');
+  /** A share of a limit, drawn as a bar under the caption. */
+  readonly percent = input<number | null>(null);
+  protected readonly barWidth = computed(() => Math.min(100, Math.max(0, this.percent() ?? 0)));
 }

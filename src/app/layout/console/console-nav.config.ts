@@ -12,6 +12,8 @@ export interface NavEntry {
   readonly count?: NavCount;
   readonly onlyWithSystemApps?: boolean;
   readonly updateTag?: boolean;
+  /** Shown to a demo guest, locked: it opens onto why it is not in the free trial. */
+  readonly locked?: boolean;
 }
 
 export interface NavGroup {

@@ -5,6 +5,7 @@ export interface SpaceAmount {
 
 export interface GuestSpace {
   hasArea: boolean;
+  clusterId: string | null;
   provider: string | null;
   region: string | null;
   quota: { cpu: SpaceAmount; memory: SpaceAmount; storage: SpaceAmount; pods: SpaceAmount };
@@ -22,9 +23,16 @@ export interface GuestSpace {
 export interface SpaceMeter {
   key: 'cpu' | 'memory' | 'storage' | 'pods';
   label: string;
-  percent: number;
-  aside: string;
+  /** The reading, as the metric strip shows it. */
+  value: string;
+  caption: string;
+  /** Share of the limit, null when use is not known. */
+  percent: number | null;
+  warning: boolean;
 }
+
+/** Above this share of a limit a reading asks for attention. */
+export const SPACE_WARN_AT = 80;
 
 const MEBI: Record<string, number> = {
   Ki: 1 / 1024,
@@ -52,14 +60,17 @@ export function mebibytes(value: string | null | undefined): number {
   return m[2] ? n * (MEBI[m[2]] ?? 0) : n / 1048576;
 }
 
-const cores = (m: number): string =>
-  m >= 1000 ? `${Number((m / 1000).toFixed(2))} cores` : `${m}m`;
+const cores = (m: number): string => {
+  if (m < 1000) return `${m}m`;
+  const n = Number((m / 1000).toFixed(2));
+  return `${n} ${n === 1 ? 'core' : 'cores'}`;
+};
 const size = (mi: number): string =>
   mi >= 1024 ? `${Number((mi / 1024).toFixed(1))} GiB` : `${Math.round(mi)} MiB`;
 const pct = (used: number, hard: number): number =>
-  hard > 0 ? Math.min(100, Math.round((used / hard) * 100)) : 0;
+  hard > 0 ? Math.min(100, (used / hard) * 100) : 0;
 
-/** One bar per limit of the space; an unknown use is drawn empty and said so. */
+/** One reading per limit of the space; a use that could not be read says so. */
 export function spaceMeters(quota: GuestSpace['quota']): SpaceMeter[] {
   const row = (
     key: SpaceMeter['key'],
@@ -70,16 +81,54 @@ export function spaceMeters(quota: GuestSpace['quota']): SpaceMeter[] {
   ): SpaceMeter => {
     const hard = parse(amount.hard);
     if (amount.used === null) {
-      return { key, label, percent: 0, aside: `use not known · ${show(hard)}` };
+      return {
+        key,
+        label,
+        value: '—',
+        caption: `Use not known · limit ${show(hard)}`,
+        percent: null,
+        warning: false,
+      };
     }
     const used = parse(amount.used);
-    return { key, label, percent: pct(used, hard), aside: `${show(used)} of ${show(hard)}` };
+    const share = pct(used, hard);
+    return {
+      key,
+      label,
+      value: `${share.toFixed(1)}%`,
+      caption: `${show(used)} of ${show(hard)}`,
+      percent: share,
+      warning: share >= SPACE_WARN_AT,
+    };
+  };
+  const copies = (amount: SpaceAmount): SpaceMeter => {
+    const hard = Number.parseInt(amount.hard, 10) || 0;
+    if (amount.used === null) {
+      return {
+        key: 'pods',
+        label: 'Running copies',
+        value: '—',
+        caption: `Use not known · limit ${hard}`,
+        percent: null,
+        warning: false,
+      };
+    }
+    const used = Number.parseInt(amount.used, 10) || 0;
+    const share = pct(used, hard);
+    return {
+      key: 'pods',
+      label: 'Running copies',
+      value: `${used} of ${hard}`,
+      caption: 'Copies of your applications running now',
+      percent: share,
+      warning: share >= SPACE_WARN_AT,
+    };
   };
   return [
     row('cpu', 'CPU', quota.cpu, cpuMillis, cores),
     row('memory', 'Memory', quota.memory, mebibytes, size),
     row('storage', 'Disk', quota.storage, mebibytes, size),
-    row('pods', 'Running copies', quota.pods, (v) => Number.parseInt(v ?? '0', 10) || 0, String),
+    copies(quota.pods),
   ];
 }
 

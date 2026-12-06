@@ -2,7 +2,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { Component, input, output } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { provideIcons } from '@ng-icons/core';
-import { lucideTriangleAlert } from '@ng-icons/lucide';
+import { lucideLock, lucideTriangleAlert } from '@ng-icons/lucide';
 import { FlIcon } from '../primitives/icon';
 import { FlTag } from '../primitives/tag';
 
@@ -16,6 +16,8 @@ export interface NavItem {
   readonly attention?: boolean;
   readonly current?: boolean | null;
   readonly keywords?: readonly string[];
+  /** Not open to this person: drawn muted, with a lock, and still a link to why. */
+  readonly locked?: boolean;
 }
 
 export interface NavSection {
@@ -26,7 +28,7 @@ export interface NavSection {
 @Component({
   selector: 'fl-sidenav',
   imports: [NgTemplateOutlet, RouterLink, RouterLinkActive, FlIcon, FlTag],
-  providers: [provideIcons({ lucideTriangleAlert })],
+  providers: [provideIcons({ lucideTriangleAlert, lucideLock })],
   host: {
     class: 'fl-sidenav',
     role: 'navigation',
@@ -41,6 +43,7 @@ export interface NavSection {
         @if (item.current === null || item.current === undefined) {
           <a
             class="fl-sidenav__item"
+            [class.fl-sidenav__item--locked]="item.locked"
             [routerLink]="item.link"
             routerLinkActive
             ariaCurrentWhenActive="page"
@@ -64,7 +67,14 @@ export interface NavSection {
 
     <ng-template #body let-item>
       <span class="fl-sidenav__label"><fl-icon [name]="item.icon" />{{ item.label }}</span>
-      @if (item.attention) {
+      @if (item.locked) {
+        <fl-icon
+          class="fl-sidenav__lock"
+          name="lucideLock"
+          [size]="13"
+          aria-label="Not in the free trial"
+        />
+      } @else if (item.attention) {
         <fl-icon class="fl-sidenav__attention" name="lucideTriangleAlert" [size]="14" />
       } @else if (item.tag) {
         <fl-tag>{{ item.tag }}</fl-tag>

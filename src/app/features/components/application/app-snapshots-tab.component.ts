@@ -1,3 +1,4 @@
+import { SandboxService } from '../../../core/services/sandbox.service';
 import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { provideIcons } from '@ng-icons/core';
@@ -55,31 +56,35 @@ type StatusFilter = 'all' | SnapshotStatus;
   providers: [provideIcons({ lucideCamera, lucidePlus, lucideRefreshCw })],
   host: { class: 'fl-stack' },
   template: `
-    <app-backup-decision
-      [appId]="appId()"
-      [protection]="protection()"
-      (changed)="backupProtection.reload()"
-      (protect)="backupProtection.startProtect()"
-    />
+    @if (!sandbox.guest()) {
+      <app-backup-decision
+        [appId]="appId()"
+        [protection]="protection()"
+        (changed)="backupProtection.reload()"
+        (protect)="backupProtection.startProtect()"
+      />
 
-    <app-backup-protection
-      #backupProtection
-      [appId]="appId()"
-      [appSlug]="appService.selectedApplication()?.slug ?? ''"
-      [clusterId]="appService.selectedApplication()?.clusterId ?? ''"
-      [database]="isDatabase()"
-      [postgres]="isPostgres()"
-      [hasData]="!noVolume()"
-      (backedUp)="volumeBackups.load()"
-      (loaded)="protection.set($event)"
-    />
+      <app-backup-protection
+        #backupProtection
+        [appId]="appId()"
+        [appSlug]="appService.selectedApplication()?.slug ?? ''"
+        [clusterId]="appService.selectedApplication()?.clusterId ?? ''"
+        [database]="isDatabase()"
+        [postgres]="isPostgres()"
+        [hasData]="!noVolume()"
+        (backedUp)="volumeBackups.load()"
+        (loaded)="protection.set($event)"
+      />
 
-    @if (isDatabase()) {
+      @if (isDatabase()) {
+        <app-db-logical-backup [appId]="appId()" />
+        <app-db-pitr [appId]="appId()" />
+      }
+
+      <app-volume-backups #volumeBackups [appId]="appId()" (restoredHere)="reloadSpare()" />
+    } @else if (isDatabase()) {
       <app-db-logical-backup [appId]="appId()" />
-      <app-db-pitr [appId]="appId()" />
     }
-
-    <app-volume-backups #volumeBackups [appId]="appId()" (restoredHere)="reloadSpare()" />
 
     <fl-panel
       title="Volume copies"
@@ -245,6 +250,7 @@ type StatusFilter = 'all' | SnapshotStatus;
 })
 export class AppSnapshotsTabComponent implements OnInit, OnDestroy {
   protected readonly appService = inject(ApplicationService);
+  protected readonly sandbox = inject(SandboxService);
   private readonly snapshotsService = inject(ApplicationSnapshotsService);
 
   readonly snapshots = this.snapshotsService.snapshots;
