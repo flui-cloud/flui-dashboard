@@ -24,7 +24,7 @@ export class TemplateService {
   readonly selectedTemplate = computed(() => {
     const fw = this.selectedFramework();
     if (!fw) return null;
-    return this.templatesList().find((t) => t.framework === fw) ?? null;
+    return this.templatesList().find((t) => t.framework === fw && !t.isDeprecated) ?? null;
   });
 
   async loadTemplates(): Promise<void> {

@@ -43,7 +43,9 @@ export class DeployWizardForm {
 
   readonly flowSubtype = this.state.flowSubtype;
 
-  readonly templates = this.templateService.templates;
+  readonly templates = computed(() =>
+    this.templateService.templates().filter((t) => !t.isDeprecated),
+  );
   readonly isLoadingTemplates = signal<boolean>(false);
 
   readonly currentStepIndex = signal<number>(0);

@@ -507,7 +507,9 @@ export class DeployWizardStateService {
     // in which case matchingTemplate will be undefined and we fall back to the
     // bare defaults — the Flui Config step still gives the user a chance to fix.
     const matchingTemplate = framework
-      ? this.templateService.templates().find((t) => t.framework === framework)
+      ? this.templateService
+          .templates()
+          .find((t) => t.framework === framework && !t.isDeprecated)
       : undefined;
 
     const dockerfilePort = analysis.dockerfileAnalysis?.port;
