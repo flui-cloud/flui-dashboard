@@ -147,3 +147,15 @@ export function whereItRuns(space: Pick<GuestSpace, 'provider' | 'region'>): str
     : null;
   return [provider, space.region].filter(Boolean).join(' · ') || null;
 }
+
+/** The option with the lowest monthly price, leaving out the ones that could not be priced. */
+export function cheapestOf<T extends { monthlyNet: number | null }>(
+  options: readonly T[],
+): T | null {
+  let best: T | null = null;
+  for (const option of options) {
+    if (option.monthlyNet === null) continue;
+    if (best === null || option.monthlyNet < best.monthlyNet!) best = option;
+  }
+  return best;
+}

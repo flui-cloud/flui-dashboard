@@ -1,4 +1,4 @@
-import { cpuMillis, mebibytes, spaceMeters, whereItRuns } from './guest-space';
+import { cheapestOf, cpuMillis, mebibytes, spaceMeters, whereItRuns } from './guest-space';
 
 describe('guest space', () => {
   it('reads Kubernetes quantities', () => {
@@ -43,5 +43,17 @@ describe('guest space', () => {
   it('says where it runs by provider and region only', () => {
     expect(whereItRuns({ provider: 'hetzner', region: 'nbg1' })).toBe('Hetzner · nbg1');
     expect(whereItRuns({ provider: null, region: null })).toBeNull();
+  });
+
+  it('picks the cheapest priced option and ignores the unpriced ones', () => {
+    const options = [
+      { provider: 'ovh', monthlyNet: null },
+      { provider: 'hetzner', monthlyNet: 7.49 },
+      { provider: 'contabo', monthlyNet: 5.5 },
+      { provider: 'scaleway', monthlyNet: 9.1 },
+    ];
+    expect(cheapestOf(options)?.provider).toBe('contabo');
+    expect(cheapestOf([{ provider: 'ovh', monthlyNet: null }])).toBeNull();
+    expect(cheapestOf([])).toBeNull();
   });
 });

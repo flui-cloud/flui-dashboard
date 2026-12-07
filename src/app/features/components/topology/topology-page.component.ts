@@ -21,6 +21,8 @@ import { TopologyInfraPanelsComponent } from './topology-infra-panels.component'
 import { TopologyServicesComponent } from './topology-services.component';
 import { TopologyCapacityComponent } from './topology-capacity.component';
 import { TopologyRequestPathComponent } from './topology-request-path.component';
+import { TopologyEmptySpaceComponent } from './topology-empty-space.component';
+import { SandboxService } from '../../../core/services/sandbox.service';
 import { destinationsFor } from './topology-navigation';
 import { Router } from '@angular/router';
 import { provideIcons } from '@ng-icons/core';
@@ -58,6 +60,7 @@ import {
     TopologyServicesComponent,
     TopologyCapacityComponent,
     TopologyRequestPathComponent,
+    TopologyEmptySpaceComponent,
   ],
   providers: [TopologyStore, provideIcons({ lucideDownload })],
   host: { '(document:keydown.escape)': 'clear()' },
@@ -65,21 +68,32 @@ import {
     <div class="fl-page h-full">
       <fl-page-header title="Topology">
         @if (store.snapshot(); as t) {
-          <ng-container headerMeta>
-            <span
-              >{{ t.stats.totalClusters }}
-              {{ t.stats.totalClusters === 1 ? 'cluster' : 'clusters' }}</span
-            >
-            <span
-              >{{ t.stats.totalServers }}
-              {{ t.stats.totalServers === 1 ? 'server' : 'servers' }}</span
-            >
-            <span>{{ t.stats.totalApps }} {{ t.stats.totalApps === 1 ? 'app' : 'apps' }}</span>
-            <fl-status
-              [tone]="store.live() ? 'success' : 'progress'"
-              [label]="store.live() ? 'Live' : 'Connecting'"
-            />
-          </ng-container>
+          @if (inTrial()) {
+            <ng-container headerMeta>
+              <span>Your space</span>
+              <span>{{ t.stats.totalApps }} {{ t.stats.totalApps === 1 ? 'app' : 'apps' }}</span>
+              <fl-status
+                [tone]="store.live() ? 'success' : 'progress'"
+                [label]="store.live() ? 'Live' : 'Connecting'"
+              />
+            </ng-container>
+          } @else {
+            <ng-container headerMeta>
+              <span
+                >{{ t.stats.totalClusters }}
+                {{ t.stats.totalClusters === 1 ? 'cluster' : 'clusters' }}</span
+              >
+              <span
+                >{{ t.stats.totalServers }}
+                {{ t.stats.totalServers === 1 ? 'server' : 'servers' }}</span
+              >
+              <span>{{ t.stats.totalApps }} {{ t.stats.totalApps === 1 ? 'app' : 'apps' }}</span>
+              <fl-status
+                [tone]="store.live() ? 'success' : 'progress'"
+                [label]="store.live() ? 'Live' : 'Connecting'"
+              />
+            </ng-container>
+          }
         }
         <ng-container headerActions>
           @if (store.snapshot()?.projects?.length) {
@@ -99,14 +113,16 @@ import {
               </select>
             </span>
           }
-          <button
-            flChip
-            [pressed]="store.systemApps.shownOnMap()"
-            title="The apps Flui itself runs. Shown to whoever sees every cluster."
-            (click)="store.systemApps.toggleOnMap()"
-          >
-            System apps
-          </button>
+          @if (!inTrial()) {
+            <button
+              flChip
+              [pressed]="store.systemApps.shownOnMap()"
+              title="The apps Flui itself runs. Shown to whoever sees every cluster."
+              (click)="store.systemApps.toggleOnMap()"
+            >
+              System apps
+            </button>
+          }
           <fl-segmented
             label="View"
             [options]="views"
@@ -142,6 +158,8 @@ import {
         <fl-panel>
           <fl-loading-state [rows]="6" />
         </fl-panel>
+      } @else if (emptySpace()) {
+        <app-topology-empty-space />
       } @else {
         <div class="flex min-h-0 flex-1 flex-col gap-5 lg:flex-row">
           <main class="fl-stack min-h-0 min-w-0 flex-1 overflow-y-auto">
@@ -217,6 +235,12 @@ import {
 })
 export class TopologyPageComponent implements OnInit, OnDestroy {
   protected readonly store = inject(TopologyStore);
+  private readonly sandbox = inject(SandboxService);
+  /** A signed-in guest in a trial: their own space, never the installation. */
+  protected readonly inTrial = computed(() => this.sandbox.guest());
+  protected readonly emptySpace = computed(
+    () => this.inTrial() && this.store.snapshot()?.stats.totalApps === 0,
+  );
   private readonly router = inject(Router);
   protected readonly views = [
     { value: 'services', label: 'Services' },

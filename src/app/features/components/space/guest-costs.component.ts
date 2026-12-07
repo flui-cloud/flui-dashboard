@@ -10,6 +10,7 @@ import { FlPanel } from '../../../ui/patterns/panel';
 import { FlEmptyState, FlLoadingState } from '../../../ui/patterns/states';
 import { FlTable } from '../../../ui/patterns/table';
 import { FlButton } from '../../../ui/primitives/button';
+import { cheapestOf } from './guest-space';
 
 export interface SpaceEstimate {
   needs: {
@@ -21,6 +22,8 @@ export interface SpaceEstimate {
   options: Array<{
     provider: string;
     priced: boolean;
+    source: 'catalogue' | 'list' | null;
+    pricingUrl: string | null;
     serverType: string | null;
     cores: number | null;
     memoryGb: number | null;
@@ -34,6 +37,7 @@ const PROVIDERS: Record<string, string> = {
   hetzner: 'Hetzner Cloud',
   scaleway: 'Scaleway',
   ovh: 'OVHcloud',
+  contabo: 'Contabo',
 };
 
 const euro = (n: number): string => `€${n.toFixed(2)}`;
@@ -103,6 +107,7 @@ const euro = (n: number): string => `€${n.toFixed(2)}`;
                   <th scope="col" class="is-num">Memory</th>
                   <th scope="col" class="is-num">Disk</th>
                   <th scope="col" class="is-num">Per month</th>
+                  <th scope="col"><span class="sr-only">Provider prices</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -114,19 +119,37 @@ const euro = (n: number): string => `€${n.toFixed(2)}`;
                         <span class="fl-mono">{{ o.serverType }}</span>
                       </td>
                       <td>
-                        <span class="fl-mono">{{ o.location }}</span>
+                        @if (o.location) {
+                          <span class="fl-mono">{{ o.location }}</span>
+                        } @else {
+                          <span class="text-fl-ink-muted">Any</span>
+                        }
                       </td>
                       <td class="is-num">{{ o.cores }}</td>
                       <td class="is-num">{{ o.memoryGb }} GB</td>
-                      <td class="is-num">{{ o.diskGb }} GB</td>
-                      <td class="is-num">{{ euro(o.monthlyNet!) }}</td>
+                      <td class="is-num">{{ o.diskGb ? o.diskGb + ' GB' : '—' }}</td>
+                      <td class="is-num" [attr.data-source]="o.source">
+                        {{ euro(o.monthlyNet!) }}
+                        @if (o.source === 'list') {
+                          <span class="block text-fl-caption text-fl-ink-muted">price list</span>
+                        }
+                      </td>
                     } @else {
                       <td colspan="6" class="text-fl-ink-muted">
                         {{
-                          o.priced ? 'No server of this size on offer' : 'Prices not available here'
+                          o.priced
+                            ? 'No server of this size on offer'
+                            : 'Prices cannot be read from this installation'
                         }}
                       </td>
                     }
+                    <td class="is-num">
+                      @if (o.pricingUrl) {
+                        <a class="fl-link" [href]="o.pricingUrl" target="_blank" rel="noopener"
+                          >Prices</a
+                        >
+                      }
+                    </td>
                   </tr>
                 }
                 <tr>
@@ -136,13 +159,19 @@ const euro = (n: number): string => `€${n.toFixed(2)}`;
                     memory
                   </td>
                   <td class="is-num">—</td>
+                  <td></td>
                 </tr>
               </tbody>
             </table>
           </div>
         </fl-panel>
         <fl-alert tone="info" title="Flui itself costs nothing">
-          It is open source. You pay only the provider, for the servers Flui runs on.
+          It is open source. You pay only the provider, for the servers Flui runs on. Prices are
+          read from each provider's catalogue as you open this page;
+          @if (hasList()) {
+            a price list is the one Flui keeps for a provider whose catalogue it does not read;
+          }
+          the provider's own page has the last word.
         </fl-alert>
       } @else if (failed()) {
         <fl-empty-state title="The estimate could not be made" body="Try again in a moment." />
@@ -163,10 +192,10 @@ export class GuestCostsComponent {
   protected readonly euro = euro;
   protected readonly estimate = signal<SpaceEstimate | null>(null);
   protected readonly failed = signal(false);
-  protected readonly cheapest = computed(() => {
-    const priced = (this.estimate()?.options ?? []).filter((o) => o.monthlyNet !== null);
-    return priced.sort((a, b) => a.monthlyNet! - b.monthlyNet!)[0] ?? null;
-  });
+  protected readonly hasList = computed(() =>
+    (this.estimate()?.options ?? []).some((o) => o.source === 'list'),
+  );
+  protected readonly cheapest = computed(() => cheapestOf(this.estimate()?.options ?? []));
 
   constructor() {
     this.http

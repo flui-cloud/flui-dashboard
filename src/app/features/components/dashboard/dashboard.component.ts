@@ -1,5 +1,6 @@
 import { SandboxService } from '../../../core/services/sandbox.service';
 import { GuestHomeComponent } from './guest-home.component';
+import { TrialHomeComponent } from './trial-home.component';
 import {
   Component,
   OnDestroy,
@@ -48,6 +49,7 @@ const FLEET_REFRESH_MS = 60_000;
     DashboardBackupsComponent,
     DashboardAgentStatusComponent,
     GuestHomeComponent,
+    TrialHomeComponent,
     FlLoadingState,
     FlPanel,
   ],
@@ -59,7 +61,9 @@ const FLEET_REFRESH_MS = 60_000;
         (refresh)="refresh()"
       />
 
-      @if (guest()) {
+      @if (trialGuest()) {
+        <app-trial-home />
+      } @else if (guest()) {
         <app-guest-home />
       } @else if (isInitializing()) {
         <fl-panel data-testid="home-skeleton"><fl-loading-state [rows]="4" /></fl-panel>
@@ -95,6 +99,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
   private readonly sandbox = inject(SandboxService);
   /** A demo guest gets their own first screen: the operator's control room is not theirs. */
   protected readonly guest = computed(() => this.sandbox.inSandbox());
+  /** A signed-in guest has a space and a trial of their own; the visitor's home shows the showcase. */
+  protected readonly trialGuest = computed(() => this.sandbox.guest());
   private readonly currentSurface = inject(CurrentSurfaceService);
   private readonly fleet = inject(FleetService);
   private readonly clusterService = inject(ClusterService);

@@ -63,7 +63,11 @@ describe('DashboardComponent', () => {
         { provide: CurrentSurfaceService, useValue: { set: surfaceSet } },
         {
           provide: SandboxService,
-          useValue: { inSandbox: () => guest, whenKnown: () => Promise.resolve(guest) },
+          useValue: {
+            inSandbox: () => guest,
+            guest: () => false,
+            whenKnown: () => Promise.resolve(guest),
+          },
         },
       ],
     });
