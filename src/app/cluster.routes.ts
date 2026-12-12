@@ -23,6 +23,14 @@ export const clusterRoutes: Routes = [
     title: 'Create Cluster - flui.cloud',
   },
   {
+    path: 'new/own-server',
+    loadComponent: () =>
+      import('./features/components/cluster/cluster-create-own-server.component').then(
+        (m) => m.ClusterCreateOwnServerComponent,
+      ),
+    title: 'Create Cluster on Your Server - flui.cloud',
+  },
+  {
     path: 'create/:operationId',
     loadComponent: () =>
       import('./features/components/cluster/cluster-progress-tracker.component').then(

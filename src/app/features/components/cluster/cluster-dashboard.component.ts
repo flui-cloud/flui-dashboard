@@ -19,7 +19,12 @@ import { ClusterService } from '../../service/cluster.service';
 import { SandboxService, isSandboxRefusalCode } from '../../../core/services/sandbox.service';
 import { PermissionService } from '../../../core/services/permission.service';
 import { ClusterAutoscaleService } from '../../service/cluster-autoscale.service';
-import { ClusterStatus, ClusterType, isControlClusterType } from '../../model/cluster.models';
+import {
+  ClusterStatus,
+  ClusterType,
+  ProviderType,
+  isControlClusterType,
+} from '../../model/cluster.models';
 import { CurrentSurfaceService } from '../../../core/services/current-surface.service';
 import {
   ClusterSurfaceInput,
@@ -251,7 +256,8 @@ export class ClusterDashboardComponent implements OnInit, OnDestroy {
   protected readonly meta = computed(() => {
     const c = this.cluster();
     const provider = c?.provider ? this.clusterService.getProviderDisplayName(c.provider) : null;
-    return [provider, c?.region].filter(Boolean).join(' · ');
+    const region = c?.provider === ProviderType.BYOS ? null : c?.region;
+    return [provider, region].filter(Boolean).join(' · ');
   });
 
   protected readonly moreActions = computed<MenuAction[]>(() => {

@@ -2,7 +2,7 @@
   <fl-page-header [title]="title()" [breadcrumb]="breadcrumb()">
     <fl-status headerStatus [tone]="state().tone" [label]="state().label" />
     @if (completed()) {
-      <span headerMeta>The cluster is running on {{ providerName() }}</span>
+      <span headerMeta>The cluster is running on {{ location() }}</span>
     } @else if (trackerService.stepsTotal() > 0) {
       <span headerMeta class="fl-num">
         Step {{ trackerService.stepIndex() + 1 }} of {{ trackerService.stepsTotal() }}
@@ -15,9 +15,15 @@
       </span>
     }
     @if (!completed() && !failed()) {
-      <span headerMeta
-        >Setting up the cluster on {{ providerName() }}. This takes a few minutes.</span
-      >
+      @if (onOwnServer()) {
+        <span headerMeta
+          >Setting up the cluster on {{ location() }} once the install command runs there.</span
+        >
+      } @else {
+        <span headerMeta
+          >Setting up the cluster on {{ providerName() }}. This takes a few minutes.</span
+        >
+      }
     }
     @if (completed()) {
       <ng-container headerActions>
@@ -44,6 +50,10 @@
 
   <div class="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
     <div class="fl-stack lg:col-span-2">
+      @if (installCommandNeeded()) {
+        <app-own-server-install-command [clusterId]="createdClusterId()" [host]="ownServerHost()" />
+      }
+
       @if (steps().length > 0) {
         <app-deploy-progress-steps [steps]="steps()" [now]="now()" />
       } @else {
@@ -93,13 +103,17 @@
             />
           </fl-kv-item>
         }
-        @if (clusterInfo()?.id; as id) {
+        @if (createdClusterId(); as id) {
           <fl-kv-item key="Cluster ID">
             <fl-copy-id [value]="id" [display]="id.substring(0, 12) + '…'" label="cluster ID" />
           </fl-kv-item>
         }
         <fl-kv-item key="Provider">{{ providerName() }}</fl-kv-item>
-        @if (clusterInfo()?.region; as region) {
+        @if (onOwnServer()) {
+          @if (ownServerHost(); as host) {
+            <fl-kv-item key="Server" [mono]="true">{{ host }}</fl-kv-item>
+          }
+        } @else if (clusterInfo()?.region; as region) {
           <fl-kv-item key="Region" [mono]="true">{{ region }}</fl-kv-item>
         }
         @if (startedTime()) {

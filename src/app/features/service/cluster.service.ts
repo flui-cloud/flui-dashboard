@@ -1129,6 +1129,8 @@ export class ClusterService {
         return 'Scaleway';
       case ProviderType.OVH:
         return 'OVH Cloud';
+      case ProviderType.BYOS:
+        return 'Your own server';
       default:
         return 'Unknown Provider';
     }

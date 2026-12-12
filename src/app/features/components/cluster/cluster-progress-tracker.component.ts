@@ -19,6 +19,8 @@ import { OperationTrackerService } from '../../../shared/services/operation-trac
 import { ClusterService } from '../../service/cluster.service';
 import { InstallLogService } from '../../service/install-log.service';
 import { DeploymentStep } from '../../model/application.models';
+import { ClusterStatus, ProviderType } from '../../model/cluster.models';
+import { OWN_SERVER_PROVIDER } from '../../service/own-server-cluster.service';
 import { Crumb } from '../../../ui/patterns/breadcrumb';
 import { FlAlert } from '../../../ui/patterns/alert';
 import { FlCopyId } from '../../../ui/patterns/copy-id';
@@ -32,6 +34,10 @@ import { FlSpinner } from '../../../ui/primitives/spinner';
 import { FlStatus, StatusTone } from '../../../ui/primitives/status';
 import { DeployProgressSteps } from '../application/deploy-progress-steps';
 import { formatDuration, secondsBetween } from '../application/deploy-progress-model';
+import {
+  OwnServerInstallCommandComponent,
+  ownServerHostOf,
+} from './own-server-install-command.component';
 
 @Component({
   selector: 'cluster-progress-tracker',
@@ -48,6 +54,7 @@ import { formatDuration, secondsBetween } from '../application/deploy-progress-m
     FlSpinner,
     FlStatus,
     DeployProgressSteps,
+    OwnServerInstallCommandComponent,
   ],
   providers: [provideIcons({ lucideArrowRight, lucideCopy, lucideDownload })],
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -72,19 +79,48 @@ export class ClusterProgressTrackerComponent implements OnInit, AfterViewChecked
   private readonly clusterId = signal<string>('');
   protected readonly now = signal(Date.now());
 
-  readonly clusterInfo = this.clusterService.cluster;
-  readonly clusterName = computed(() => this.clusterInfo()?.name || 'Cluster');
+  private readonly operation = this.trackerService.operation;
+  /** The cluster service keeps the last cluster it read, which may be another one. */
+  readonly clusterInfo = computed(() => {
+    const info = this.clusterService.cluster();
+    const operation = this.operation();
+    if (!info) return null;
+    if (!operation?.resourceId) return info.status === ClusterStatus.CREATING ? info : null;
+    return info.id === operation.resourceId ? info : null;
+  });
+  readonly clusterName = computed(
+    () => this.operation()?.resourceName || this.clusterInfo()?.name || 'Cluster',
+  );
+  private readonly provider = computed(
+    () => (this.operation()?.provider as ProviderType | undefined) ?? this.clusterInfo()?.provider,
+  );
   readonly providerName = computed(() =>
-    this.clusterService.getProviderDisplayName(this.clusterInfo()?.provider),
+    this.clusterService.getProviderDisplayName(this.provider()),
+  );
+  protected readonly onOwnServer = computed(() => this.provider() === OWN_SERVER_PROVIDER);
+  protected readonly ownServerHost = computed(() => ownServerHostOf(this.operation()));
+  protected readonly location = computed(() =>
+    this.onOwnServer() ? (this.ownServerHost() ?? 'your server') : this.providerName(),
+  );
+  protected readonly createdClusterId = computed(
+    () => this.operation()?.resourceId || this.clusterId() || this.clusterInfo()?.id || '',
   );
 
   readonly successRoute = computed(() => {
-    const id = this.clusterId() || this.clusterInfo()?.id;
+    const id = this.createdClusterId();
     return id ? `/cluster/${id}` : '/cluster';
   });
 
   protected readonly failed = this.trackerService.isOperationFailed;
   protected readonly completed = this.trackerService.isOperationCompleted;
+  protected readonly installCommandNeeded = computed(
+    () =>
+      this.onOwnServer() &&
+      !this.completed() &&
+      !this.failed() &&
+      !!this.createdClusterId() &&
+      this.operation()?.metadata?.['awaitingInstallCommand'] !== false,
+  );
 
   protected readonly breadcrumb = computed<Crumb[]>(() => [
     { label: 'Clusters', link: '/cluster' },

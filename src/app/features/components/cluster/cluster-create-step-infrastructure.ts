@@ -1,5 +1,6 @@
 import { Component, computed, effect, input, output, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { provideIcons } from '@ng-icons/core';
 import { lucideWand } from '@ng-icons/lucide';
 import { ProviderRegionSelectorComponent } from '../../../shared/components/provider-region-selector/provider-region-selector.component';
@@ -8,11 +9,13 @@ import { FlField } from '../../../ui/patterns/field';
 import { FlButton } from '../../../ui/primitives/button';
 import { FlIcon } from '../../../ui/primitives/icon';
 import { FlSpinner } from '../../../ui/primitives/spinner';
+import { clusterNameError, clusterNameHint } from './cluster-create-helpers';
 
 @Component({
   selector: 'app-cluster-create-step-infrastructure',
   imports: [
     ReactiveFormsModule,
+    RouterLink,
     ProviderRegionSelectorComponent,
     FlAlert,
     FlField,
@@ -69,6 +72,19 @@ import { FlSpinner } from '../../../ui/primitives/spinner';
       </p>
     </fieldset>
 
+    <a
+      class="fl-radiocard max-w-md no-underline text-fl-ink"
+      routerLink="/cluster/new/own-server"
+      data-testid="own-server-option"
+    >
+      <span class="fl-radiocard__text">
+        <span class="fl-radiocard__title">A server you already own</span>
+        <span class="fl-radiocard__desc">
+          At any other provider, or a machine of yours. Flui buys nothing.
+        </span>
+      </span>
+    </a>
+
     @if (refusal(); as reason) {
       <fl-alert
         tone="error"
@@ -97,22 +113,12 @@ export class ClusterCreateStepInfrastructure {
 
   protected readonly nameError = computed<string | null>(() => {
     this.revision();
-    const control = this.name();
-    const errors = control.errors;
-    if (!errors || !control.touched) return null;
-    if (errors['required']) return 'Enter a cluster name.';
-    if (errors['minlength']) return 'Use at least 3 characters.';
-    if (errors['nameExists']) return 'A cluster with this name already exists. Choose another.';
-    if (errors['providerCollision']) return String(errors['providerCollision']);
-    return null;
+    return clusterNameError(this.name());
   });
 
   protected readonly nameHint = computed<string | undefined>(() => {
     this.revision();
-    const control = this.name();
-    if (control.pending) return 'Checking availability…';
-    if (control.valid && control.value) return 'Name available';
-    return 'At least 3 characters, unique across your clusters.';
+    return clusterNameHint(this.name());
   });
 
   constructor() {

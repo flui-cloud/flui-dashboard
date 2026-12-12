@@ -61,6 +61,22 @@ export function clusterNameValidator(
   };
 }
 
+export function clusterNameError(control: AbstractControl): string | null {
+  const errors = control.errors;
+  if (!errors || !control.touched) return null;
+  if (errors['required']) return 'Enter a cluster name.';
+  if (errors['minlength']) return 'Use at least 3 characters.';
+  if (errors['nameExists']) return 'A cluster with this name already exists. Choose another.';
+  if (errors['providerCollision']) return String(errors['providerCollision']);
+  return null;
+}
+
+export function clusterNameHint(control: AbstractControl): string {
+  if (control.pending) return 'Checking availability…';
+  if (control.valid && control.value) return 'Name available';
+  return 'At least 3 characters, unique across your clusters.';
+}
+
 export function createClusterErrorMessage(error: {
   error?: { code?: string; message?: string };
   message?: string;
