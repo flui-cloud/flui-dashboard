@@ -121,8 +121,9 @@ const LOOK_ONLY_TABS = new Set([
             </button>
             @if (!readOnly()) {
               @if (
-                clusterData.status === ClusterStatus.ACTIVE ||
-                clusterData.status === ClusterStatus.STOPPING
+                !ownServers() &&
+                (clusterData.status === ClusterStatus.ACTIVE ||
+                  clusterData.status === ClusterStatus.STOPPING)
               ) {
                 <button
                   flButton
@@ -135,8 +136,9 @@ const LOOK_ONLY_TABS = new Set([
                 </button>
               }
               @if (
-                clusterData.status === ClusterStatus.STOPPED ||
-                clusterData.status === ClusterStatus.STARTING
+                !ownServers() &&
+                (clusterData.status === ClusterStatus.STOPPED ||
+                  clusterData.status === ClusterStatus.STARTING)
               ) {
                 <button
                   flButton
@@ -196,7 +198,7 @@ const LOOK_ONLY_TABS = new Set([
       <app-cluster-delete-dialog
         [name]="cluster()?.name ?? 'cluster'"
         [clusterId]="cluster()?.id ?? null"
-        [ownServers]="cluster()?.provider === providerType.BYOS"
+        [ownServers]="ownServers()"
         [deleting]="isDeleting()"
         [(force)]="forceDelete"
         (cancelled)="cancelDelete()"
@@ -226,7 +228,8 @@ export class ClusterDashboardComponent implements OnInit, OnDestroy {
   private readonly clusterId = signal<string | null>(null);
 
   cluster = this.clusterService.cluster;
-  protected readonly providerType = ProviderType;
+  /** Flui cannot switch a server it did not buy off or on: only the provider or the person can. */
+  protected readonly ownServers = computed(() => this.cluster()?.provider === ProviderType.BYOS);
   isLoading = this.clusterService.loading;
   errorMessage = this.clusterService.errorMessage;
 

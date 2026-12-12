@@ -96,7 +96,9 @@ function menuOf(
   options: NodeRowOptions,
 ): MenuAction[] {
   const items: MenuAction[] = [];
-  if (getOwnership(node) === 'self') items.push({ id: 'details', label: 'View details' });
+  if (getOwnership(node) === 'self' && !options.isByos) {
+    items.push({ id: 'details', label: 'View details' });
+  }
   if (options.canResize) items.push({ id: 'resize', label: 'Resize' });
   if (!isMaster && options.isByos) {
     items.push({

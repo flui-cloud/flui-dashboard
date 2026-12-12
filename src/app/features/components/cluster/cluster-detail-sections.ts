@@ -26,7 +26,7 @@ export const CLUSTER_SECTIONS: readonly ClusterSection[] = [
     route: 'variables',
     reads: '/variables/clusters/:id/namespaces/default',
   },
-  { label: 'Auth proxy', route: 'security' },
+  { label: 'Security', route: 'security' },
 ];
 
 const GROUP_OF: Record<string, string> = {
