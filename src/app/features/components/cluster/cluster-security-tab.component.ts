@@ -10,12 +10,29 @@ import { FlStatus, StatusTone } from '../../../ui/primitives/status';
 import { FlButton } from '../../../ui/primitives/button';
 import { FlSpinner } from '../../../ui/primitives/spinner';
 import { ConfirmService } from '../../../ui/overlays/confirm';
+import { ClusterSshAccessCardComponent } from './cluster-ssh-access-card.component';
 
 @Component({
   selector: 'app-cluster-security-tab',
-  imports: [FlPanel, FlKeyValue, FlKvItem, FlAlert, FlStatus, FlButton, FlSpinner],
+  imports: [
+    FlPanel,
+    FlKeyValue,
+    FlKvItem,
+    FlAlert,
+    FlStatus,
+    FlButton,
+    FlSpinner,
+    ClusterSshAccessCardComponent,
+  ],
   host: { class: 'fl-stack' },
   template: `
+    @if (clusterId()) {
+      <app-cluster-ssh-access-card
+        [clusterId]="clusterId()"
+        [clusterName]="clusterService.cluster()?.name ?? ''"
+      />
+    }
+
     <fl-panel title="Internal app protection">
       <ng-container panelActions>
         @if (statusLabel(); as label) {
@@ -106,10 +123,10 @@ import { ConfirmService } from '../../../ui/overlays/confirm';
 export class ClusterSecurityTabComponent implements OnInit {
   protected authzService = inject(AuthzInstallService);
   private readonly route = inject(ActivatedRoute);
-  private readonly clusterService = inject(ClusterService);
+  protected readonly clusterService = inject(ClusterService);
   private readonly confirmService = inject(ConfirmService);
 
-  private readonly clusterId = signal('');
+  protected readonly clusterId = signal('');
 
   private readonly Status = AuthzInstallResponseDto.StatusEnum;
 
