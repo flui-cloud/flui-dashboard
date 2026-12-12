@@ -9,10 +9,14 @@ export interface SshKey {
   fingerprint: string;
   comment?: string;
   usable: boolean;
+  lastLogin?: string;
 }
 
 export interface SshAccessNode {
   name: string;
+  address?: string;
+  port?: number;
+  user?: string;
   reachable: boolean;
   problem?: string;
   passwordLogin: 'on' | 'off' | 'unknown';
@@ -27,7 +31,13 @@ export interface SshAccessView {
   ownServers: boolean;
   passwordLogin: 'on' | 'off' | 'mixed' | 'unknown';
   withoutPersonalKey: string[];
+  keyNotTried: string[];
   nodes: SshAccessNode[];
+}
+
+export interface PasswordOffConsent {
+  withoutPersonalKey?: boolean;
+  withoutTriedKey?: boolean;
 }
 
 export interface SshAccessChange {
@@ -55,11 +65,12 @@ export class SshAccessService {
   setPasswordLogin(
     clusterId: string,
     allowed: boolean,
-    withoutPersonalKey = false,
+    consent: PasswordOffConsent = {},
   ): Observable<SshAccessChange> {
     return this.http.put<SshAccessChange>(`${this.base(clusterId)}/password-login`, {
       allowed,
-      ...(withoutPersonalKey ? { withoutPersonalKey: true } : {}),
+      ...(consent.withoutPersonalKey ? { withoutPersonalKey: true } : {}),
+      ...(consent.withoutTriedKey ? { withoutTriedKey: true } : {}),
     });
   }
 }

@@ -9,6 +9,7 @@ const view = (over: Partial<SshAccessView> = {}): SshAccessView => ({
   ownServers: true,
   passwordLogin: 'off',
   withoutPersonalKey: ['edge-master'],
+  keyNotTried: [],
   nodes: [
     {
       name: 'edge-master',
@@ -58,13 +59,11 @@ describe('deleting a cluster', () => {
 
     beforeEach(() => {
       get = jasmine.createSpy('get').and.returnValue(of(view()));
-      uninstallCommand = jasmine
-        .createSpy('uninstallCommand')
-        .and.resolveTo({
-          command: "echo 'abc' | base64 -d | sudo sh",
-          rootCommand: '',
-          script: '',
-        });
+      uninstallCommand = jasmine.createSpy('uninstallCommand').and.resolveTo({
+        command: "echo 'abc' | base64 -d | sudo sh",
+        rootCommand: '',
+        script: '',
+      });
     });
 
     it('on own servers, says they are given back and warns about a server no key of the person opens', fakeAsync(() => {

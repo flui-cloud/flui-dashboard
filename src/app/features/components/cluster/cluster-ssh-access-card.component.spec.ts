@@ -10,9 +10,13 @@ const view: SshAccessView = {
   ownServers: true,
   passwordLogin: 'on',
   withoutPersonalKey: ['own-worker'],
+  keyNotTried: [],
   nodes: [
     {
       name: 'own-master',
+      address: '203.0.113.5',
+      port: 22,
+      user: 'root',
       reachable: true,
       passwordLogin: 'on',
       rootLogin: 'password',
@@ -47,7 +51,9 @@ describe('ClusterSshAccessCardComponent', () => {
   let setPasswordLogin: jasmine.Spy;
   let confirm: jasmine.Spy;
 
-  function render(current: SshAccessView = view) {
+  let get: jasmine.Spy;
+
+  function render(current: SshAccessView = view, later?: SshAccessView) {
     addKey = jasmine.createSpy('addKey').and.returnValue(of({ nodes: [] }));
     setPasswordLogin = jasmine
       .createSpy('setPasswordLogin')
@@ -55,12 +61,13 @@ describe('ClusterSshAccessCardComponent', () => {
         of({ nodes: [{ name: 'own-worker', outcome: 'failed', problem: 'Server said no.' }] }),
       );
     confirm = jasmine.createSpy('confirm').and.resolveTo(true);
+    get = jasmine.createSpy('get').and.returnValues(of(current), of(later ?? current));
     TestBed.configureTestingModule({
       imports: [ClusterSshAccessCardComponent],
       providers: [
         {
           provide: SshAccessService,
-          useValue: { get: () => of(current), addKey, setPasswordLogin },
+          useValue: { get, addKey, setPasswordLogin },
         },
         { provide: PermissionService, useValue: { can: () => true, load: () => undefined } },
         { provide: ConfirmService, useValue: { confirm } },
@@ -123,7 +130,7 @@ describe('ClusterSshAccessCardComponent', () => {
     expect(asked.body).toContain('own-worker accept no personal key');
     expect(asked.body).toContain('Your own key and flui ssh keep working');
     expect(asked.confirmLabel).toBe('Turn off without a key');
-    expect(setPasswordLogin).toHaveBeenCalledWith('c1', false, true);
+    expect(setPasswordLogin).toHaveBeenCalledWith('c1', false, { withoutPersonalKey: true });
     expect(el.querySelector('[data-testid="ssh-access-failures"]')?.textContent).toContain(
       'Server said no.',
     );
@@ -149,5 +156,69 @@ describe('ClusterSshAccessCardComponent', () => {
     const text = el.textContent ?? '';
     expect(text).toContain('flui ssh own/own-master');
     expect(text).not.toContain('SSH from');
+  });
+  describe('trying the key before passwords go off', () => {
+    const keyed: SshAccessView = {
+      ...view,
+      withoutPersonalKey: [],
+      keyNotTried: ['own-master'],
+      nodes: [view.nodes[0]],
+    };
+    const proven: SshAccessView = {
+      ...keyed,
+      keyNotTried: [],
+      nodes: [
+        {
+          ...view.nodes[0],
+          personalKeys: [{ ...view.nodes[0].personalKeys[0], lastLogin: '2026-12-12T10:00:00Z' }],
+        },
+      ],
+    };
+    const button = (el: HTMLElement, id: string) =>
+      el.querySelector(`[data-testid="${id}"]`) as HTMLButtonElement;
+
+    it('shows three steps and makes trying the key the next one', () => {
+      const { el } = render(keyed);
+      expect(button(el, 'ssh-access-try-key').textContent).toContain('2. Try your key');
+      expect(button(el, 'ssh-access-try-key').className).toContain('fl-btn--primary');
+      expect(button(el, 'ssh-access-passwords-off').textContent).toContain('3. Turn passwords off');
+      expect(button(el, 'ssh-access-passwords-off').className).not.toContain('fl-btn--primary');
+    });
+
+    it('gives the command that refuses passwords, and sees the login once checked', () => {
+      const { fixture, el } = render(keyed, proven);
+      button(el, 'ssh-access-try-key').click();
+      fixture.detectChanges();
+      expect(el.querySelector('[data-testid="ssh-access-try-command"]')?.textContent).toContain(
+        'ssh -o PreferredAuthentications=publickey root@203.0.113.5',
+      );
+      expect(el.querySelector('[data-testid="ssh-access-try"]')?.textContent).toContain(
+        'Not seen yet',
+      );
+      button(el, 'ssh-access-try-check').click();
+      fixture.detectChanges();
+      expect(el.querySelector('[data-testid="ssh-access-try"]')?.textContent).toContain(
+        'with me@laptop',
+      );
+    });
+
+    it('asks again before turning passwords off with a key that has not logged in', async () => {
+      const { fixture } = render(keyed);
+      await fixture.componentInstance.passwordsOff(keyed);
+      const asked = confirm.calls.mostRecent().args[0] as {
+        body: string;
+        confirmLabel: string;
+        destructive: boolean;
+      };
+      expect(asked.body).toContain('Your key has not logged in to own-master yet');
+      expect(asked.confirmLabel).toBe('Turn off without trying');
+      expect(asked.destructive).toBeTrue();
+      expect(setPasswordLogin).toHaveBeenCalledWith('c1', false, { withoutTriedKey: true });
+    });
+
+    it('turns passwords off as the next step once the key has logged in', () => {
+      const { el } = render(proven);
+      expect(button(el, 'ssh-access-passwords-off').className).toContain('fl-btn--primary');
+    });
   });
 });

@@ -1,11 +1,17 @@
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { Clipboard } from '@angular/cdk/clipboard';
+import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
+import { provideIcons } from '@ng-icons/core';
+import { lucideCheck, lucideCopy } from '@ng-icons/lucide';
 import {
   SshAccessChange,
   SshAccessNode,
   SshAccessService,
   SshAccessView,
+  SshKey,
 } from '../../service/ssh-access.service';
+import { FlIcon } from '../../../ui/primitives/icon';
 import { FlPanel } from '../../../ui/patterns/panel';
 import { FlTable } from '../../../ui/patterns/table';
 import { FlAlert } from '../../../ui/patterns/alert';
@@ -20,6 +26,25 @@ const PRIVATE_KEY = /PRIVATE KEY/;
 const KEY_START =
   /^(ssh-(ed25519|rsa)|ecdsa-sha2-nistp\d+|sk-(ssh-ed25519|ecdsa-sha2-nistp256)@openssh\.com)\s/;
 
+type GuideStep = 'add' | 'try' | 'off';
+
+interface KeyTrial {
+  name: string;
+  command: string;
+  loggedIn?: SshKey;
+}
+
+function tryCommand(n: SshAccessNode): string {
+  const port = n.port && n.port !== 22 ? `-p ${n.port} ` : '';
+  return `ssh -o PreferredAuthentications=publickey ${port}${n.user}@${n.address}`;
+}
+
+function latestLogin(n: SshAccessNode): SshKey | undefined {
+  return n.personalKeys
+    .filter((k) => k.usable && k.lastLogin)
+    .sort((a, b) => (b.lastLogin ?? '').localeCompare(a.lastLogin ?? ''))[0];
+}
+
 function messageOf(error: unknown): string {
   if (error instanceof HttpErrorResponse) {
     const message = (error.error as { message?: string | string[] } | null)?.message;
@@ -31,7 +56,19 @@ function messageOf(error: unknown): string {
 
 @Component({
   selector: 'app-cluster-ssh-access-card',
-  imports: [FlPanel, FlTable, FlAlert, FlField, FlButton, FlSpinner, FlStatus, CanDirective],
+  imports: [
+    DatePipe,
+    FlPanel,
+    FlTable,
+    FlAlert,
+    FlField,
+    FlButton,
+    FlIcon,
+    FlSpinner,
+    FlStatus,
+    CanDirective,
+  ],
+  providers: [provideIcons({ lucideCheck, lucideCopy })],
   host: { class: 'block' },
   template: `
     <fl-panel title="SSH access" [flush]="true" data-testid="ssh-access-card">
@@ -162,8 +199,12 @@ function messageOf(error: unknown): string {
             data-testid="ssh-access-guide"
           >
             <p class="m-0 text-sm text-fl-ink-secondary">
-              Passwords let anyone on the internet try to guess their way in. Add your key, then
-              turn them off.
+              Passwords let anyone on the internet try to guess their way in.
+              @if (tryStep()) {
+                Add your key, try it, then turn them off.
+              } @else {
+                Add your key, then turn them off.
+              }
             </p>
             @if (adding()) {
               <fl-field
@@ -197,10 +238,80 @@ function messageOf(error: unknown): string {
                   Cancel
                 </button>
               </div>
+            } @else if (trying()) {
+              <div class="flex flex-col gap-3" data-testid="ssh-access-try">
+                <p class="m-0 text-sm">
+                  From your computer, log in once with your key alone: the command refuses
+                  passwords. If you get in, your key works: type
+                  <code class="fl-mono">exit</code>, then check.
+                </p>
+                @for (t of trials(); track t.name) {
+                  <div class="flex flex-col gap-1">
+                    <div class="fl-row text-sm">
+                      <span class="fl-mono">{{ t.name }}</span>
+                      @if (t.loggedIn; as k) {
+                        <fl-status
+                          tone="success"
+                          [label]="
+                            'Logged in ' +
+                            (k.lastLogin | date: 'MMM d, HH:mm') +
+                            ' with ' +
+                            (k.comment ?? k.fingerprint)
+                          "
+                        />
+                      } @else {
+                        <fl-status tone="neutral" label="Not seen yet" />
+                      }
+                    </div>
+                    <div class="fl-row">
+                      <pre
+                        class="fl-mono m-0 overflow-auto whitespace-pre-wrap break-all rounded-fl-md border border-fl-border bg-fl-surface-subtle px-3 py-2"
+                        data-testid="ssh-access-try-command"
+                        >{{ t.command }}</pre>
+                      <button
+                        flButton="ghost"
+                        size="sm"
+                        type="button"
+                        [attr.aria-label]="'Copy the command for ' + t.name"
+                        (click)="copy(t.command)"
+                      >
+                        <fl-icon
+                          [name]="copied() === t.command ? 'lucideCheck' : 'lucideCopy'"
+                          [size]="14"
+                        />
+                      </button>
+                    </div>
+                  </div>
+                } @empty {
+                  <p class="m-0 text-sm text-fl-ink-muted">Add your key first.</p>
+                }
+                @if (checked() && v.keyNotTried.length) {
+                  <fl-alert tone="warning" title="No login with your key yet">
+                    If ssh said Permission denied, the key it offered is not the one you added. Add
+                    the right one, or log in with it using <code class="fl-mono">-i</code> and the
+                    path of its private key.
+                  </fl-alert>
+                }
+                <div class="fl-row">
+                  <button
+                    flButton="primary"
+                    type="button"
+                    data-testid="ssh-access-try-check"
+                    [disabled]="checking()"
+                    (click)="check()"
+                  >
+                    @if (checking()) {
+                      <fl-spinner label="Checking" />
+                    }
+                    Check
+                  </button>
+                  <button flButton="ghost" type="button" (click)="trying.set(false)">Close</button>
+                </div>
+              </div>
             } @else {
               <div class="fl-row">
                 <button
-                  flButton
+                  [flButton]="next() === 'add' ? 'primary' : ''"
                   type="button"
                   data-testid="ssh-access-add-key"
                   [disabled]="busy()"
@@ -208,8 +319,22 @@ function messageOf(error: unknown): string {
                 >
                   1. Add your key
                 </button>
+                @if (tryStep()) {
+                  <button
+                    [flButton]="next() === 'try' ? 'primary' : ''"
+                    type="button"
+                    data-testid="ssh-access-try-key"
+                    [disabled]="busy()"
+                    (click)="startTrying()"
+                  >
+                    @if (!v.keyNotTried.length && !v.withoutPersonalKey.length) {
+                      <fl-icon name="lucideCheck" [size]="14" />
+                    }
+                    2. Try your key
+                  </button>
+                }
                 <button
-                  flButton="primary"
+                  [flButton]="next() === 'off' ? 'primary' : ''"
                   type="button"
                   data-testid="ssh-access-passwords-off"
                   [disabled]="busy() || !anyReadable(v)"
@@ -218,7 +343,7 @@ function messageOf(error: unknown): string {
                   @if (busy()) {
                     <fl-spinner label="Turning passwords off" />
                   }
-                  2. Turn passwords off
+                  {{ tryStep() ? 3 : 2 }}. Turn passwords off
                 </button>
               </div>
             }
@@ -231,6 +356,7 @@ function messageOf(error: unknown): string {
 export class ClusterSshAccessCardComponent {
   private readonly access = inject(SshAccessService);
   private readonly confirm = inject(ConfirmService);
+  private readonly clipboard = inject(Clipboard);
 
   readonly clusterId = input.required<string | null>();
   readonly clusterName = input.required<string>();
@@ -244,11 +370,37 @@ export class ClusterSshAccessCardComponent {
   readonly keyText = signal('');
   readonly keyError = signal<string | null>(null);
   readonly failures = signal<{ name: string; problem: string }[]>([]);
+  readonly trying = signal(false);
+  readonly checking = signal(false);
+  readonly checked = signal(false);
+  readonly copied = signal<string | null>(null);
 
   protected readonly firstServer = computed(() => this.view()?.nodes[0]?.name ?? '<server>');
   protected readonly directKey = computed(() => {
     const v = this.view();
     return !!v?.ownServers && !v.nodes.some((n) => n.sshFrom === 'flui-only');
+  });
+  protected readonly tryStep = computed(() => {
+    const v = this.view();
+    return !!v?.ownServers && v.nodes.some((n) => n.sshFrom === 'everyone');
+  });
+  protected readonly trials = computed<KeyTrial[]>(() =>
+    (this.view()?.nodes ?? [])
+      .filter(
+        (n) =>
+          n.reachable &&
+          n.sshFrom === 'everyone' &&
+          !!n.address &&
+          !!n.user &&
+          n.personalKeys.some((k) => k.usable),
+      )
+      .map((n) => ({ name: n.name, command: tryCommand(n), loggedIn: latestLogin(n) })),
+  );
+  protected readonly next = computed<GuideStep>(() => {
+    const v = this.view();
+    if (!v || v.withoutPersonalKey.length) return 'add';
+    if (this.tryStep() && v.keyNotTried.length) return 'try';
+    return 'off';
   });
 
   constructor() {
@@ -310,6 +462,7 @@ export class ClusterSshAccessCardComponent {
         this.adding.set(false);
         this.keyText.set('');
         this.after(change);
+        if (this.tryStep()) this.startTrying();
       },
       error: (error: unknown) => {
         this.keyError.set(messageOf(error));
@@ -318,24 +471,64 @@ export class ClusterSshAccessCardComponent {
     });
   }
 
+  startTrying(): void {
+    this.checked.set(false);
+    this.trying.set(true);
+  }
+
+  check(): void {
+    const id = this.clusterId();
+    if (!id) return;
+    this.checking.set(true);
+    this.access.get(id).subscribe({
+      next: (v) => {
+        this.view.set(v);
+        this.checking.set(false);
+        this.checked.set(true);
+      },
+      error: (error: unknown) => {
+        this.failures.set([{ name: this.clusterName(), problem: messageOf(error) }]);
+        this.checking.set(false);
+      },
+    });
+  }
+
+  protected copy(text: string): void {
+    if (!this.clipboard.copy(text)) return;
+    this.copied.set(text);
+    setTimeout(() => this.copied.set(null), 1500);
+  }
+
   async passwordsOff(v: SshAccessView): Promise<void> {
     const id = this.clusterId();
     if (!id) return;
     const bare = v.withoutPersonalKey;
+    const untried = v.keyNotTried;
     const way = this.directKey()
       ? 'Your own key and flui ssh keep working.'
       : 'flui ssh is the way in; your key works wherever SSH is open to you.';
+    let body = `SSH on these servers stops accepting passwords. ${way} The provider's console still takes the root password. A server Flui cannot log back into puts its previous setting back on its own.`;
+    let confirmLabel = 'Turn passwords off';
+    if (bare.length) {
+      body = `${bare.join(', ')} accept no personal key: once passwords are off, only Flui and the provider's console get in there. ${way} The console still takes the root password.`;
+      confirmLabel = 'Turn off without a key';
+    } else if (untried.length) {
+      body = `Your key has not logged in to ${untried.join(', ')} yet. If it does not work, once passwords are off only flui ssh and the provider's console get in there. Try it first with step 2.`;
+      confirmLabel = 'Turn off without trying';
+    }
     const ok = await this.confirm.confirm({
       title: 'Turn SSH passwords off',
-      body: bare.length
-        ? `${bare.join(', ')} accept no personal key: once passwords are off, only Flui and the provider's console get in there. ${way} The console still takes the root password.`
-        : `SSH on these servers stops accepting passwords. ${way} The provider's console still takes the root password. A server Flui cannot log back into puts its previous setting back on its own.`,
-      confirmLabel: bare.length ? 'Turn off without a key' : 'Turn passwords off',
-      destructive: bare.length > 0,
+      body,
+      confirmLabel,
+      destructive: bare.length > 0 || untried.length > 0,
     });
     if (!ok) return;
     this.busy.set(true);
-    this.access.setPasswordLogin(id, false, bare.length > 0).subscribe({
+    const consent = {
+      ...(bare.length ? { withoutPersonalKey: true } : {}),
+      ...(untried.length ? { withoutTriedKey: true } : {}),
+    };
+    this.access.setPasswordLogin(id, false, consent).subscribe({
       next: (change) => this.after(change),
       error: (error: unknown) => this.failed(error),
     });
