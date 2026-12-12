@@ -24,6 +24,8 @@ import { InstanceDeleteDialogComponent } from './instance-delete-dialog.componen
 import { InstanceManagedBadgeComponent } from './instance-managed-badge.component';
 import { InstanceSshPanel } from './instance-ssh-panel';
 import { ClusterService } from '../../service/cluster.service';
+import { QuickSshService } from '../../service/quick-ssh.service';
+import { TerminalAvailabilityService } from '../../service/terminal-availability.service';
 import { ClusterType, isControlClusterType } from '../../model/cluster.models';
 import { CurrentSurfaceService } from '../../../core/services/current-surface.service';
 import { FlPageHeader } from '../../../ui/patterns/page-header';
@@ -187,6 +189,9 @@ import {
             [unavailableReason]="
               inst.status !== 'running' ? 'Instance must be running' : 'No IP address available'
             "
+            [browserTerminal]="terminalAvailability.browserTerminal()"
+            [canGuide]="!!clusterInfo()?.clusterId && !!clusterInfo()?.clusterName"
+            (waysIn)="showWaysIn()"
             [terminalVisible]="isTerminalVisible()"
             [serverId]="getServerIdForSsh()"
             [serverIp]="getServerIpForSsh()"
@@ -221,6 +226,8 @@ export class InstanceDetailComponent implements OnInit, OnDestroy {
   private readonly virtualInstancesService = inject(VirtualInstancesService);
   private readonly infrastructureServersService = inject(InfrastructureServersService);
   private readonly clusterService = inject(ClusterService);
+  protected readonly terminalAvailability = inject(TerminalAvailabilityService);
+  private readonly quickSsh = inject(QuickSshService);
   private readonly maskMode = inject(MaskModeService);
   private readonly currentSurface = inject(CurrentSurfaceService);
   private readonly surfaceRevision = new InstanceDetailSurfaceRevision();
@@ -304,6 +311,7 @@ export class InstanceDetailComponent implements OnInit, OnDestroy {
   });
 
   ngOnInit() {
+    this.terminalAvailability.load();
     const provider = this.route.snapshot.paramMap.get('provider');
     const providerId = this.route.snapshot.paramMap.get('providerId');
     this.provider = provider;
@@ -398,6 +406,17 @@ export class InstanceDetailComponent implements OnInit, OnDestroy {
           this.deleteError.set(error.message || 'Unknown error');
         },
       });
+  }
+
+  showWaysIn(): void {
+    const info = this.clusterInfo();
+    const inst = this.instance();
+    if (!info?.clusterId || !info.clusterName || !inst) return;
+    this.quickSsh.showWaysIn({
+      clusterId: info.clusterId,
+      clusterName: info.clusterName,
+      serverName: inst.name,
+    });
   }
 
   toggleTerminal(): void {

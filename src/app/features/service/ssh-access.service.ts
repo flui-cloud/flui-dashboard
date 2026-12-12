@@ -14,6 +14,7 @@ export interface SshKey {
 
 export interface SshAccessNode {
   name: string;
+  nodeId: string;
   address?: string;
   port?: number;
   user?: string;

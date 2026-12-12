@@ -13,6 +13,7 @@ const view = (over: Partial<SshAccessView> = {}): SshAccessView => ({
   nodes: [
     {
       name: 'edge-master',
+      nodeId: 'n-edge-master',
       reachable: true,
       passwordLogin: 'off',
       rootLogin: 'keys',

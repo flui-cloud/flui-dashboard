@@ -4,32 +4,49 @@ import {
   signal,
   computed,
   effect,
-  OnInit,
   OnDestroy,
   NgZone,
+  untracked,
 } from '@angular/core';
 import { provideIcons } from '@ng-icons/core';
 import {
   lucideX,
   lucideMinus,
   lucideTerminal,
-  lucideRefreshCw,
   lucideMonitor,
   lucideChevronRight,
   lucideMaximize2,
   lucideMinimize2,
-  lucideSearch,
+  lucideChevronLeft,
 } from '@ng-icons/lucide';
-import { QuickSshService, SshSession } from '../../service/quick-ssh.service';
+import { HttpErrorResponse } from '@angular/common/http';
+import { QuickSshService, WaysInRequest } from '../../service/quick-ssh.service';
 import { SshTerminalComponent } from '../compute/ssh-terminal.component';
-import { VirtualInstancesService } from '../../../core/api/api/virtualInstances.service';
 import { MaskModeService } from '../../../core/services/mask-mode.service';
-import { InstanceResponseDto } from '../../../core/api/model/instanceResponseDto';
-import { InstanceWithLabels, getOwnership, getClusterInfo } from '../../model/instance.models';
+import { ClusterService } from '../../service/cluster.service';
+import { SshAccessNode, SshAccessService, SshAccessView } from '../../service/ssh-access.service';
+import { TerminalAvailabilityService } from '../../service/terminal-availability.service';
+import { ServerWaysInComponent } from './server-ways-in.component';
 import { FlEmptyState, FlLoadingState } from '../../../ui/patterns/states';
+import { FlAlert } from '../../../ui/patterns/alert';
 import { FlButton } from '../../../ui/primitives/button';
 import { FlIcon } from '../../../ui/primitives/icon';
+import { FlSpinner } from '../../../ui/primitives/spinner';
 import { FlStatus } from '../../../ui/primitives/status';
+
+interface ChosenCluster {
+  id: string;
+  name: string;
+}
+
+function messageOf(error: unknown): string {
+  if (error instanceof HttpErrorResponse) {
+    const message = (error.error as { message?: string | string[] } | null)?.message;
+    if (Array.isArray(message)) return message.join(' ');
+    if (message) return message;
+  }
+  return 'Flui could not read the servers of this cluster.';
+}
 
 type ResizeEdge = 'top' | 'left' | 'top-left' | null;
 
@@ -38,18 +55,27 @@ const MIN_H = 280;
 
 @Component({
   selector: 'app-quick-ssh-overlay',
-  imports: [SshTerminalComponent, FlEmptyState, FlLoadingState, FlButton, FlIcon, FlStatus],
+  imports: [
+    SshTerminalComponent,
+    ServerWaysInComponent,
+    FlEmptyState,
+    FlLoadingState,
+    FlAlert,
+    FlButton,
+    FlIcon,
+    FlSpinner,
+    FlStatus,
+  ],
   providers: [
     provideIcons({
       lucideX,
       lucideMinus,
       lucideTerminal,
-      lucideRefreshCw,
       lucideMonitor,
       lucideChevronRight,
       lucideMaximize2,
       lucideMinimize2,
-      lucideSearch,
+      lucideChevronLeft,
     }),
   ],
   host: { class: 'contents' },
@@ -57,7 +83,7 @@ const MIN_H = 280;
     @if (sshService.isOpen()) {
       <section
         class="fl-panel fixed bottom-4 right-4 z-50 flex select-none flex-col overflow-hidden"
-        aria-label="SSH terminal"
+        aria-label="SSH access"
         [style.width.px]="width()"
         [style.height.px]="height()"
         [class.cursor-nw-resize]="activeEdge() === 'top-left'"
@@ -99,7 +125,7 @@ const MIN_H = 280;
               }
               <fl-status tone="success" label="Connected" />
             } @else {
-              <h2 class="fl-panel__title">SSH access</h2>
+              <h2 class="fl-panel__title">Get into a server</h2>
             }
           </div>
 
@@ -146,94 +172,133 @@ const MIN_H = 280;
         </header>
 
         @if (!sshService.activeSession()) {
-          <div class="flex flex-1 flex-col overflow-hidden">
-            <div class="flex shrink-0 flex-col gap-2 px-4 pb-2 pt-3">
-              <p class="text-fl-body-sm text-fl-ink-muted">Select a running node to connect</p>
-              <label class="fl-input">
-                <fl-icon name="lucideSearch" [size]="14" />
-                <input
-                  type="text"
-                  placeholder="Search nodes"
-                  aria-label="Search nodes"
-                  [value]="searchQuery()"
-                  (input)="searchQuery.set($any($event.target).value)"
+          <div class="flex-1 overflow-y-auto px-4 py-3 select-text" data-testid="ssh-guide">
+            @if (server(); as node) {
+              @if (chosen(); as c) {
+                <div class="mb-3 flex items-center gap-2">
+                  <button flButton="ghost" size="sm" type="button" (click)="back()">
+                    <fl-icon name="lucideChevronLeft" [size]="14" />
+                    {{ singleServer() ? 'Clusters' : c.name }}
+                  </button>
+                  <span class="fl-mono truncate text-fl-body-sm">{{ node.name }}</span>
+                </div>
+                <app-server-ways-in
+                  [clusterId]="c.id"
+                  [clusterName]="c.name"
+                  [ownServers]="!!view()?.ownServers"
+                  [node]="node"
+                  [browserTerminal]="browserTerminal()"
+                  (openInBrowser)="openInBrowser(c, node)"
                 />
-              </label>
-            </div>
-
-            @if (isLoadingNodes()) {
-              <fl-loading-state [rows]="4" />
-            } @else if (filteredNodes().length === 0) {
-              <fl-empty-state
-                icon="lucideMonitor"
-                title="No running nodes found"
-                [compact]="true"
-              />
+              }
+            } @else if (chosen(); as c) {
+              <div class="mb-3 flex items-center gap-2">
+                <button flButton="ghost" size="sm" type="button" (click)="back()">
+                  <fl-icon name="lucideChevronLeft" [size]="14" />
+                  Clusters
+                </button>
+                <span class="truncate text-fl-body-sm font-medium">{{ c.name }}</span>
+              </div>
+              @if (viewLoading()) {
+                <div class="fl-row text-fl-body-sm">
+                  <fl-spinner label="Reading the servers" /> Reading the servers…
+                </div>
+              } @else if (viewError()) {
+                <fl-alert tone="error" title="Could not read the servers">{{
+                  viewError()
+                }}</fl-alert>
+              } @else if (view(); as v) {
+                <ul class="m-0 list-none divide-y divide-fl-border-subtle p-0">
+                  @for (node of v.nodes; track node.name) {
+                    <li>
+                      <button
+                        type="button"
+                        class="group flex w-full items-center gap-3 px-1 py-2 text-left hover:bg-fl-surface-hover"
+                        (click)="server.set(node)"
+                      >
+                        <span class="flex min-w-0 flex-1 flex-col">
+                          <span class="fl-mono truncate text-fl-body-sm text-fl-ink">{{
+                            node.name
+                          }}</span>
+                          @if (node.address) {
+                            <span class="fl-mono text-fl-caption text-fl-ink-muted">{{
+                              node.address
+                            }}</span>
+                          }
+                        </span>
+                        <fl-icon name="lucideChevronRight" [size]="14" class="text-fl-ink-muted" />
+                      </button>
+                    </li>
+                  } @empty {
+                    <li class="py-2 text-fl-body-sm text-fl-ink-muted">
+                      This cluster has no servers.
+                    </li>
+                  }
+                </ul>
+              }
             } @else {
-              <ul class="flex-1 divide-y divide-fl-border-subtle overflow-y-auto">
-                @for (node of filteredNodes(); track node.id) {
-                  <li>
-                    <button
-                      type="button"
-                      class="group flex w-full items-center gap-3 px-4 py-2 text-left hover:bg-fl-surface-hover"
-                      (click)="connectToNode(node)"
-                    >
-                      <span class="flex min-w-0 flex-1 flex-col">
-                        <span class="truncate text-fl-body-sm font-medium text-fl-ink">
-                          {{ node.displayName || node.name }}
-                        </span>
-                        <span class="flex items-center gap-2 text-fl-caption text-fl-ink-muted">
-                          @if (node.ipConfig?.v4?.ip) {
-                            <span class="fl-mono">{{ node.ipConfig!.v4!.ip }}</span>
-                          }
-                          @if (getNodeClusterName(node)) {
-                            <span>{{ getNodeClusterName(node) }}</span>
-                          }
-                        </span>
-                      </span>
-                      <span class="fl-tag shrink-0">{{ node.provider }}</span>
-                      <fl-status tone="success" label="Running" />
-                      <fl-icon
-                        name="lucideChevronRight"
-                        [size]="14"
-                        class="text-fl-ink-muted opacity-0 group-hover:opacity-100"
-                      />
-                    </button>
-                  </li>
+              <p class="mb-2 text-fl-body-sm text-fl-ink-muted">
+                @if (browserTerminal()) {
+                  Choose a server: open a shell here, or get the commands for your computer.
+                } @else {
+                  Shells open from your own computer. Choose a server for the commands.
                 }
-              </ul>
+              </p>
+              @if (clustersLoading()) {
+                <fl-loading-state [rows]="3" />
+              } @else if (clusterRows().length === 0) {
+                <fl-empty-state icon="lucideMonitor" title="No clusters yet" [compact]="true" />
+              } @else {
+                <ul class="m-0 list-none divide-y divide-fl-border-subtle p-0">
+                  @for (c of clusterRows(); track c.id) {
+                    <li>
+                      <button
+                        type="button"
+                        class="group flex w-full items-center gap-3 px-1 py-2 text-left hover:bg-fl-surface-hover"
+                        (click)="choose(c)"
+                      >
+                        <span
+                          class="min-w-0 flex-1 truncate text-fl-body-sm font-medium text-fl-ink"
+                        >
+                          {{ c.name }}
+                        </span>
+                        <fl-icon name="lucideChevronRight" [size]="14" class="text-fl-ink-muted" />
+                      </button>
+                    </li>
+                  }
+                </ul>
+              }
             }
-
-            <div class="shrink-0 border-t border-fl-border-subtle px-4 py-2">
-              <button flButton="ghost" size="sm" [block]="true" type="button" (click)="loadNodes()">
-                <fl-icon name="lucideRefreshCw" />
-                Refresh
-              </button>
-            </div>
           </div>
         }
-
         @if (sshService.activeSession(); as session) {
           <div class="flex-1 overflow-hidden">
-            <app-ssh-terminal
-              [serverId]="session.serverId"
-              [serverIp]="session.serverIp"
-            />
+            <app-ssh-terminal [serverId]="session.serverId" [serverIp]="session.serverIp" />
           </div>
         }
       </section>
     }
   `,
 })
-export class QuickSshOverlayComponent implements OnInit, OnDestroy {
+export class QuickSshOverlayComponent implements OnDestroy {
   protected readonly sshService = inject(QuickSshService);
-  private readonly instancesService = inject(VirtualInstancesService);
+  private readonly clusterService = inject(ClusterService);
+  private readonly access = inject(SshAccessService);
+  private readonly availability = inject(TerminalAvailabilityService);
   private readonly zone = inject(NgZone);
   private readonly maskMode = inject(MaskModeService);
 
-  protected readonly isLoadingNodes = signal(false);
-  protected readonly nodes = signal<InstanceWithLabels[]>([]);
-  protected readonly searchQuery = signal('');
+  protected readonly browserTerminal = this.availability.browserTerminal;
+  protected readonly clustersLoading = signal(false);
+  protected readonly chosen = signal<ChosenCluster | null>(null);
+  protected readonly view = signal<SshAccessView | null>(null);
+  protected readonly viewLoading = signal(false);
+  protected readonly viewError = signal<string | null>(null);
+  protected readonly server = signal<SshAccessNode | null>(null);
+  protected readonly singleServer = computed(() => this.view()?.nodes.length === 1);
+  protected readonly clusterRows = computed<ChosenCluster[]>(() =>
+    this.clusterService.clusters().filter((c): c is typeof c & ChosenCluster => !!c.id && !!c.name),
+  );
 
   protected readonly width = signal(780);
   protected readonly height = signal(460);
@@ -245,26 +310,15 @@ export class QuickSshOverlayComponent implements OnInit, OnDestroy {
   private resizeStartW = 0;
   private resizeStartH = 0;
   private edge: ResizeEdge = null;
+  private wantedServer: string | undefined;
+  private loaded = false;
 
   private readonly onMouseMove = (e: MouseEvent) => this.doResize(e);
   private readonly onMouseUp = () => this.stopResize();
 
-  protected readonly filteredNodes = computed(() => {
-    const query = this.searchQuery().toLowerCase();
-    if (!query) return this.nodes();
-    return this.nodes().filter(
-      (n) =>
-        (n.displayName || n.name).toLowerCase().includes(query) ||
-        n.provider.toLowerCase().includes(query) ||
-        (n.ipConfig?.v4?.ip || '').includes(query) ||
-        (this.getNodeClusterName(n) || '').toLowerCase().includes(query),
-    );
-  });
-
   /**
-   * The node picker (real IPs) is fetched once, so a picker left open across
-   * a mask-mode toggle would keep showing the pre-toggle list. Skips its own
-   * first run — `ngOnInit` already loads it.
+   * Addresses come back masked or not by mask mode, so a server list left open
+   * across a toggle is read again. Skips its own first run.
    */
   constructor() {
     let first = true;
@@ -274,12 +328,82 @@ export class QuickSshOverlayComponent implements OnInit, OnDestroy {
         first = false;
         return;
       }
-      this.loadNodes();
+      const c = this.chosen();
+      if (c) this.readServers(c);
+    });
+    effect(() => {
+      if (!this.sshService.isOpen()) return;
+      untracked(() => {
+        this.availability.load();
+        if (!this.loaded) this.loadClusters();
+      });
+    });
+    effect(() => {
+      if (!this.sshService.isOpen() || !this.sshService.request()) return;
+      const request = this.sshService.takeRequest();
+      if (request) untracked(() => this.answer(request));
     });
   }
 
-  ngOnInit(): void {
-    this.loadNodes();
+  loadClusters(): void {
+    this.loaded = true;
+    this.clustersLoading.set(true);
+    this.clusterService
+      .loadClusters()
+      .catch(() => undefined)
+      .finally(() => this.clustersLoading.set(false));
+  }
+
+  choose(c: ChosenCluster): void {
+    this.wantedServer = undefined;
+    this.readServers(c);
+  }
+
+  back(): void {
+    if (this.server() && !this.singleServer()) {
+      this.server.set(null);
+      return;
+    }
+    this.server.set(null);
+    this.chosen.set(null);
+    this.view.set(null);
+  }
+
+  openInBrowser(c: ChosenCluster, node: SshAccessNode): void {
+    this.sshService.setSession({
+      serverId: node.nodeId,
+      serverIp: node.address ?? '',
+      serverName: node.name,
+      clusterId: c.id,
+      clusterName: c.name,
+    });
+  }
+
+  private answer(request: WaysInRequest): void {
+    this.wantedServer = request.serverName;
+    this.readServers({ id: request.clusterId, name: request.clusterName });
+  }
+
+  private readServers(c: ChosenCluster): void {
+    this.chosen.set(c);
+    this.server.set(null);
+    this.view.set(null);
+    this.viewError.set(null);
+    this.viewLoading.set(true);
+    this.access.get(c.id).subscribe({
+      next: (v) => {
+        this.view.set(v);
+        this.viewLoading.set(false);
+        const wanted = v.nodes.find((n) => n.name === this.wantedServer);
+        this.wantedServer = undefined;
+        if (wanted) this.server.set(wanted);
+        else if (v.nodes.length === 1) this.server.set(v.nodes[0]);
+      },
+      error: (error: unknown) => {
+        this.viewError.set(messageOf(error));
+        this.viewLoading.set(false);
+      },
+    });
   }
 
   ngOnDestroy(): void {
@@ -342,57 +466,11 @@ export class QuickSshOverlayComponent implements OnInit, OnDestroy {
     this.height.set(expanded ? 600 : 460);
   }
 
-  loadNodes(): void {
-    this.isLoadingNodes.set(true);
-    this.instancesService
-      .instancesControllerFindAll(
-        undefined,
-        'running',
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        true,
-      )
-      .subscribe({
-        next: (response: InstanceResponseDto) => {
-          const allInstances = (response.data || []) as InstanceWithLabels[];
-          this.nodes.set(
-            allInstances.filter((i) => getOwnership(i) === 'self' && !!i.ipConfig?.v4?.ip),
-          );
-          this.isLoadingNodes.set(false);
-        },
-        error: () => {
-          this.nodes.set([]);
-          this.isLoadingNodes.set(false);
-        },
-      });
-  }
-
-  connectToNode(node: InstanceWithLabels): void {
-    const ip = node.ipConfig?.v4?.ip || '';
-    const clusterInfo = getClusterInfo(node);
-    const session: SshSession = {
-      serverId: node.providerId || node.id,
-      serverIp: ip,
-      serverName: node.displayName || node.name,
-      clusterId: clusterInfo?.clusterId,
-      clusterName: clusterInfo?.clusterName,
-    };
-    this.sshService.setSession(session);
-  }
-
   changeNode(): void {
     this.sshService.clearSession();
   }
 
   close(): void {
     this.sshService.close();
-  }
-
-  getNodeClusterName(node: InstanceWithLabels): string | undefined {
-    return getClusterInfo(node)?.clusterName;
   }
 }

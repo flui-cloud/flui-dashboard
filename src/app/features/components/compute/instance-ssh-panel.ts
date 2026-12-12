@@ -14,38 +14,61 @@ import { SshTerminalComponent } from './ssh-terminal.component';
     }
   `,
   template: `
-    <fl-panel title="SSH terminal">
-      <ng-container panelActions>
-        <button
-          [flButton]="terminalVisible() ? 'secondary' : 'primary'"
-          size="sm"
-          type="button"
-          [disabled]="!canConnect()"
-          (click)="toggleTerminal.emit()"
-        >
-          {{ terminalVisible() ? 'Disconnect' : 'Connect' }}
-        </button>
-      </ng-container>
-
-      <div class="fl-stack">
-        @if (!canConnect()) {
-          <fl-status tone="neutral" [label]="unavailableReason()" />
-        } @else if (terminalVisible()) {
-          <fl-status tone="success" label="Connected" />
-        } @else {
-          <fl-status tone="neutral" label="Ready to connect" />
-        }
-
-        @if (terminalVisible() && canConnect()) {
-          <div class="instance-terminal">
-            <app-ssh-terminal
-              [serverId]="serverId()"
-              [serverIp]="serverIp()"
-            />
+    @if (!browserTerminal()) {
+      <fl-panel title="SSH access">
+        <div class="fl-stack">
+          <p class="m-0 text-sm">
+            Shells open from your own computer on this installation, with
+            <code class="fl-mono">flui ssh</code> or your own key.
+          </p>
+          <div>
+            <button
+              flButton="primary"
+              size="sm"
+              type="button"
+              data-testid="instance-ways-in"
+              [disabled]="!canGuide()"
+              (click)="waysIn.emit()"
+            >
+              How to get in
+            </button>
           </div>
-        }
-      </div>
-    </fl-panel>
+          @if (!canGuide()) {
+            <fl-status tone="neutral" label="This server belongs to no cluster" />
+          }
+        </div>
+      </fl-panel>
+    } @else {
+      <fl-panel title="SSH terminal">
+        <ng-container panelActions>
+          <button
+            [flButton]="terminalVisible() ? 'secondary' : 'primary'"
+            size="sm"
+            type="button"
+            [disabled]="!canConnect()"
+            (click)="toggleTerminal.emit()"
+          >
+            {{ terminalVisible() ? 'Disconnect' : 'Connect' }}
+          </button>
+        </ng-container>
+
+        <div class="fl-stack">
+          @if (!canConnect()) {
+            <fl-status tone="neutral" [label]="unavailableReason()" />
+          } @else if (terminalVisible()) {
+            <fl-status tone="success" label="Connected" />
+          } @else {
+            <fl-status tone="neutral" label="Ready to connect" />
+          }
+
+          @if (terminalVisible() && canConnect()) {
+            <div class="instance-terminal">
+              <app-ssh-terminal [serverId]="serverId()" [serverIp]="serverIp()" />
+            </div>
+          }
+        </div>
+      </fl-panel>
+    }
   `,
 })
 export class InstanceSshPanel {
@@ -55,4 +78,7 @@ export class InstanceSshPanel {
   readonly serverId = input.required<string>();
   readonly serverIp = input.required<string>();
   readonly toggleTerminal = output<void>();
+  readonly browserTerminal = input(false);
+  readonly canGuide = input(false);
+  readonly waysIn = output<void>();
 }

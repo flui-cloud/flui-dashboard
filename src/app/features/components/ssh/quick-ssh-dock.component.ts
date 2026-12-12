@@ -25,7 +25,7 @@ import { QuickSshService } from '../../service/quick-ssh.service';
           }}</span>
           <fl-status tone="success" label="Connected" />
         } @else {
-          <span class="text-fl-body-sm font-medium text-fl-ink">SSH terminal</span>
+          <span class="text-fl-body-sm font-medium text-fl-ink">SSH access</span>
         }
 
         <div class="flex items-center">

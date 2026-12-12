@@ -109,8 +109,7 @@ export class TerminalService {
     });
 
     this.socket.on('terminal:disconnected', () => {
-      this._connectionState.set('disconnected');
-      this._sessionId.set(null);
+      this.settleDisconnected();
     });
 
     this.socket.on('connect_error', () => {
@@ -131,9 +130,14 @@ export class TerminalService {
     });
 
     this.socket.on('disconnect', () => {
-      this._connectionState.set('disconnected');
-      this._sessionId.set(null);
+      this.settleDisconnected();
     });
+  }
+
+  /** A refusal is followed by the server closing the socket: the reason stays on screen. */
+  private settleDisconnected(): void {
+    if (this._connectionState() !== 'error') this._connectionState.set('disconnected');
+    this._sessionId.set(null);
   }
 
   sendInput(data: string): void {

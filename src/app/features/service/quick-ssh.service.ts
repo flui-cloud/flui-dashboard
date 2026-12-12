@@ -10,10 +10,21 @@ export interface SshSession {
 
 export type PanelState = 'closed' | 'open' | 'minimized';
 
+/** A server to show the ways into, as the cluster names it. */
+export interface WaysInRequest {
+  clusterId: string;
+  clusterName: string;
+  serverName?: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class QuickSshService {
   private readonly panelStateSignal = signal<PanelState>('closed');
   private readonly activeSessionSignal = signal<SshSession | null>(null);
+  private readonly requestSignal = signal<WaysInRequest | null>(null);
+
+  /** Set when another page asks for one server's ways in; the panel takes it once. */
+  readonly request = this.requestSignal.asReadonly();
 
   readonly panelState = this.panelStateSignal.asReadonly();
   readonly activeSession = this.activeSessionSignal.asReadonly();
@@ -47,6 +58,18 @@ export class QuickSshService {
     } else {
       this.panelStateSignal.set('open');
     }
+  }
+
+  showWaysIn(request: WaysInRequest): void {
+    this.activeSessionSignal.set(null);
+    this.requestSignal.set(request);
+    this.panelStateSignal.set('open');
+  }
+
+  takeRequest(): WaysInRequest | null {
+    const request = this.requestSignal();
+    this.requestSignal.set(null);
+    return request;
   }
 
   setSession(session: SshSession): void {

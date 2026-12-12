@@ -14,6 +14,7 @@ const view: SshAccessView = {
   nodes: [
     {
       name: 'own-master',
+      nodeId: 'n-own-master',
       address: '203.0.113.5',
       port: 22,
       user: 'root',
@@ -28,6 +29,7 @@ const view: SshAccessView = {
     },
     {
       name: 'own-worker',
+      nodeId: 'n-own-worker',
       reachable: true,
       passwordLogin: 'on',
       rootLogin: 'password',
@@ -36,6 +38,7 @@ const view: SshAccessView = {
     },
     {
       name: 'own-gone',
+      nodeId: 'n-own-gone',
       reachable: false,
       problem: 'Flui could not reach this server over SSH.',
       passwordLogin: 'unknown',
