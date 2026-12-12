@@ -92,7 +92,7 @@ The dashboard is used every day. The surface is large: expect the interface to k
 
 ## Contributing
 
-Issues and pull requests are welcome. For larger changes, open an issue first. Bugs that are not about the interface go to [flui-core](https://github.com/flui-cloud/flui-core/issues).
+Issues and pull requests are welcome. For larger changes, open an issue first. Bugs that are not about the interface go to [flui-core](https://github.com/flui-cloud/flui-core/issues). Your first pull request asks you to sign the [Contributor License Agreement](https://github.com/flui-cloud/.github/blob/main/CLA.md) once: you keep the copyright in what you contribute.
 
 ## License
 
