@@ -15,15 +15,7 @@
       </span>
     }
     @if (!completed() && !failed()) {
-      @if (onOwnServer()) {
-        <span headerMeta
-          >Setting up the cluster on {{ location() }} once the install command runs there.</span
-        >
-      } @else {
-        <span headerMeta
-          >Setting up the cluster on {{ providerName() }}. This takes a few minutes.</span
-        >
-      }
+      <span headerMeta>{{ progressMeta() }}</span>
     }
     @if (completed()) {
       <ng-container headerActions>
@@ -50,8 +42,14 @@
 
   <div class="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
     <div class="fl-stack lg:col-span-2">
-      @if (installCommandNeeded()) {
-        <app-own-server-install-command [clusterId]="createdClusterId()" [host]="ownServerHost()" />
+      @if (installGuideShown()) {
+        <app-own-server-install-command
+          [clusterId]="createdClusterId()"
+          [clusterName]="clusterName()"
+          [host]="ownServerHost()"
+          [deadline]="installDeadline()"
+          [installing]="serverInstalling()"
+        />
       }
 
       @if (steps().length > 0) {

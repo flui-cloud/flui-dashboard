@@ -87,17 +87,29 @@ describe('ClusterProgressTrackerComponent for a cluster on a server the person o
     expect(page().textContent).toContain('Your own server');
   });
 
+  it('says it waits for the person, and until when', () => {
+    operation.set(
+      creating({ awaitingInstallCommand: true, installCommandDeadline: '2026-12-12T12:22:00Z' }),
+    );
+    fixture.detectChanges();
+
+    expect(page().textContent).toContain('Waiting for the install command on 203.0.113.10.');
+    expect(page().querySelector('[data-testid="own-server-wait"]')?.textContent).toContain('until');
+  });
+
   it('names the cluster being created, not the one the dashboard read last', () => {
     expect(page().textContent).toContain('Creating edge');
     expect(page().textContent).not.toContain('previously-viewed');
     expect(page().textContent).not.toContain('fsn1');
   });
 
-  it('stops offering the command once the server has fetched it', () => {
+  it('says the server is installing once it has fetched the command', () => {
     operation.set(creating({ awaitingInstallCommand: false }));
     fixture.detectChanges();
 
-    expect(page().querySelector('[data-testid="own-server-install-command"]')).toBeNull();
+    expect(page().querySelector('[data-testid="own-server-installing"]')).not.toBeNull();
+    expect(page().querySelector('[data-testid="own-server-steps"]')).toBeNull();
+    expect(page().textContent).toContain('Installing on 203.0.113.10.');
   });
 
   it('offers nothing for a cluster Flui buys', () => {
@@ -105,5 +117,6 @@ describe('ClusterProgressTrackerComponent for a cluster on a server the person o
     fixture.detectChanges();
 
     expect(page().querySelector('[data-testid="own-server-install-command"]')).toBeNull();
+    expect(page().textContent).toContain('Setting up the cluster on Hetzner Cloud.');
   });
 });

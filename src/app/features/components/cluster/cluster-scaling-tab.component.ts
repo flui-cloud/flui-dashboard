@@ -230,6 +230,9 @@ export class ClusterScalingTabComponent {
 
   protected readonly waiting = computed(() => {
     const row = this.row();
+    if (row?.groupCount === 0) {
+      return { value: '—', note: 'only a scaling group asks', attention: false };
+    }
     if (row?.pendingPods == null) {
       return {
         value: '—',

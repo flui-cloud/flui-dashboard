@@ -11,10 +11,15 @@ const PROVIDER_LABEL: Partial<Record<ProviderType, string>> = {
   [ProviderType.CONTABO]: 'Contabo',
   [ProviderType.SCALEWAY]: 'Scaleway',
   [ProviderType.OVH]: 'OVH',
+  [ProviderType.BYOS]: 'Your own server',
 };
 
 export function providerLabel(provider?: ProviderType): string {
   return (provider && PROVIDER_LABEL[provider]) || 'Unknown';
+}
+
+export function onOwnServer(provider?: ProviderType): boolean {
+  return provider === ProviderType.BYOS;
 }
 
 function sentence(value: string): string {

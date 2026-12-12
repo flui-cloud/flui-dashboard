@@ -36,6 +36,7 @@ import { DeployProgressSteps } from '../application/deploy-progress-steps';
 import { formatDuration, secondsBetween } from '../application/deploy-progress-model';
 import {
   OwnServerInstallCommandComponent,
+  installDeadlineOf,
   ownServerHostOf,
 } from './own-server-install-command.component';
 
@@ -99,6 +100,21 @@ export class ClusterProgressTrackerComponent implements OnInit, AfterViewChecked
   );
   protected readonly onOwnServer = computed(() => this.provider() === OWN_SERVER_PROVIDER);
   protected readonly ownServerHost = computed(() => ownServerHostOf(this.operation()));
+  protected readonly installDeadline = computed(() => installDeadlineOf(this.operation()));
+  /** Undefined until the creation reaches the wait, then true until the server fetches the command. */
+  private readonly awaitingInstallCommand = computed(
+    () => this.operation()?.metadata?.['awaitingInstallCommand'] as boolean | undefined,
+  );
+  protected readonly serverInstalling = computed(() => this.awaitingInstallCommand() === false);
+  protected readonly progressMeta = computed(() => {
+    if (!this.onOwnServer()) {
+      return `Setting up the cluster on ${this.providerName()}. This takes a few minutes.`;
+    }
+    const awaiting = this.awaitingInstallCommand();
+    if (awaiting === true) return `Waiting for the install command on ${this.location()}.`;
+    if (awaiting === false) return `Installing on ${this.location()}. This takes a few minutes.`;
+    return `Preparing the cluster for ${this.location()}.`;
+  });
   protected readonly location = computed(() =>
     this.onOwnServer() ? (this.ownServerHost() ?? 'your server') : this.providerName(),
   );
@@ -113,13 +129,8 @@ export class ClusterProgressTrackerComponent implements OnInit, AfterViewChecked
 
   protected readonly failed = this.trackerService.isOperationFailed;
   protected readonly completed = this.trackerService.isOperationCompleted;
-  protected readonly installCommandNeeded = computed(
-    () =>
-      this.onOwnServer() &&
-      !this.completed() &&
-      !this.failed() &&
-      !!this.createdClusterId() &&
-      this.operation()?.metadata?.['awaitingInstallCommand'] !== false,
+  protected readonly installGuideShown = computed(
+    () => this.onOwnServer() && !this.completed() && !this.failed() && !!this.createdClusterId(),
   );
 
   protected readonly breadcrumb = computed<Crumb[]>(() => [

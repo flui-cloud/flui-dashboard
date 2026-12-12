@@ -46,10 +46,9 @@ const VNET_STATUS: Record<VNetStatus, { tone: StatusTone; label: string }> = {
   host: { class: 'fl-stack' },
   template: `
     @if (isByos() && clusterVNet()) {
-      <fl-alert tone="info" title="Registered, self-hosted">
-        Flui does not provision this network. It is the private network your nodes already share:
-        Flui registers its range, opens it in the host firewall for node-to-node traffic and checks
-        that each node belongs to it.
+      <fl-alert tone="info" title="Built by Flui on your servers">
+        Each of your servers gets an encrypted link to the others and to the control cluster, so they
+        talk privately whatever provider they are at. Nothing needs setting up at your provider.
       </fl-alert>
     }
 
@@ -77,8 +76,8 @@ const VNET_STATUS: Record<VNetStatus, { tone: StatusTone; label: string }> = {
       } @else if (isByos()) {
         <fl-empty-state
           icon="lucideNetwork"
-          title="No private network registered"
-          body="Flui registers the private network your nodes share, it does not provision it. Register it to open the host firewall for node-to-node traffic and allow scaling to more nodes."
+          title="No private network yet"
+          body="Flui builds an encrypted private network between your servers and the control cluster. Set it up to let your servers talk to each other and to add more of them."
         >
           <button
             flButton="primary"
@@ -87,15 +86,15 @@ const VNET_STATUS: Record<VNetStatus, { tone: StatusTone; label: string }> = {
             (click)="registerByosNetwork()"
           >
             @if (registering()) {
-              <fl-spinner label="Registering" />
+              <fl-spinner label="Setting up" />
             } @else {
               <fl-icon name="lucidePlus" />
             }
-            Register private network
+            Set up the private network
           </button>
         </fl-empty-state>
         @if (registerError()) {
-          <fl-alert tone="error" title="Could not register the network">
+          <fl-alert tone="error" title="Could not set up the network">
             {{ registerError() }}
           </fl-alert>
         }
@@ -128,7 +127,9 @@ const VNET_STATUS: Record<VNetStatus, { tone: StatusTone; label: string }> = {
                 <th scope="col">IP range</th>
                 <th scope="col">Zone</th>
                 <th scope="col">Gateway</th>
-                <th scope="col" class="is-num">Servers attached</th>
+                @if (!isByos()) {
+                  <th scope="col" class="is-num">Servers attached</th>
+                }
               </tr>
             </thead>
             <tbody>
@@ -137,7 +138,9 @@ const VNET_STATUS: Record<VNetStatus, { tone: StatusTone; label: string }> = {
                   <td class="fl-mono">{{ subnet.ipRange }}</td>
                   <td>{{ subnet.networkZone || '—' }}</td>
                   <td class="fl-mono">{{ subnet.gateway || '—' }}</td>
-                  <td class="is-num">{{ subnet.attachedServerIds.length }}</td>
+                  @if (!isByos()) {
+                    <td class="is-num">{{ subnet.attachedServerIds.length }}</td>
+                  }
                 </tr>
               }
             </tbody>

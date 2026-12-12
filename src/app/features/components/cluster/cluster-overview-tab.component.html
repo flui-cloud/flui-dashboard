@@ -16,7 +16,9 @@
   <fl-panel title="Details" data-testid="cluster-overview-facts">
     <fl-key-value>
       <fl-kv-item key="Provider">{{ providerLabel(c.provider) }}</fl-kv-item>
-      <fl-kv-item key="Region" [mono]="!!c.region">{{ c.region || '—' }}</fl-kv-item>
+      @if (!onOwnServer(c.provider)) {
+        <fl-kv-item key="Region" [mono]="!!c.region">{{ c.region || '—' }}</fl-kv-item>
+      }
       <fl-kv-item key="Type">{{ isControl(c.clusterType) ? 'Control' : 'Workload' }}</fl-kv-item>
       <fl-kv-item key="K3s version" [mono]="!!c.version">{{ c.version || '—' }}</fl-kv-item>
       <fl-kv-item key="Autoscaling">

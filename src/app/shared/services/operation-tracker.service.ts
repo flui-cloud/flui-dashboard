@@ -382,6 +382,12 @@ export class OperationTrackerService {
       return apiProgress;
     }
 
+    // A wait on a person (an install command to run on their server) has no
+    // duration to estimate, and the time it took would skew every estimate after it.
+    if (op.metadata?.['awaitingInstallCommand'] !== undefined) {
+      return apiProgress;
+    }
+
     // Otherwise, use time-based simulated progress (capped at 90%)
     const simulated = this.getSimulatedStepProgress();
 

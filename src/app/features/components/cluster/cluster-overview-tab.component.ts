@@ -29,6 +29,7 @@ import {
   healthState,
   plural,
   providerLabel,
+  onOwnServer,
   syncState,
 } from './cluster-overview-view';
 import { FlAlert } from '../../../ui/patterns/alert';
@@ -187,6 +188,7 @@ export class ClusterOverviewTabComponent implements OnInit, OnDestroy {
   }
 
   protected readonly providerLabel = providerLabel;
+  protected readonly onOwnServer = onOwnServer;
   protected readonly isControl = isControlClusterType;
   protected readonly healthState = healthState;
   protected readonly syncState = syncState;

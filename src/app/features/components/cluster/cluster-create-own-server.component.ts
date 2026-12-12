@@ -117,10 +117,13 @@ import {
             >
               <li>Ubuntu 22.04 or 24.04, with at least 2 GB of memory.</li>
               <li>No cluster installed on it. Reinstall a server that ran one before.</li>
-              <li>Reachable on SSH port 22.</li>
               <li>
-                Once created, Flui shows an install command to run there as root. Flui is never
-                given a password or key for the server.
+                Reachable on SSH port 22, with the root password or the SSH key your provider gave
+                you for it.
+              </li>
+              <li>
+                Once created, Flui guides you through one command to paste in a terminal on your
+                computer. Flui is never given the password or the key.
               </li>
             </ul>
           }

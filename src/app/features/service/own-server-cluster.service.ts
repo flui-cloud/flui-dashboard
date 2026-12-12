@@ -8,6 +8,8 @@ export const OWN_SERVER_PROVIDER = 'byos';
 
 export interface OwnServerInstallCommand {
   command: string;
+  /** The same command wrapped in `ssh root@<host> '…'`, run from the person's own computer. */
+  remoteCommand: string | null;
   expiresAt: string;
   host: string | null;
   serverName: string;
