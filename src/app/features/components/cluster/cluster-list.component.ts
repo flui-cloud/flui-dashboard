@@ -264,6 +264,8 @@ const STATUS_FILTERS = [
     @if (showDeleteModal()) {
       <app-cluster-delete-dialog
         [name]="clusterToDelete()?.name ?? 'cluster'"
+        [clusterId]="clusterToDelete()?.id ?? null"
+        [ownServers]="clusterToDelete()?.provider === providerType.BYOS"
         [deleting]="isDeleting()"
         [(force)]="forceDelete"
         (cancelled)="cancelDelete()"
@@ -310,6 +312,7 @@ export class ClusterListComponent implements OnInit, OnDestroy {
   });
   showDeleteModal = signal<boolean>(false);
   clusterToDelete = signal<ClusterInfo | null>(null);
+  protected readonly providerType = ProviderType;
   protected readonly forceDelete = signal(false);
   isDeleting = signal<boolean>(false);
 

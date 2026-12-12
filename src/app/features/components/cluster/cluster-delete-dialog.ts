@@ -1,16 +1,28 @@
+import { Clipboard } from '@angular/cdk/clipboard';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
-import { Component, input, model, output } from '@angular/core';
+import { Component, OnInit, computed, inject, input, model, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { provideIcons } from '@ng-icons/core';
-import { lucideX } from '@ng-icons/lucide';
+import { lucideCheck, lucideCopy, lucideX } from '@ng-icons/lucide';
+import { firstValueFrom } from 'rxjs';
 import { FlButton } from '../../../ui/primitives/button';
 import { FlIcon } from '../../../ui/primitives/icon';
 import { FlSpinner } from '../../../ui/primitives/spinner';
+import { OwnServerClusterService } from '../../service/own-server-cluster.service';
+import { SshAccessService, SshAccessView } from '../../service/ssh-access.service';
+
+/** Servers no key of the person opens and whose SSH refuses passwords: once given back, only the provider console gets in. */
+export function lockedOnceGivenBack(view: SshAccessView | null): string[] {
+  if (!view) return [];
+  return view.nodes
+    .filter((n) => view.withoutPersonalKey.includes(n.name) && n.passwordLogin === 'off')
+    .map((n) => n.name);
+}
 
 @Component({
   selector: 'app-cluster-delete-dialog',
   imports: [CdkTrapFocus, FormsModule, FlButton, FlIcon, FlSpinner],
-  providers: [provideIcons({ lucideX })],
+  providers: [provideIcons({ lucideX, lucideCopy, lucideCheck })],
   template: `
     <div
       class="fl-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
@@ -39,13 +51,70 @@ import { FlSpinner } from '../../../ui/primitives/spinner';
           </button>
         </header>
         <div class="fl-dialog__body">
-          <p>
-            This removes the cluster, its nodes and everything running on it. It cannot be undone.
-          </p>
+          @if (ownServers()) {
+            <p data-testid="give-back-summary">
+              This removes the cluster and everything running on it. Your servers stay yours: Flui
+              gives each one back, cleared of the cluster and of Flui's own access. Your keys, users
+              and packages stay.
+            </p>
+            @if (locked().length > 0) {
+              <p class="text-fl-warning" data-testid="give-back-locked">
+                No key of yours opens {{ locked().join(', ') }}, and SSH there refuses passwords.
+                Add your key under Security first, or only your provider's console will get you in.
+              </p>
+            }
+          } @else {
+            <p>
+              This removes the cluster, its nodes and everything running on it. It cannot be undone.
+            </p>
+          }
           <label class="fl-check">
             <input type="checkbox" [(ngModel)]="force" [disabled]="deleting()" />
-            <span>Force delete, skipping the cleanup of provider resources</span>
+            <span>
+              {{
+                ownServers()
+                  ? 'Delete even if a server cannot be given back'
+                  : 'Force delete, skipping the cleanup of provider resources'
+              }}
+            </span>
           </label>
+          @if (ownServers()) {
+            <div class="text-fl-body-sm">
+              <button
+                type="button"
+                class="fl-link"
+                [attr.aria-expanded]="byHandOpen()"
+                aria-controls="give-back-by-hand"
+                data-testid="give-back-by-hand-toggle"
+                (click)="toggleByHand()"
+              >
+                {{ byHandOpen() ? 'Hide' : 'Give a server back by hand' }}
+              </button>
+            </div>
+            @if (byHandOpen()) {
+              <div id="give-back-by-hand" class="fl-stack text-fl-body-sm">
+                <span>
+                  For a server Flui cannot reach. Run this on it as root, or as a user with sudo.
+                </span>
+                @if (command(); as line) {
+                  <pre
+                    class="fl-mono m-0 max-h-32 overflow-auto whitespace-pre-wrap break-all rounded-fl-md border border-fl-border bg-fl-surface-subtle p-3"
+                    data-testid="give-back-command"
+                    >{{ line }}</pre>
+                  <div>
+                    <button flButton size="sm" type="button" (click)="copy(line)">
+                      <fl-icon [name]="copied() ? 'lucideCheck' : 'lucideCopy'" [size]="14" />
+                      {{ copied() ? 'Copied' : 'Copy command' }}
+                    </button>
+                  </div>
+                } @else if (commandError()) {
+                  <span class="text-fl-danger">{{ commandError() }}</span>
+                } @else {
+                  <fl-spinner label="Loading the command" />
+                }
+              </div>
+            }
+          }
         </div>
         <footer class="fl-dialog__footer">
           <button flButton="ghost" type="button" [disabled]="deleting()" (click)="cancelled.emit()">
@@ -69,10 +138,48 @@ import { FlSpinner } from '../../../ui/primitives/spinner';
     </div>
   `,
 })
-export class ClusterDeleteDialog {
+export class ClusterDeleteDialog implements OnInit {
+  private readonly sshAccess = inject(SshAccessService);
+  private readonly ownServer = inject(OwnServerClusterService);
+  private readonly clipboard = inject(Clipboard);
+
   readonly name = input.required<string>();
+  readonly clusterId = input<string | null>(null);
+  readonly ownServers = input(false);
   readonly deleting = input(false);
   readonly force = model(false);
   readonly cancelled = output<void>();
   readonly confirmed = output<void>();
+
+  private readonly access = signal<SshAccessView | null>(null);
+  protected readonly locked = computed(() => lockedOnceGivenBack(this.access()));
+  protected readonly byHandOpen = signal(false);
+  protected readonly command = signal<string | null>(null);
+  protected readonly commandError = signal<string | null>(null);
+  protected readonly copied = signal(false);
+
+  ngOnInit(): void {
+    const id = this.clusterId();
+    if (!this.ownServers() || !id) return;
+    firstValueFrom(this.sshAccess.get(id)).then(
+      (view) => this.access.set(view),
+      () => this.access.set(null),
+    );
+  }
+
+  protected toggleByHand(): void {
+    this.byHandOpen.set(!this.byHandOpen());
+    if (!this.byHandOpen() || this.command()) return;
+    this.commandError.set(null);
+    this.ownServer.uninstallCommand().then(
+      (c) => this.command.set(c.command),
+      () => this.commandError.set('The command could not be loaded. Try again in a moment.'),
+    );
+  }
+
+  protected copy(text: string): void {
+    if (!this.clipboard.copy(text)) return;
+    this.copied.set(true);
+    setTimeout(() => this.copied.set(false), 1500);
+  }
 }

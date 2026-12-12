@@ -26,6 +26,7 @@ import {
 import { InstanceWithLabels, mapClusterNodeToInstance } from '../model/instance.models';
 import { InfrastructureWebSocketService } from './infrastructure-websocket.service';
 import { InstallLogService } from './install-log.service';
+import { ToastService } from '../../shared/services/toast.service';
 import { SandboxService } from '../../core/services/sandbox.service';
 import { ServerArchitecture } from '../../shared/components/architecture-badge.component';
 
@@ -47,6 +48,8 @@ export class ClusterService {
   private readonly infrastructureWs = inject(InfrastructureWebSocketService);
   private readonly installLogApi = inject(InstallLogService);
   private readonly sandbox = inject(SandboxService);
+  private readonly toast = inject(ToastService);
+  private readonly announcedDeletions = new Set<string>();
 
   private readonly clusterInfo = signal<ClusterInfo | null>(null);
   private readonly isLoading = signal<boolean>(false);
@@ -908,6 +911,7 @@ export class ClusterService {
   async deleteCluster(clusterId: string, force: boolean = false): Promise<{ operationId: string }> {
     this.isLoading.set(true);
     this.error.set(null);
+    let queuedOperation = '';
 
     this.infrastructureWs.subscribeToResource(clusterId, {
       onProgress: (dto) => {
@@ -915,6 +919,7 @@ export class ClusterService {
       },
       onCompleted: () => {
         this.infrastructureWs.unsubscribeFromResource(clusterId);
+        void this.announceGivenBack(queuedOperation);
         this.deletionProgressMap.update((map) => {
           const next = { ...map };
           delete next[clusterId];
@@ -956,6 +961,7 @@ export class ClusterService {
       }
 
       const operationId = response.operation_id || '';
+      queuedOperation = operationId;
 
       this.pollDeletion(operationId, clusterId);
 
@@ -973,6 +979,27 @@ export class ClusterService {
       throw error;
     } finally {
       this.isLoading.set(false);
+    }
+  }
+
+  /** A cluster on the person's own servers ends by saying which servers came back, and any left to give back by hand. */
+  private async announceGivenBack(operationId: string, known?: OperationStatus): Promise<void> {
+    if (!operationId || this.announcedDeletions.has(operationId)) return;
+    this.announcedDeletions.add(operationId);
+    let status = known;
+    try {
+      status ??= (await firstValueFrom(
+        this.operationsApi.infrastructureOperationsControllerGetOperationStatus(operationId),
+      )) as OperationStatus;
+    } catch {
+      return;
+    }
+    const outcome = givenBackNotice(status?.metadata);
+    if (!outcome) return;
+    if (outcome.attention) {
+      this.toast.showWarning({ message: outcome.message, persistent: true });
+    } else {
+      this.toast.showSuccess(outcome.message);
     }
   }
 
@@ -1004,6 +1031,7 @@ export class ClusterService {
         });
 
         if (status.status === 'COMPLETED') {
+          void this.announceGivenBack(operationId, status);
           this.deletionProgressMap.update((map) => {
             const next = { ...map };
             delete next[clusterId];
@@ -1355,4 +1383,22 @@ function numberWorkers<T extends { name?: string; displayName?: string }>(nodes:
     seen += 1;
     return { ...n, name: `worker ${seen}`, displayName: `worker ${seen}` };
   });
+}
+
+interface GivenBackServer {
+  outcome?: string;
+  passwordRuleKept?: boolean;
+}
+
+/** What a finished deletion on the person's own servers has to tell them, or null for any other deletion. */
+export function givenBackNotice(
+  metadata: Record<string, unknown> | null | undefined,
+): { message: string; attention: boolean } | null {
+  const servers = metadata?.['givenBack'] as GivenBackServer[] | undefined;
+  const message = metadata?.['message'];
+  if (!Array.isArray(servers) || typeof message !== 'string') return null;
+  const attention = servers.some(
+    (s) => s.outcome === 'failed' || s.outcome === 'incomplete' || s.passwordRuleKept,
+  );
+  return { message, attention };
 }

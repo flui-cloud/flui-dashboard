@@ -15,6 +15,13 @@ export interface OwnServerInstallCommand {
   serverName: string;
 }
 
+export interface OwnServerUninstallCommand {
+  /** Runs the script through sudo; `rootCommand` is the same line for a root shell. */
+  command: string;
+  rootCommand: string;
+  script: string;
+}
+
 export interface OwnServerClusterCreated {
   operationId: string;
   clusterId: string;
@@ -44,6 +51,15 @@ export class OwnServerClusterService {
       this.http.post<{ operation_id: string; cluster_id: string }>(this.base, body),
     );
     return { operationId: created.operation_id, clusterId: created.cluster_id };
+  }
+
+  /** The line that gives a server back by hand: the same script the cluster deletion runs. */
+  uninstallCommand(): Promise<OwnServerUninstallCommand> {
+    return firstValueFrom(
+      this.http.get<OwnServerUninstallCommand>(
+        `${this.appConfig.apiBaseUrl}/api/v1/infrastructure/own-servers/uninstall-command`,
+      ),
+    );
   }
 
   /** Each call issues a new single-use command, valid for an hour. */

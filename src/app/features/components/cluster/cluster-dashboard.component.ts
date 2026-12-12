@@ -195,6 +195,8 @@ const LOOK_ONLY_TABS = new Set([
     @if (showDeleteModal()) {
       <app-cluster-delete-dialog
         [name]="cluster()?.name ?? 'cluster'"
+        [clusterId]="cluster()?.id ?? null"
+        [ownServers]="cluster()?.provider === providerType.BYOS"
         [deleting]="isDeleting()"
         [(force)]="forceDelete"
         (cancelled)="cancelDelete()"
@@ -224,6 +226,7 @@ export class ClusterDashboardComponent implements OnInit, OnDestroy {
   private readonly clusterId = signal<string | null>(null);
 
   cluster = this.clusterService.cluster;
+  protected readonly providerType = ProviderType;
   isLoading = this.clusterService.loading;
   errorMessage = this.clusterService.errorMessage;
 
