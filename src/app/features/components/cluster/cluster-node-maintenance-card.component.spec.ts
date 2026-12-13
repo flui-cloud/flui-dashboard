@@ -18,6 +18,7 @@ const view: NodeMaintenanceView = {
       waitingSince: '2026-12-01T08:00:00Z',
       packages: 3,
       lastBoot: '2026-11-20T08:00:00Z',
+      memoryProtection: 'restart',
       marked: false,
       schedulable: true,
     },
@@ -63,6 +64,7 @@ describe('ClusterNodeMaintenanceCardComponent', () => {
     expect(text).toContain('Flui never reboots these nodes');
     const since = formatDate('2026-12-01T08:00:00Z', 'mediumDate', TestBed.inject(LOCALE_ID));
     expect(text).toContain(`Waits since ${since}`);
+    expect(text).toContain('Applied in the next window');
     const link = el.querySelector('a[href="/cluster/c1/overview"]');
     expect(link?.textContent).toContain('Set one in the overview');
   });

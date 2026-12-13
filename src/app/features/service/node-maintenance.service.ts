@@ -11,6 +11,7 @@ export interface NodeMaintenanceRow {
   waitingSince: string | null;
   packages: number | null;
   lastBoot: string | null;
+  memoryProtection?: 'on' | 'restart' | 'off' | null;
   marked: boolean;
   schedulable: boolean;
 }

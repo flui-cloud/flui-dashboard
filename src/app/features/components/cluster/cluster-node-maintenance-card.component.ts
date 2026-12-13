@@ -54,6 +54,7 @@ import { CanDirective } from '../../../core/directives/can.directive';
                 <th scope="col">Node</th>
                 <th scope="col">Updates</th>
                 <th scope="col">Reboot</th>
+                <th scope="col">Memory</th>
                 <th scope="col">Last boot</th>
               </tr>
             </thead>
@@ -66,6 +67,9 @@ import { CanDirective } from '../../../core/directives/can.directive';
                   </td>
                   <td>
                     <fl-status [tone]="rebootTone(n)" [label]="rebootLabel(n)" />
+                  </td>
+                  <td>
+                    <fl-status [tone]="memoryTone(n)" [label]="memoryLabel(n)" />
                   </td>
                   <td class="text-fl-ink-muted">{{ n.lastBoot ? (n.lastBoot | date: 'medium') : '—' }}</td>
                 </tr>
@@ -130,5 +134,24 @@ export class ClusterNodeMaintenanceCardComponent {
   rebootTone(n: NodeMaintenanceRow): StatusTone {
     if (n.rebootRequired === null) return 'neutral';
     return n.rebootRequired ? 'warning' : 'success';
+  }
+
+  memoryLabel(n: NodeMaintenanceRow): string {
+    switch (n.memoryProtection) {
+      case 'on':
+        return 'Kept for the system';
+      case 'restart':
+        return 'Applied in the next window';
+      case 'off':
+        return 'Not kept yet';
+      default:
+        return 'Not reported yet';
+    }
+  }
+
+  memoryTone(n: NodeMaintenanceRow): StatusTone {
+    if (n.memoryProtection === 'on') return 'success';
+    if (n.memoryProtection === 'restart' || n.memoryProtection === 'off') return 'warning';
+    return 'neutral';
   }
 }
