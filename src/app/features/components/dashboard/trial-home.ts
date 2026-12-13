@@ -1,14 +1,12 @@
 import { SandboxTrialView } from '../../../core/services/sandbox.service';
 
 /** The demo's fast catalog: images already on the guests' servers, running in well under a minute. */
-export const STARTER_SLUGS = ['flui-demo-activity', 'umami', 'code-server'] as const;
+export const STARTER_SLUGS = ['flui-lab'] as const;
 
 /** What each starter shows a newcomer, in place of the catalog's own description. */
 const STARTER_PITCH: Record<string, string> = {
-  'flui-demo-activity':
-    'A live feed with its own database, cache and message bus. The map and the charts fill on their own.',
-  umami: 'Website analytics without cookies, with its own PostgreSQL database.',
-  'code-server': 'A code editor in your browser, with a terminal, behind a password.',
+  'flui-lab':
+    'Buttons that make an app fail, slow down or fill its memory, with a database and a cache. Each one says where Flui shows it.',
 };
 
 export function starterPitch(entry: { slug: string; description?: string | null }): string {

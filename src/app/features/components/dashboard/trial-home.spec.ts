@@ -50,20 +50,17 @@ describe('trial home', () => {
     const catalog = [
       { slug: 'code-server' },
       { slug: 'umami' },
-      { slug: 'kafka' },
-      { slug: 'uptime-kuma' },
+      { slug: 'flui-lab' },
       { slug: 'flui-demo-activity' },
     ];
-    expect(startersOf(catalog, ['umami']).map((e) => e.slug)).toEqual([
-      'flui-demo-activity',
-      'code-server',
-    ]);
+    expect(startersOf(catalog, ['umami']).map((e) => e.slug)).toEqual(['flui-lab']);
+    expect(startersOf(catalog, ['flui-lab'])).toEqual([]);
     expect(startersOf([], [])).toEqual([]);
   });
 
   it('says what a starter shows in its own words, and falls back to the catalog', () => {
-    expect(starterPitch({ slug: 'umami', description: 'From the catalog' })).toContain(
-      'PostgreSQL',
+    expect(starterPitch({ slug: 'flui-lab', description: 'From the catalog' })).toContain(
+      'where Flui shows it',
     );
     expect(starterPitch({ slug: 'pocketbase', description: 'From the catalog' })).toBe(
       'From the catalog',

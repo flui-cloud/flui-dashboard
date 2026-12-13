@@ -49,7 +49,7 @@ import { starterPitch, startersOf } from './trial-home';
     @if (starters().length > 0) {
       <fl-panel title="Good to start with" [count]="starters().length" data-testid="trial-starters">
         <a panelActions flButton="ghost" size="sm" routerLink="/apps/catalog">The whole catalog</a>
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div [class]="starterGrid()">
           @for (s of starters(); track s.slug) {
             <a
               class="flex items-start gap-3 rounded-fl-md border border-fl-border p-3 no-underline hover:bg-fl-surface-hover"
@@ -75,6 +75,9 @@ export class TrialFirstStepsComponent implements OnInit {
   protected readonly pitchOf = starterPitch;
   protected readonly starters = computed(() =>
     startersOf(this.catalog.catalog(), [...this.sandbox.catalogExcluded()]),
+  );
+  protected readonly starterGrid = computed(() =>
+    this.starters().length > 1 ? 'grid grid-cols-1 gap-3 sm:grid-cols-2' : 'grid grid-cols-1 gap-3',
   );
 
   ngOnInit(): void {
