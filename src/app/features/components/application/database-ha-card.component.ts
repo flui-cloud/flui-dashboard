@@ -25,7 +25,7 @@ import { FlButton } from '../../../ui/primitives/button';
   template: `
     @if (isPostgres() && view(); as v) {
       <fl-panel title="High availability">
-        @if (!v.state || v.state.state === 'failed') {
+        @if ((!v.state && !v.cannotEnable) || v.state?.state === 'failed') {
           <button
             panelActions
             flButton="secondary"
@@ -39,6 +39,11 @@ import { FlButton } from '../../../ui/primitives/button';
         <div class="flex flex-col gap-3">
           <fl-status [tone]="tone()" [label]="title()" />
           <p class="text-fl-body-sm text-fl-ink-muted">{{ subtitle() }}</p>
+          @if (!v.state && v.cannotEnable) {
+            <p class="text-fl-body-sm text-fl-ink-muted" data-testid="database-ha-cannot-enable">
+              It cannot be made highly available here: {{ v.cannotEnable }}
+            </p>
+          }
           @if (v.state || placementLine()) {
             <fl-key-value>
               @if (v.state) {
@@ -63,7 +68,7 @@ import { FlButton } from '../../../ui/primitives/button';
       </fl-panel>
       <app-confirmation-dialog
         title="Make this database highly available"
-        message="Flui builds an instance in each of the cluster's three locations and moves the database to them. Writes pause for a few seconds."
+        message="Flui builds an instance in each of the cluster's three locations and moves the database to them. For about ten seconds writes are refused, so the application should retry them."
         confirmText="Make it highly available"
         cancelText="Not now"
         variant="info"
@@ -86,7 +91,7 @@ export class DatabaseHaCardComponent {
 
   readonly details = [
     'The copies stream from the running database until they have caught up; the application keeps working meanwhile.',
-    'Then writes stop for a few seconds while the copy in a close location takes over, and the application moves to it. A write waits for whichever copy answers first.',
+    'Then writes stop for about ten seconds while the copy in a close location takes over, and the application moves to it: a write sent then is refused and should be retried. A write waits for whichever copy answers first.',
     'No confirmed write is lost. The single instance is kept, stopped, with its data, as the way back.',
     'The cluster must be highly available across three locations; otherwise the request is refused with the reason.',
   ];

@@ -9,6 +9,14 @@ const UNTIL: Record<string, string> = {
   resume: ' (waiting in the poolers, none failed)',
 };
 
+function untilText(row: MigrationRow): string {
+  if (row.type === 'app' || !row.writePauseEndedBy) return '';
+  if (row.writePauseEndedBy === 'resume' && row.pooler?.cut.length) {
+    return ' (waiting in the poolers)';
+  }
+  return UNTIL[row.writePauseEndedBy] ?? '';
+}
+
 /** Logical or physical copy, for the database and full rows. */
 export function kindLabel(row: MigrationRow): string | null {
   return row.type === 'app' ? null : (row.kind ?? null);
@@ -18,8 +26,7 @@ export function kindLabel(row: MigrationRow): string | null {
 export function measuresLine(row: MigrationRow): string | null {
   const parts: string[] = [];
   if (row.type !== 'app' && row.writePauseMs != null) {
-    const until =
-      row.type === 'full' && row.writePauseEndedBy ? (UNTIL[row.writePauseEndedBy] ?? '') : '';
+    const until = row.type === 'full' ? untilText(row) : '';
     parts.push(`Writes paused ${seconds(row.writePauseMs)}${until}`);
   }
   if (row.type !== 'db' && row.interruptionMs != null) {

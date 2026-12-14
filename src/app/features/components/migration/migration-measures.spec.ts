@@ -63,6 +63,19 @@ describe('migration measures on the migrations list', () => {
     expect(measuresLine(row('full', { writePauseMs: 8200, writePauseEndedBy: 'resume' }))).toBe(
       'Writes paused 8.2 s (waiting in the poolers, none failed)',
     );
+    expect(
+      measuresLine(
+        row('full', {
+          writePauseMs: 14300,
+          writePauseEndedBy: 'resume',
+          pooler: {
+            paused: false,
+            deadlineMs: 5000,
+            cut: [{ clientApp: 'long-tx', heldMs: 5000 }],
+          },
+        }),
+      ),
+    ).toBe('Writes paused 14.3 s (waiting in the poolers)');
     const pooler = (extra: Record<string, unknown>) => ({
       paused: false,
       pausedAt: 't0',

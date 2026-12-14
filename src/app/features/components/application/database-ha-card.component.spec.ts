@@ -52,6 +52,16 @@ describe('DatabaseHaCardComponent', () => {
     expect(fixture.componentInstance.active()).toBeFalse();
   });
 
+  it('says why it cannot be made highly available, instead of offering it', () => {
+    const reason =
+      'Your own servers do not tell Flui where they are, so it offers no such layout for them.';
+    const el = render(postgres, { ...view(null), cannotEnable: reason });
+    expect(el.textContent).not.toContain('Make highly available');
+    expect(el.querySelector('[data-testid="database-ha-cannot-enable"]')?.textContent).toContain(
+      reason,
+    );
+  });
+
   it('says how many copies protect it once active, and offers nothing', () => {
     const el = render(postgres, view(ha('active')));
     expect(el.textContent).toContain('Highly available: 3 instances, one per location');

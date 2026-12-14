@@ -5,6 +5,7 @@ import { provideIcons } from '@ng-icons/core';
 import { lucidePlus, lucideRefreshCw, lucideSearch } from '@ng-icons/lucide';
 import { ClusterService } from '../../service/cluster.service';
 import { ProvidersService } from '../../service/providers.service';
+import { onOwnServer, providerLabel } from './cluster-overview-view';
 import {
   ClusterInfo,
   ClusterStatus,
@@ -234,7 +235,7 @@ const STATUS_FILTERS = [
                       />
                     </td>
                     <td>{{ getProviderLabel(cluster.provider) }}</td>
-                    <td class="fl-mono">{{ cluster.region || '—' }}</td>
+                    <td class="fl-mono">{{ regionLabel(cluster) }}</td>
                     <td class="is-num">{{ cluster.nodeCount ?? '—' }}</td>
                     <td class="fl-mono">{{ cluster.version || '—' }}</td>
                     <td class="is-num">
@@ -460,7 +461,11 @@ export class ClusterListComponent implements OnInit, OnDestroy {
 
   getProviderLabel(provider?: ProviderType): string {
     if (!provider) return 'Unknown';
-    return this.providersService.getProviderById(provider)?.displayName ?? provider;
+    return this.providersService.getProviderById(provider)?.displayName ?? providerLabel(provider);
+  }
+
+  regionLabel(cluster: { provider?: ProviderType; region?: string }): string {
+    return onOwnServer(cluster.provider) ? '—' : cluster.region || '—';
   }
 
   formatDate(date: Date): string {

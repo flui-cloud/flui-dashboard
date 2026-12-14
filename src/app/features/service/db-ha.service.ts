@@ -37,6 +37,7 @@ export interface DatabaseHaView {
   highlyAvailable: boolean;
   state: DatabaseHaState | null;
   placement?: DatabaseHaPlacement | null;
+  cannotEnable?: string | null;
 }
 
 @Injectable({ providedIn: 'root' })
