@@ -12,6 +12,7 @@ import { FlIcon } from '../../../../ui/primitives/icon';
 import { FlStatus } from '../../../../ui/primitives/status';
 import { FlTag } from '../../../../ui/primitives/tag';
 import { CatalogCapacityCheck } from './catalog-capacity-check';
+import { SandboxService } from '../../../../core/services/sandbox.service';
 
 const CPU_FORMAT = 'Use 250m, 1 or 2.5.';
 const MEMORY_FORMAT = 'Use 512Mi, 2Gi or 1.5Gi.';
@@ -60,7 +61,10 @@ const MEMORY_FORMAT = 'Use 512Mi, 2Gi or 1.5Gi.';
     }
 
     @if (state.catalogAvailabilityLoading()) {
-      <fl-status tone="progress" label="Checking cluster capacity" />
+      <fl-status
+        tone="progress"
+        [label]="guest() ? 'Checking your trial space' : 'Checking cluster capacity'"
+      />
     } @else if (state.catalogAvailabilityError(); as err) {
       <fl-alert tone="error" title="Could not check capacity">{{ err }}</fl-alert>
     } @else if (av) {
@@ -205,7 +209,7 @@ const MEMORY_FORMAT = 'Use 512Mi, 2Gi or 1.5Gi.';
       </p>
     }
 
-    @if (av && !av.canDeploy) {
+    @if (av && !av.canDeploy && !guest()) {
       <div class="flex flex-col gap-1">
         <label class="fl-check">
           <input
@@ -225,6 +229,7 @@ const MEMORY_FORMAT = 'Use 512Mi, 2Gi or 1.5Gi.';
 })
 export class CatalogResourcesReviewComponent implements OnDestroy {
   protected readonly state = inject(DeployWizardStateService);
+  protected readonly guest = inject(SandboxService).guest;
   protected readonly advancedOpen = signal<boolean>(false);
   protected readonly overrideWhyOpen = signal<boolean>(false);
   protected readonly cpuFormat = CPU_FORMAT;
