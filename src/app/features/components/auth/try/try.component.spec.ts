@@ -8,6 +8,7 @@ import { AppConfigService, VisitorEntry } from '../../../../core/services/app-co
 import { AuthService } from '../../../../core/services/auth.service';
 import { OidcAuthService } from '../../../../core/services/oidc-auth.service';
 import { TurnstileService } from './turnstile.service';
+import { INVITE_KEY, pendingInvitation } from '../../../../core/services/trial-invitation.service';
 
 const ADMISSION = 'http://api/api/v1/sandbox/visitor/admission';
 
@@ -17,7 +18,12 @@ describe('TryComponent', () => {
   let http: HttpTestingController;
   let router: Router;
 
-  const build = (entry: VisitorEntry, signedIn = false, ended = false) => {
+  const build = (
+    entry: VisitorEntry,
+    signedIn = false,
+    ended = false,
+    invite: string | null = null,
+  ) => {
     oidc = jasmine.createSpyObj<OidcAuthService>('OidcAuthService', ['loginAsVisitor', 'login']);
     oidc.loginAsVisitor.and.resolveTo();
     oidc.login.and.resolveTo();
@@ -32,7 +38,14 @@ describe('TryComponent', () => {
         { provide: TurnstileService, useValue: turnstile },
         {
           provide: ActivatedRoute,
-          useValue: { snapshot: { queryParamMap: convertToParamMap(ended ? { ended: '1' } : {}) } },
+          useValue: {
+            snapshot: {
+              queryParamMap: convertToParamMap({
+                ...(ended ? { ended: '1' } : {}),
+                ...(invite ? { invite } : {}),
+              }),
+            },
+          },
         },
         { provide: AuthService, useValue: { isUserAuthenticated: () => signedIn } },
         {
@@ -51,7 +64,10 @@ describe('TryComponent', () => {
     return fixture;
   };
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.verify();
+    localStorage.removeItem(INVITE_KEY);
+  });
 
   it('admits the visitor and signs them in with the nonce', fakeAsync(() => {
     build({ clientId: 'try-web', turnstileSiteKey: null });
@@ -101,6 +117,11 @@ describe('TryComponent', () => {
     build({ clientId: 'try-web', turnstileSiteKey: null }, true);
     http.expectNone(ADMISSION);
     expect(router.navigateByUrl).toHaveBeenCalledWith('/', { replaceUrl: true });
+  }));
+
+  it('keeps the invitation code from the link before anything else', fakeAsync(() => {
+    build({ clientId: 'try-web', turnstileSiteKey: null }, true, false, 'B'.repeat(32));
+    expect(pendingInvitation()).toBe('B'.repeat(32));
   }));
 
   it('sends a refused visitor to the sign-in page with the reason', fakeAsync(() => {

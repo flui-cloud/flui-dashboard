@@ -47,6 +47,7 @@ import { SandboxSectionNoticeComponent } from './sandbox-section-notice.componen
 import { PAGE_WIDTH_CLASS, focusMode, pageWidth } from './page-width';
 import { PlatformUpdateWatcherComponent } from '../../../features/components/platform-updates/platform-update-watcher.component';
 import { SandboxService } from '../../../core/services/sandbox.service';
+import { TrialInvitationService } from '../../../core/services/trial-invitation.service';
 import { VisitorSignInService } from '../../../core/services/visitor-sign-in.service';
 import { ThemeService } from '../../../core/services/theme.service';
 import { FlSidenav } from '../../../ui/frame/sidenav';
@@ -233,6 +234,7 @@ export class ShellLayoutComponent {
   constructor() {
     inject(ThemeService);
     this.nav.load();
+    inject(TrialInvitationService);
     this.sandbox.refresh();
     this.router.events
       .pipe(

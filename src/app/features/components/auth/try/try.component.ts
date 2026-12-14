@@ -8,6 +8,7 @@ import { AuthService } from '../../../../core/services/auth.service';
 import { OidcAuthService } from '../../../../core/services/oidc-auth.service';
 import { TurnstileService } from './turnstile.service';
 import { visitorRefusalOf } from './visitor-refusal';
+import { stashInvitation } from '../../../../core/services/trial-invitation.service';
 import { FlSpinner } from '../../../../ui/primitives/spinner';
 import { AuthCard } from '../auth-card';
 
@@ -44,7 +45,8 @@ export class TryComponent implements AfterViewInit, OnDestroy {
   private readonly meta = inject(Meta);
   private readonly turnstile = inject(TurnstileService);
   private readonly challenge = viewChild.required<ElementRef<HTMLElement>>('challenge');
-  readonly ended = inject(ActivatedRoute).snapshot.queryParamMap.get('ended') === '1';
+  private readonly query = inject(ActivatedRoute).snapshot.queryParamMap;
+  readonly ended = this.query.get('ended') === '1';
 
   ngAfterViewInit(): void {
     this.meta.updateTag({ name: 'robots', content: 'noindex' });
@@ -56,6 +58,7 @@ export class TryComponent implements AfterViewInit, OnDestroy {
   }
 
   async open(): Promise<void> {
+    stashInvitation(this.query.get('invite'));
     if (this.auth.isUserAuthenticated()) {
       void this.router.navigateByUrl('/', { replaceUrl: true });
       return;
