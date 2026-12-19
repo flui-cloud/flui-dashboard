@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideHttpClient, withXhr } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
@@ -15,6 +15,7 @@ import {
 import { AgentConcession, AgentProposal, PROPOSAL_STATUS } from '../../model/agent-cycle.models';
 import { AgentCycleService } from '../../service/agent-cycle.service';
 import { AgentsComponent } from './agents.component';
+import { CLOSE_TAB, RETURN_TO_AGENT_DELAY_MS } from './return-to-agent';
 
 const live = (over: Partial<AgentProposal> = {}): AgentProposal => ({
   id: 'p-live',
@@ -78,6 +79,7 @@ describe('the agents section', () => {
   let fixture: ComponentFixture<AgentsComponent>;
   let cycle: jasmine.SpyObj<AgentCycleService>;
   let keys: jasmine.SpyObj<ApiAuthService>;
+  let closeTab: jasmine.Spy<() => boolean>;
 
   const build = async (
     opts: {
@@ -86,6 +88,8 @@ describe('the agents section', () => {
       isAdmin?: boolean;
       permissions?: string[];
       proposalId?: string | null;
+      from?: string;
+      tabCloses?: boolean;
       proposalsFail?: boolean;
       activity?: AgentActivityEntry[];
       activityScope?: ActivityScope;
@@ -135,6 +139,8 @@ describe('the agents section', () => {
     cycle.decide.and.returnValue(of({ proposal: live(), concession: null }));
     cycle.estimate.and.returnValue(of({}));
 
+    closeTab = jasmine.createSpy('closeTab').and.returnValue(opts.tabCloses ?? true);
+
     keys = jasmine.createSpyObj<ApiAuthService>('ApiAuthService', ['apiKeysControllerListApiKeys']);
     keys.apiKeysControllerListApiKeys.and.returnValue(
       of([{ id: 'k-1', name: "Dawit's MacBook" }]) as never,
@@ -147,6 +153,7 @@ describe('the agents section', () => {
         provideHttpClientTesting(),
         { provide: AgentCycleService, useValue: cycle },
         { provide: ApiAuthService, useValue: keys },
+        { provide: CLOSE_TAB, useValue: closeTab },
         {
           provide: AgentSkillService,
           useValue: { skill: () => throwError(() => ({ status: 404 })) },
@@ -164,6 +171,7 @@ describe('the agents section', () => {
           useValue: {
             snapshot: {
               paramMap: convertToParamMap(opts.proposalId ? { proposalId: opts.proposalId } : {}),
+              queryParamMap: convertToParamMap(opts.from ? { from: opts.from } : {}),
             },
           },
         },
@@ -282,6 +290,61 @@ describe('the agents section', () => {
       });
       expect(find('already-answered')?.textContent).toContain('DENIED');
     });
+  });
+
+  describe('a request an agent sent the person to answer', () => {
+    const second = live({ id: 'p-second', sentence: 'restart app a-2' });
+
+    it('sends the person back to the agent and closes the tab once answered', fakeAsync(() => {
+      void build({ proposalId: 'p-second', from: 'agent', proposals: [live(), second] });
+      tick();
+      find('allow-once')?.click();
+      fixture.detectChanges();
+      expect(find('return-to-agent')?.textContent).toContain('closes by itself');
+      expect(closeTab).not.toHaveBeenCalled();
+      tick(RETURN_TO_AGENT_DELAY_MS);
+      expect(closeTab).toHaveBeenCalledTimes(1);
+    }));
+
+    it('says the tab can be closed when the browser keeps it open', fakeAsync(() => {
+      void build({ proposalId: 'p-second', from: 'agent', proposals: [second], tabCloses: false });
+      tick();
+      find('deny')?.click();
+      tick(RETURN_TO_AGENT_DELAY_MS);
+      fixture.detectChanges();
+      expect(find('return-to-agent')?.textContent).toContain('You can close this tab');
+    }));
+
+    it('stays open when the person answered another request on the page', fakeAsync(() => {
+      void build({ proposalId: 'p-second', from: 'agent', proposals: [second, live()] });
+      tick();
+      findAll('allow-once')[1].click();
+      tick(RETURN_TO_AGENT_DELAY_MS);
+      fixture.detectChanges();
+      expect(find('return-to-agent')).toBeNull();
+      expect(closeTab).not.toHaveBeenCalled();
+    }));
+
+    it('stays open when the person came from the dashboard', fakeAsync(() => {
+      void build({ proposalId: 'p-second', proposals: [second] });
+      tick();
+      find('allow-once')?.click();
+      tick(RETURN_TO_AGENT_DELAY_MS);
+      fixture.detectChanges();
+      expect(find('return-to-agent')).toBeNull();
+      expect(closeTab).not.toHaveBeenCalled();
+    }));
+
+    it('stays open when an answer was refused', fakeAsync(() => {
+      void build({ proposalId: 'p-second', from: 'agent', proposals: [second] });
+      tick();
+      cycle.decide.and.returnValue(throwError(() => ({ error: { message: 'already answered' } })));
+      find('allow-once')?.click();
+      tick(RETURN_TO_AGENT_DELAY_MS);
+      fixture.detectChanges();
+      expect(find('return-to-agent')).toBeNull();
+      expect(closeTab).not.toHaveBeenCalled();
+    }));
   });
 
   describe('what stands, and taking it back', () => {

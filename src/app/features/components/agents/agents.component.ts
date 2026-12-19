@@ -41,6 +41,13 @@ import {
   buildAgentsSurface,
   presentedContent,
 } from './agents-surface';
+import {
+  CLOSE_TAB,
+  FROM_AGENT_QUERY_PARAM,
+  FROM_AGENT_VALUE,
+  RETURN_TO_AGENT_DELAY_MS,
+  ReturnToAgentState,
+} from './return-to-agent';
 
 @Component({
   selector: 'app-agents',
@@ -77,6 +84,20 @@ import {
       <fl-alert tone="info" title="An agent can never do more than you can." data-testid="ceiling">
         {{ ceiling() }}
       </fl-alert>
+
+      @if (returnToAgent(); as state) {
+        <fl-alert
+          tone="info"
+          title="Answer sent. Go back to your agent."
+          data-testid="return-to-agent"
+        >
+          @if (state === 'closing') {
+            It carries on when it retries. This tab closes by itself.
+          } @else {
+            It carries on when it retries. You can close this tab.
+          }
+        </fl-alert>
+      }
 
       @if (loadError(); as e) {
         <fl-alert tone="error" title="Could not load">{{ e }}</fl-alert>
@@ -151,6 +172,7 @@ export class AgentsComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly skills = inject(AgentSkillService);
   private readonly currentSurface = inject(CurrentSurfaceService);
+  private readonly closeTab = inject(CLOSE_TAB);
 
   protected readonly skill = signal<AgentSkill | null>(null);
   protected readonly skillError = signal<string | null>(null);
@@ -183,6 +205,9 @@ export class AgentsComponent implements OnInit, OnDestroy {
   protected readonly revokeError = signal<string | null>(null);
 
   private readonly followed = signal<string | null>(null);
+  private fromAgent = false;
+  protected readonly returnToAgent = signal<ReturnToAgentState | null>(null);
+  private closeTimer: ReturnType<typeof setTimeout> | null = null;
 
   protected readonly ceiling = computed(() =>
     ceilingSentence(this.perms.isAdmin(), this.perms.permissions().length),
@@ -267,11 +292,14 @@ export class AgentsComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.currentSurface.set(null);
+    if (this.closeTimer) clearTimeout(this.closeTimer);
   }
 
   ngOnInit(): void {
     this.perms.load();
     this.followed.set(this.route.snapshot.paramMap.get('proposalId'));
+    this.fromAgent =
+      this.route.snapshot.queryParamMap.get(FROM_AGENT_QUERY_PARAM) === FROM_AGENT_VALUE;
     this.loadProposals();
     this.loadConcessions();
     this.loadKeyNames();
@@ -366,12 +394,21 @@ export class AgentsComponent implements OnInit, OnDestroy {
         this.deciding.set(null);
         this.loadProposals();
         this.loadConcessions();
+        if (this.fromAgent && event.id === this.followed()) this.sendBackToAgent();
       },
       error: (err: unknown) => {
         this.deciding.set(null);
         this.decideError.set(messageOf(err, 'That answer did not go through.'));
       },
     });
+  }
+
+  private sendBackToAgent(): void {
+    this.returnToAgent.set('closing');
+    this.closeTimer = setTimeout(() => {
+      this.closeTimer = null;
+      if (!this.closeTab()) this.returnToAgent.set('stays-open');
+    }, RETURN_TO_AGENT_DELAY_MS);
   }
 
   protected openRevoke(concession: AgentConcession): void {
