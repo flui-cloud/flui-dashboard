@@ -33,7 +33,7 @@ export function absoluteDate(iso: string): string {
 }
 
 const AUTO_DEPLOY_TITLE =
-  'Auto-deploy on push is on: this application always runs the newest successful build of its branch.';
+  'Auto-deploy is on: this version stays until the next push to the branch builds a newer one.';
 
 @Component({
   selector: 'tr[app-release-row]',
@@ -97,7 +97,7 @@ const AUTO_DEPLOY_TITLE =
             size="sm"
             type="button"
             (click)="deploy.emit(v)"
-            [disabled]="autoDeploy() || locked()"
+            [disabled]="locked()"
             [title]="autoDeploy() ? autoDeployTitle : ''"
           >
             Deploy

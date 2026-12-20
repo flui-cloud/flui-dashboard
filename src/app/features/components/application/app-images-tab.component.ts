@@ -47,38 +47,36 @@ import { AppReleaseDeleteDialog } from './app-release-delete-dialog';
   providers: [provideIcons({ lucideArrowRight })],
   host: { class: 'fl-stack', '[class.look-only]': 'readOnly()' },
   template: `
-    @if (autoDeployOnPush()) {
-      <fl-alert title="Auto-deploy on push">
-        This application follows
+    @if (followsBranch()) {
+      <fl-alert [title]="autoDeployOnPush() ? 'Auto-deploy is on' : 'Auto-deploy is off'">
+        Each push to
         @if (deployBranch(); as b) {
           <span class="fl-mono">{{ b }}</span>
         } @else {
-          its branch
+          the branch
         }
-        and rolls out every successful build within seconds. Releasing an older version here would
-        be undone, so release is off.
-        @if (showPinHelp()) {
-          <span class="mt-2 flex flex-col gap-1.5">
-            <span>Push to the branch: the build that succeeds is what runs.</span>
-            <span>
-              To pin an older version, turn auto-deploy off first. Today that is only possible
-              through the API:
-            </span>
-            <span class="fl-mono break-all">
-              PATCH /api/v1/applications/{{ appIdForHelp() }} &#123;"deployOnPush": false&#125;
-            </span>
-          </span>
+        builds a new version.
+        @if (autoDeployOnPush()) {
+          It is released as soon as its build succeeds. A version you release here stays until the
+          next push.
+        } @else {
+          It waits here until you release it.
         }
-        <button
-          alertActions
-          flButton="ghost"
-          size="sm"
-          type="button"
-          [attr.aria-expanded]="showPinHelp()"
-          (click)="showPinHelp.set(!showPinHelp())"
-        >
-          {{ showPinHelp() ? 'Hide' : 'How do I change what runs?' }}
-        </button>
+        @if (autoDeployError(); as e) {
+          <span class="mt-2 block text-fl-danger">{{ e }}</span>
+        }
+        @if (!readOnly()) {
+          <button
+            alertActions
+            flButton="ghost"
+            size="sm"
+            type="button"
+            [disabled]="autoDeploySaving()"
+            (click)="toggleAutoDeploy()"
+          >
+            {{ autoDeployOnPush() ? 'Turn off' : 'Turn on' }}
+          </button>
+        }
       </fl-alert>
     }
 
@@ -231,7 +229,6 @@ export class AppImagesTabComponent implements OnInit {
   statusMessage = signal<{ text: string; type: 'success' | 'error' } | null>(null);
   deployTarget = signal<AvailableVersionDto | null>(null);
 
-  showPinHelp = signal(false);
   showAll = signal(false);
 
   /**
@@ -262,11 +259,6 @@ export class AppImagesTabComponent implements OnInit {
     () => accessOf(this.appService.selectedApplication())?.readOnly === true,
   );
 
-  /**
-   * The application redeploys itself from its branch, so a release chosen here
-   * loses to the next reconcile rather than failing — which is why the buttons
-   * go off rather than staying live and being undone.
-   */
   readonly autoDeployOnPush = computed(
     () => this.appService.selectedApplication()?.deployOnPush === true,
   );
@@ -277,7 +269,28 @@ export class AppImagesTabComponent implements OnInit {
     return cfg?.branch ?? null;
   });
 
-  readonly appIdForHelp = computed(() => this.appService.selectedApplication()?.id ?? '<app-id>');
+  readonly followsBranch = computed(
+    () => this.appService.selectedApplication()?.sourceType === 'git_build',
+  );
+
+  readonly autoDeploySaving = signal(false);
+  readonly autoDeployError = signal<string | null>(null);
+
+  async toggleAutoDeploy(): Promise<void> {
+    const app = this.appService.selectedApplication();
+    if (!app) return;
+    this.autoDeploySaving.set(true);
+    this.autoDeployError.set(null);
+    try {
+      await this.appService.setDeployOnPush(app.id, !this.autoDeployOnPush());
+    } catch (error: any) {
+      this.autoDeployError.set(
+        error?.error?.message || error?.message || 'Could not change auto-deploy',
+      );
+    } finally {
+      this.autoDeploySaving.set(false);
+    }
+  }
 
   deleteTarget = signal<AvailableVersionDto | null>(null);
   forceOverride = signal<boolean>(false);

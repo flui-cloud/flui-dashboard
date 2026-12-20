@@ -724,6 +724,14 @@ export class ApplicationService {
     }
   }
 
+  async setDeployOnPush(id: string, enabled: boolean): Promise<void> {
+    const app = await firstValueFrom(
+      this.applicationsApi.applicationsControllerUpdate(id, { deployOnPush: enabled }),
+    );
+    this._updateAppInList(app);
+    this.selectedApplicationSignal.set(app);
+  }
+
   async rollback(id: string, revisionNumber: number, reason?: string): Promise<void> {
     this.error.set(null);
     this._updateAppStatus(id, ApplicationStatusEnum.RollingBack);
