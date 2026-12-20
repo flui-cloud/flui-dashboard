@@ -27,6 +27,7 @@ const app = (complete: boolean, domain: string | null): AppDnsInfo => ({
 describe('DashboardCertsComponent', () => {
   let fixture: ComponentFixture<DashboardCertsComponent>;
   const status = signal<DashboardDnsStatus | null>(null);
+  const bornOnDomain = signal(false);
 
   const q = (id: string): HTMLElement | null =>
     fixture.nativeElement.querySelector(`[data-testid="${id}"]`);
@@ -43,8 +44,10 @@ describe('DashboardCertsComponent', () => {
             loading: signal(false),
             targetClusterId: signal('c-1'),
             hasStatus: () => status() !== null,
-            needsSetup: () => !status()?.dnsZoneConfigured,
+            needsSetup: () => !status()?.dnsZoneConfigured && !bornOnDomain(),
             isFullyConfigured: () => !!status()?.fullyConfigured,
+            bornOnDomain,
+            servedOn: 'dashboard.example.com',
             refresh: () => undefined,
           },
         },
@@ -64,6 +67,24 @@ describe('DashboardCertsComponent', () => {
     fixture.componentRef.setInput('firstStep', firstStep);
     fixture.detectChanges();
   };
+
+  afterEach(() => bornOnDomain.set(false));
+
+  it('does not offer to set DNS up on an installation born on its own domain', async () => {
+    status.set({
+      dnsZoneConfigured: false,
+      hasEndpoints: false,
+      fullyConfigured: false,
+      fluiApi: app(false, null),
+      fluiWeb: app(false, null),
+      zitadel: null,
+    });
+    bornOnDomain.set(true);
+    await build(true);
+    expect(q('certs-first-step')).toBeNull();
+    expect(q('certs-born-on-domain')?.textContent).toContain('dashboard.example.com');
+    expect(fixture.nativeElement.textContent).not.toContain('DNS not configured');
+  });
 
   it('leads a fresh install with DNS as the first step', async () => {
     status.set({

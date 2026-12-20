@@ -1,3 +1,4 @@
+import { DOCUMENT } from '@angular/common';
 import { Injectable, inject, signal, computed } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { ClusterDNSZoneService } from '../../core/api/api/clusterDNSZone.service';
@@ -5,7 +6,8 @@ import { AppEndpointsService as AppEndpointsApi } from '../../core/api/api/appEn
 import { SystemDnsStatusResponseDto } from '../../core/api/model/systemDnsStatusResponseDto';
 import { AppEndpointResponseDto } from '../../core/api/model/appEndpointResponseDto';
 import { ClusterService } from './cluster.service';
-import { ClusterType, isControlClusterType } from '../model/cluster.models';
+import { isControlClusterType } from '../model/cluster.models';
+import { isOwnDomainHost } from '../model/platform-host';
 
 export interface AppDnsInfo {
   applicationId: string | null;
@@ -41,6 +43,7 @@ export class DashboardDnsService {
   private readonly clusterDNSZoneApi = inject(ClusterDNSZoneService);
   private readonly appEndpointsApi = inject(AppEndpointsApi);
   private readonly clusterService = inject(ClusterService);
+  private readonly hostname = inject(DOCUMENT).location?.hostname ?? '';
 
   private readonly statusData = signal<DashboardDnsStatus | null>(null);
   private readonly loadingData = signal(false);
@@ -53,7 +56,19 @@ export class DashboardDnsService {
   readonly targetClusterId = this.targetClusterIdData.asReadonly();
 
   readonly isFullyConfigured = computed(() => !!this.statusData()?.fullyConfigured);
-  readonly needsSetup = computed(() => !this.statusData()?.dnsZoneConfigured);
+  /**
+   * Installed directly on its own domain: the installation set its names up
+   * itself, so there are no platform endpoints and nothing to move off the
+   * default address.
+   */
+  readonly bornOnDomain = computed(() => {
+    const status = this.statusData();
+    return !!status && !status.hasEndpoints && isOwnDomainHost(this.hostname);
+  });
+  readonly servedOn = this.hostname;
+  readonly needsSetup = computed(
+    () => !this.statusData()?.dnsZoneConfigured && !this.bornOnDomain(),
+  );
   readonly hasStatus = computed(() => this.statusData() !== null);
 
   async load(): Promise<void> {

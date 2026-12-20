@@ -76,11 +76,16 @@ const ALL_APP_ROWS: AppRow[] = [
     } @else {
       <fl-panel
         title="Endpoints and certificates"
-        [flush]="dnsService.hasStatus() && !dnsService.needsSetup() && !dnsService.loading()"
+        [flush]="
+          dnsService.hasStatus() &&
+          !dnsService.needsSetup() &&
+          !dnsService.bornOnDomain() &&
+          !dnsService.loading()
+        "
         data-testid="certs-card"
       >
         <ng-container panelActions>
-          @if (dnsService.hasStatus() && !dnsService.needsSetup()) {
+          @if (dnsService.hasStatus() && !dnsService.needsSetup() && !dnsService.bornOnDomain()) {
             <span class="fl-toolbar__info" data-testid="certs-subtitle">{{ subtitle() }}</span>
           }
           <fl-actions-menu
@@ -106,6 +111,12 @@ const ALL_APP_ROWS: AppRow[] = [
               Set up DNS and certificates
             </button>
           </fl-alert>
+        } @else if (dnsService.bornOnDomain()) {
+          <p class="p-4 text-fl-body-sm text-fl-ink-muted" data-testid="certs-born-on-domain">
+            Flui has been served on its own domain since it was installed, at
+            <span class="fl-mono">{{ dnsService.servedOn }}</span>. Its certificates are renewed by
+            the installation.
+          </p>
         } @else {
           <ng-container *ngTemplateOutlet="endpoints" />
         }
@@ -173,7 +184,7 @@ export class DashboardCertsComponent implements OnInit, OnDestroy {
     // Watch cert status — add notification when incomplete, remove when fully configured
     effect(() => {
       const hasStatus = this.dnsService.hasStatus();
-      const fullyConfigured = this.dnsService.isFullyConfigured();
+      const fullyConfigured = this.dnsService.isFullyConfigured() || this.dnsService.bornOnDomain();
 
       // The platform's own names are not a demo guest's to configure.
       if (!hasStatus || this.sandbox.inSandbox()) return;

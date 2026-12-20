@@ -80,21 +80,15 @@ const RECENT_RUNS = 5;
             body="Set it up from the CLI: the key that opens these backups is created on your own machine and kept in your vault, never on a server."
             [compact]="true"
           >
-            <div class="flex flex-col items-center gap-1.5">
-              <code
-                class="fl-mono rounded-fl-md border border-fl-border bg-fl-surface-subtle px-2 py-1"
-                >flui backup platform init</code
-              >
-              <code
-                class="fl-mono rounded-fl-md border border-fl-border bg-fl-surface-subtle px-2 py-1"
-                >flui backup enable platform -D &lt;destination-id&gt;</code
-              >
-            </div>
+            <code
+              class="fl-mono rounded-fl-md border border-fl-border bg-fl-surface-subtle px-2 py-1"
+              >flui backup platform setup</code
+            >
           </fl-empty-state>
         } @else {
           @if (!hasRecipient()) {
             <fl-alert tone="error" title="No operator recipient: platform backup cannot run">
-              Set it from the CLI with <code class="fl-mono">flui backup platform init</code>.
+              Set it from the CLI with <code class="fl-mono">flui backup platform setup</code>.
             </fl-alert>
           }
           @if (sshKeyInsecure()) {

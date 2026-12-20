@@ -63,6 +63,19 @@ export interface SetPlatformConfigInput {
   clearHeartbeat?: boolean;
 }
 
+export interface PlatformReadinessCondition {
+  id: string;
+  ok: boolean;
+  says: string;
+  fix?: string;
+}
+
+export interface PlatformReadiness {
+  ready: boolean;
+  checkedAt: string;
+  conditions: PlatformReadinessCondition[];
+}
+
 /**
  * Client for the "platform" backup class — the Flui master's own DR surface.
  *
@@ -93,6 +106,11 @@ export class PlatformBackupService {
         input,
       ),
     );
+  }
+
+  /** Whether Flui could be rebuilt from its backup today, as the installation sees it. */
+  readiness(): Promise<PlatformReadiness> {
+    return firstValueFrom(this.http.get<PlatformReadiness>(this.url('backups/platform/readiness')));
   }
 
   /** Whether the heartbeat is going out now, and why not. */
