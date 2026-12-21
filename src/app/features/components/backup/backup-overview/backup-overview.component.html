@@ -124,14 +124,15 @@
                   [clusterName]="c.name ?? ''"
                   (changed)="onProtectionChanged()"
                   (loaded)="onProtectionLoaded($event)"
+                  (needsStorage)="enableBackupsOn($event)"
                 ></tbody>
               }
             }
           </table>
         </div>
         <p class="border-t border-fl-border-subtle px-4 py-3 text-fl-body-sm text-fl-ink-muted">
-          No backup storage yet? Enable backups creates a bucket on another cloud and protects the
-          cluster in one step.
+          No backup storage yet? Protect this cluster creates a bucket on another cloud and protects
+          the cluster in one step.
           <a class="fl-link" routerLink="/management/providers">Manage providers</a>
         </p>
       }

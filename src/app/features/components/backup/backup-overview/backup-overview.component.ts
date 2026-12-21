@@ -164,6 +164,11 @@ export class BackupOverviewComponent implements OnInit, OnDestroy {
     this.showEnableModal.set(true);
   }
 
+  enableBackupsOn(clusterId: string): void {
+    this.selectedClusterId.set(clusterId);
+    this.showEnableModal.set(true);
+  }
+
   onProtectionLoaded(protection: ClusterProtection): void {
     this.protections.update((all) => ({ ...all, [protection.clusterId]: protection }));
   }

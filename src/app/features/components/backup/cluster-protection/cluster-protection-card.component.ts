@@ -226,26 +226,20 @@ const STOP_ACTIONS: readonly MenuAction[] = [
           </header>
           <div class="fl-dialog__body">
             <p>Each app gets its own backup, new apps included.</p>
-            @if (backup.destinations().length) {
-              <fl-field label="Backup storage" [for]="'protect-destination-' + clusterId()">
-                <span class="fl-select-wrap">
-                  <select
-                    class="fl-select"
-                    [id]="'protect-destination-' + clusterId()"
-                    [ngModel]="destinationId()"
-                    (ngModelChange)="destinationId.set($event)"
-                  >
-                    @for (d of backup.destinations(); track d.id) {
-                      <option [value]="d.id">{{ d.name }}</option>
-                    }
-                  </select>
-                </span>
-              </fl-field>
-            } @else {
-              <fl-alert tone="info" title="No backup storage yet">
-                Use Enable backups on this page, or add a destination.
-              </fl-alert>
-            }
+            <fl-field label="Backup storage" [for]="'protect-destination-' + clusterId()">
+              <span class="fl-select-wrap">
+                <select
+                  class="fl-select"
+                  [id]="'protect-destination-' + clusterId()"
+                  [ngModel]="destinationId()"
+                  (ngModelChange)="destinationId.set($event)"
+                >
+                  @for (d of backup.destinations(); track d.id) {
+                    <option [value]="d.id">{{ d.name }}</option>
+                  }
+                </select>
+              </span>
+            </fl-field>
             <label class="fl-check">
               <input
                 type="checkbox"
@@ -278,6 +272,7 @@ export class ClusterProtectionCardComponent {
   readonly clusterName = input<string>('');
   readonly changed = output<void>();
   readonly loaded = output<ClusterProtection>();
+  readonly needsStorage = output<string>();
 
   private readonly confirm = inject(ConfirmService);
   protected readonly columns = COLUMNS;
@@ -335,7 +330,12 @@ export class ClusterProtectionCardComponent {
   protected async startChoosing(): Promise<void> {
     this.failure.set(null);
     await this.backup.loadDestinations();
-    this.destinationId.set(this.backup.destinations()[0]?.id ?? '');
+    const first = this.backup.destinations()[0]?.id;
+    if (!first) {
+      this.needsStorage.emit(this.clusterId());
+      return;
+    }
+    this.destinationId.set(first);
     this.choosing.set(true);
   }
 

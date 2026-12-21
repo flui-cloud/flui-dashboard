@@ -71,20 +71,19 @@ import { ReadOnlySectionDirective } from '../../../../shared/directives/read-onl
                   <td class="is-wrap text-fl-ink-muted">{{ item.reason }}</td>
                   <td class="is-fit">
                     <div class="fl-row justify-end" appReadOnlySection="backup">
-                      <button
-                        flButton
-                        size="sm"
-                        type="button"
-                        [disabled]="
-                          busy() === key(item) || (!item.policyId && !destinationOf(item))
-                        "
-                        [title]="
-                          !item.policyId && !destinationOf(item) ? 'Add backup storage first' : ''
-                        "
-                        (click)="stopDuringCopy(item)"
-                      >
-                        Stop the app during each copy
-                      </button>
+                      @if (item.policyId || destinationOf(item)) {
+                        <button
+                          flButton
+                          size="sm"
+                          type="button"
+                          [disabled]="busy() === key(item)"
+                          (click)="stopDuringCopy(item)"
+                        >
+                          Stop the app during each copy
+                        </button>
+                      } @else {
+                        <span class="text-fl-ink-muted">Decide once the cluster is protected</span>
+                      }
                       @if (item.policyId && item.volume) {
                         <button
                           flButton="ghost"
