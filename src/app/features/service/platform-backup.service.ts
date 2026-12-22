@@ -76,6 +76,30 @@ export interface PlatformReadiness {
   conditions: PlatformReadinessCondition[];
 }
 
+export interface PlatformRebuildStep {
+  id: string;
+  number: number;
+  title: string;
+  who: 'flui' | 'you';
+  irreversible: boolean;
+  done: boolean;
+  at?: string;
+}
+
+export interface PlatformRebuild {
+  operationId: string;
+  rebuildId: string;
+  lostClusterId: string;
+  newClusterId: string | null;
+  takenAt: string | null;
+  completed: boolean;
+  startedAt: string | null;
+  completedAt: string | null;
+  steps: PlatformRebuildStep[];
+  next: Omit<PlatformRebuildStep, 'done' | 'at'> | null;
+  error: { step: string; message: string; at: string } | null;
+}
+
 /**
  * Client for the "platform" backup class — the Flui master's own DR surface.
  *
@@ -111,6 +135,14 @@ export class PlatformBackupService {
   /** Whether Flui could be rebuilt from its backup today, as the installation sees it. */
   readiness(): Promise<PlatformReadiness> {
     return firstValueFrom(this.http.get<PlatformReadiness>(this.url('backups/platform/readiness')));
+  }
+
+  /** The rebuild this installation came from, when it was made from the backup of a lost one. */
+  async rebuild(): Promise<PlatformRebuild | null> {
+    const res = await firstValueFrom(
+      this.http.get<{ rebuild: PlatformRebuild | null }>(this.url('backups/platform/rebuild')),
+    );
+    return res?.rebuild ?? null;
   }
 
   /** Whether the heartbeat is going out now, and why not. */

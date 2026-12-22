@@ -25,6 +25,7 @@ import { ClusterProtection } from '../../../model/backup-protection.models';
 import { EnableBackupsModalComponent } from '../enable-backups/enable-backups-modal.component';
 import { PlatformBackupCardComponent } from '../platform/platform-backup-card.component';
 import { PlatformReadinessComponent } from '../platform/platform-readiness.component';
+import { PlatformRebuildComponent } from '../platform/platform-rebuild.component';
 import { ClusterProtectionCardComponent } from '../cluster-protection/cluster-protection-card.component';
 import { NeedsDecisionListComponent } from '../cluster-protection/needs-decision-list.component';
 import { BackupHealthBadgeComponent } from '../shared/health-badge.component';
@@ -56,6 +57,7 @@ import { BackupOverviewGuide } from './backup-overview-guide';
     EnableBackupsModalComponent,
     PlatformBackupCardComponent,
     PlatformReadinessComponent,
+    PlatformRebuildComponent,
     ClusterProtectionCardComponent,
     NeedsDecisionListComponent,
     BackupHealthBadgeComponent,

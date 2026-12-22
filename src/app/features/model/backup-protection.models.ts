@@ -37,6 +37,7 @@ export interface ClusterProtection {
   cronSchedule: string | null;
   retentionDays: number | null;
   beforeDeploy: boolean;
+  sameProviderAck?: boolean;
   since: string | null;
   lastReconciledAt: string | null;
   applications: ProtectedApp[];
@@ -50,6 +51,7 @@ export interface ProtectClusterRequest {
   retentionDays?: number;
   beforeDeploy?: boolean;
   runFirstBackup?: boolean;
+  sameProviderAck?: boolean;
 }
 
 export interface BackupPolicyOptions {

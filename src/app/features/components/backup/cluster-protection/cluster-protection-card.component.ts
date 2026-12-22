@@ -27,6 +27,7 @@ import {
   protectedAppLine,
 } from '../../../model/backup-protection.models';
 import { AssistantOperationProgressComponent } from '../../assistant/assistant-operation-progress.component';
+import { atClusterProvider } from '../shared/backup-placement';
 import { ReadOnlySectionDirective } from '../../../../shared/directives/read-only-section.directive';
 
 const OUTCOME_TONE: Record<string, StatusTone> = {
@@ -82,6 +83,9 @@ const STOP_ACTIONS: readonly MenuAction[] = [
       <td class="border-t border-fl-border-subtle text-fl-ink-muted">
         @if (view()?.protected) {
           {{ destinationName(view()!.destinationId) }}
+          @if (savedAtClusterProvider()) {
+            <span class="block text-fl-ink-muted">Same provider as the cluster</span>
+          }
         } @else {
           —
         }
@@ -248,13 +252,27 @@ const STOP_ACTIONS: readonly MenuAction[] = [
               />
               <span>Back up before each deploy</span>
             </label>
+            @if (chosenAtClusterProvider()) {
+              <fl-alert tone="warning" title="Same provider as the cluster">
+                This storage is at {{ clusterProvider() }}, like the cluster. An outage there takes the
+                cluster and its backups together. Storage on another provider avoids that.
+              </fl-alert>
+              <label class="fl-check">
+                <input
+                  type="checkbox"
+                  [ngModel]="acceptSameProvider()"
+                  (ngModelChange)="acceptSameProvider.set($event)"
+                />
+                <span>Keep the backups at {{ clusterProvider() }} anyway</span>
+              </label>
+            }
           </div>
           <footer class="fl-dialog__footer">
             <button flButton="ghost" type="button" (click)="choosing.set(false)">Cancel</button>
             <button
               flButton="primary"
               type="button"
-              [disabled]="!destinationId() || working()"
+              [disabled]="!destinationId() || working() || (chosenAtClusterProvider() && !acceptSameProvider())"
               (click)="protect()"
             >
               {{ working() ? 'Starting…' : 'Protect' }}
@@ -270,6 +288,7 @@ export class ClusterProtectionCardComponent {
 
   readonly clusterId = input.required<string>();
   readonly clusterName = input<string>('');
+  readonly clusterProvider = input<string | null>(null);
   readonly changed = output<void>();
   readonly loaded = output<ClusterProtection>();
   readonly needsStorage = output<string>();
@@ -285,6 +304,7 @@ export class ClusterProtectionCardComponent {
   protected readonly showApps = signal(false);
   protected readonly destinationId = signal('');
   protected readonly beforeDeploy = signal(false);
+  protected readonly acceptSameProvider = signal(false);
   protected readonly operationId = signal<string | null>(null);
 
   protected readonly apps = computed(() =>
@@ -294,6 +314,14 @@ export class ClusterProtectionCardComponent {
   );
 
   protected readonly line = protectedAppLine;
+
+  protected readonly chosenAtClusterProvider = computed(() =>
+    this.isAtClusterProvider(this.destinationId()),
+  );
+
+  protected readonly savedAtClusterProvider = computed(() =>
+    this.isAtClusterProvider(this.view()?.destinationId ?? null),
+  );
 
   protected readonly state = computed<{ tone: StatusTone; label: string }>(() => {
     const v = this.view();
@@ -322,6 +350,11 @@ export class ClusterProtectionCardComponent {
     return OUTCOME_TONE[app.outcome] ?? 'neutral';
   }
 
+  private isAtClusterProvider(id: string | null): boolean {
+    const dest = this.backup.destinations().find((d) => d.id === id);
+    return atClusterProvider(this.clusterProvider(), dest?.provider);
+  }
+
   protected destinationName(id: string | null): string {
     if (!id) return 'no destination';
     return this.backup.destinations().find((d) => d.id === id)?.name ?? 'backup storage';
@@ -336,6 +369,7 @@ export class ClusterProtectionCardComponent {
       return;
     }
     this.destinationId.set(first);
+    this.acceptSameProvider.set(false);
     this.choosing.set(true);
   }
 
@@ -349,6 +383,9 @@ export class ClusterProtectionCardComponent {
         destinationId,
         beforeDeploy: this.beforeDeploy(),
         runFirstBackup: true,
+        ...(this.chosenAtClusterProvider() && this.acceptSameProvider()
+          ? { sameProviderAck: true }
+          : {}),
       });
       this.view.set(res.protection);
       this.loaded.emit(res.protection);

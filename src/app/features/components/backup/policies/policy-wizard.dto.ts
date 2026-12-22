@@ -13,6 +13,8 @@ export interface PolicyWizardDraft {
   destinations: Array<{ destinationId: string; role: 'primary' | 'replica' }>;
   pauseDuringCopy: boolean;
   keepMonthly: boolean;
+  /** The person accepted a primary destination at the cluster's provider. */
+  sameProvider?: boolean;
   namespacesText: string;
   labelSelector: string;
   applicationIds: string[];
@@ -37,6 +39,7 @@ export function policyDtoOf(draft: PolicyWizardDraft): CreateBackupPolicyDto {
     };
     if (Object.keys(metadata).length) dto.metadata = metadata;
   }
+  if (draft.sameProvider) dto.metadata = { ...dto.metadata, sameProviderAck: true };
   if (form.scope === 'namespaces') {
     const namespaces = draft.namespacesText
       .split(',')

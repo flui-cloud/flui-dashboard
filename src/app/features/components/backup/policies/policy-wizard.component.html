@@ -303,6 +303,21 @@
               <fl-alert tone="warning" title="Destinations incomplete">{{ v }}</fl-alert>
             }
           }
+          @if (primaryAtClusterProvider()) {
+            <fl-alert tone="warning" title="Same provider as the cluster">
+              The primary destination is at {{ clusterProviderName() }}, like the cluster. An outage
+              there takes the cluster and its backup together. A destination on another provider
+              avoids that.
+            </fl-alert>
+            <label class="fl-check">
+              <input
+                type="checkbox"
+                [ngModel]="acceptSameProvider()"
+                (ngModelChange)="acceptSameProvider.set($event)"
+              />
+              <span>Keep the backup at {{ clusterProviderName() }} anyway</span>
+            </label>
+          }
         }
 
         @if (step() === 4) {

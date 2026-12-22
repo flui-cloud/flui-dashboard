@@ -58,4 +58,14 @@ describe('policyDtoOf', () => {
     });
     expect(ns.scopeSelector).toEqual({ namespaces: ['prod', 'app-prod'] });
   });
+  it('records an accepted destination at the cluster provider, for any kind of policy', () => {
+    const dto = policyDtoOf({
+      ...draft,
+      form: form({ engineClass: 'database' }),
+      destinations: [{ destinationId: 'd1', role: 'primary' }],
+      applicationIds: ['a1'],
+      sameProvider: true,
+    });
+    expect(dto.metadata).toEqual({ sameProviderAck: true });
+  });
 });

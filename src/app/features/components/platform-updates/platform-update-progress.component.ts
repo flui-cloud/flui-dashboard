@@ -26,6 +26,9 @@ import {
   template: `
     <fl-panel [title]="'Update to Flui ' + operation().targetVersion" [flush]="true">
       <div panelActions class="fl-row">
+        @if (currentStep(); as step) {
+          <span class="fl-num" data-testid="update-current-step">{{ step }}</span>
+        }
         <span class="fl-mono fl-num">{{ operation().progress }}%</span>
         <fl-status [tone]="status().tone" [label]="status().label" />
       </div>
@@ -51,9 +54,9 @@ import {
               </tr>
             </thead>
             <tbody>
-              @for (phase of phases; track phase.key) {
+              @for (phase of phases; track phase.key; let i = $index) {
                 <tr>
-                  <td class="font-medium">{{ phase.title }}</td>
+                  <td class="font-medium">{{ i + 1 }}. {{ phase.title }}</td>
                   <td><fl-status [tone]="tone(phase.status)" [label]="label(phase.status)" /></td>
                   <td class="is-wrap text-fl-ink-secondary">
                     <div class="flex flex-col gap-1">
@@ -142,6 +145,15 @@ export class PlatformUpdateProgressComponent {
   protected readonly isRunning = computed(() => isRunningOperation(this.operation()));
   protected readonly status = computed(() => operationStatus(this.operation()));
   protected readonly subline = computed(() => operationSubline(this.operation()));
+  /** "Step 2 of 5 · Manifests": the phase running or failed, else the first not done. */
+  protected readonly currentStep = computed(() => {
+    const op = this.operation();
+    const phases = op.phases ?? [];
+    if (!phases.length || op.status === 'COMPLETED') return null;
+    const active = phases.findIndex((p) => p.status === 'running' || p.status === 'failed');
+    const at = active >= 0 ? active : phases.findIndex((p) => p.status === 'pending');
+    return at < 0 ? null : `Step ${at + 1} of ${phases.length} · ${phases[at].title}`;
+  });
   protected readonly k3sRows = computed(() => k3sNodeRows(this.operation()));
 
   protected readonly tone = stepTone;

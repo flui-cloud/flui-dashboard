@@ -31,5 +31,9 @@ export interface ProtectClusterDto {
      * Take the first volume backup of each application now.
      */
     runFirstBackup?: boolean;
+    /**
+     * Keep the backups on a destination at the same provider as the cluster, accepting that an outage of that provider takes the cluster and its backups together. Without it such a destination is refused.
+     */
+    sameProviderAck?: boolean;
 }
 

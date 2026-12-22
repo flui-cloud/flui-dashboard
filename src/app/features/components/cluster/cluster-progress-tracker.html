@@ -8,6 +8,11 @@
         Step {{ trackerService.stepIndex() + 1 }} of {{ trackerService.stepsTotal() }}
       </span>
     }
+    @if (!completed() && trackerService.serverStep(); as server) {
+      <span headerMeta data-testid="server-install-step">
+        On the server: {{ server.index }} of {{ server.total }} · {{ server.name }}
+      </span>
+    }
     <span headerMeta class="fl-num">{{ progress() }}%</span>
     @if (elapsed()) {
       <span headerMeta>

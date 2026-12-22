@@ -205,6 +205,8 @@ export interface OperationStatus {
 
   errorMessage?: string | null;
   estimatedDurationInSeconds?: number | null;
+  /** The installer's own step on the server, read from its log. */
+  installStep?: { index: number; total: number; name: string } | null;
   startedAt?: string;
   completedAt?: string | null;
   createdAt?: string;

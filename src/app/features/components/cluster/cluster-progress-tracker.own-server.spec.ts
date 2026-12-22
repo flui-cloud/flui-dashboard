@@ -47,6 +47,7 @@ describe('ClusterProgressTrackerComponent for a cluster on a server the person o
             steps: signal([]),
             stepIndex: signal(0),
             stepsTotal: signal(4),
+            serverStep: signal(null),
             isOperationFailed: computed(() => operation()?.status === 'FAILED'),
             isOperationCompleted: computed(() => operation()?.status === 'COMPLETED'),
             getOverallProgress: () => 5,

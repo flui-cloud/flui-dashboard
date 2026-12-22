@@ -34,6 +34,7 @@ export class OperationTrackerService {
   private readonly totalSteps = signal<number>(0);
   private readonly currentStepProgress = signal<number>(0);
   private readonly error = signal<string | null>(null);
+  private readonly installStep = signal<OperationStatus['installStep']>(null);
   private readonly stepMessages: Set<string> = new Set(); // Track unique step identifiers
 
   // Public readonly signals
@@ -45,6 +46,7 @@ export class OperationTrackerService {
   readonly stepsTotal = this.totalSteps.asReadonly();
   readonly stepProgress = this.currentStepProgress.asReadonly();
   readonly errorMessage = this.error.asReadonly();
+  readonly serverStep = this.installStep.asReadonly();
 
   // Computed signals
   readonly isOperationFailed = computed(() => {
@@ -80,6 +82,7 @@ export class OperationTrackerService {
     this.creationMessage.set('');
     this.currentStepIndex.set(0);
     this.totalSteps.set(0);
+    this.installStep.set(null);
     this.currentStepProgress.set(0);
     this.error.set(null);
     this.stepMessages.clear();
@@ -189,6 +192,7 @@ export class OperationTrackerService {
         this.currentStepIndex.set(status.currentStepIndex);
         this.totalSteps.set(status.totalSteps);
         this.currentStepProgress.set(status.currentStepProgress);
+        this.installStep.set(status.installStep ?? null);
 
         const stepDescription = status.metadata?.stepDescription || 'Processing...';
         if (status.totalSteps > 0) {

@@ -37,6 +37,7 @@ import { FlWizardSteps, WizardStep } from '../../../../ui/patterns/wizard-steps'
 import { FlButton } from '../../../../ui/primitives/button';
 import { FlSpinner } from '../../../../ui/primitives/spinner';
 import { copiesRetentionText, nextRunIso, scopeLabel, volumeRetentionText } from './policy-text';
+import { atClusterProvider } from '../shared/backup-placement';
 
 const STEPS = ['What to protect', 'Schedule', 'Destinations', 'Review'];
 
@@ -124,6 +125,7 @@ export class PolicyWizardComponent implements OnInit {
   private autoName = false;
   pauseDuringCopy = false;
   keepMonthly = false;
+  readonly acceptSameProvider = signal(false);
 
   form: CreateBackupPolicyDto = {
     name: '',
@@ -172,6 +174,18 @@ export class PolicyWizardComponent implements OnInit {
     }
     return null;
   });
+
+  /** Recomputed from the form on every check, since the form is a plain object. */
+  protected primaryAtClusterProvider(): boolean {
+    const primary = this.destinations().find((d) => d.role === 'primary' && d.destinationId);
+    const dest = this.backup.destinations().find((d) => d.id === primary?.destinationId);
+    const cluster = this.clusters().find((c) => c.id === this.form.clusterId);
+    return atClusterProvider(cluster?.provider, dest?.provider);
+  }
+
+  protected clusterProviderName(): string {
+    return this.clusters().find((c) => c.id === this.form.clusterId)?.provider ?? 'that provider';
+  }
 
   ngOnInit(): void {
     this.prefillFromLink();
@@ -289,7 +303,11 @@ export class PolicyWizardComponent implements OnInit {
       if (this.form.scope === 'applications' && apps === 0) return false;
       return !this.perApp() || apps === 1;
     }
-    if (this.step() === 3) return !this.validationError();
+    if (this.step() === 3) {
+      return (
+        !this.validationError() && (!this.primaryAtClusterProvider() || this.acceptSameProvider())
+      );
+    }
     return true;
   }
 
@@ -341,6 +359,7 @@ export class PolicyWizardComponent implements OnInit {
       destinations: this.destinations(),
       pauseDuringCopy: this.pauseDuringCopy,
       keepMonthly: this.keepMonthly,
+      sameProvider: this.primaryAtClusterProvider() && this.acceptSameProvider(),
       namespacesText: this.namespacesText,
       labelSelector: this.labelSelector,
       applicationIds: this.selectedApps(),
