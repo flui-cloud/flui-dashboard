@@ -16,6 +16,10 @@ export interface SandboxSettings {
   maxSlots: number;
   maxSlotsSource: SettingSource;
   claimedAreas: number;
+  trialRequestUrl?: string | null;
+  trialRequestUrlSource?: SettingSource;
+  trialRequestToken?: boolean;
+  trialRequestTokenSource?: SettingSource;
   updatedAt: string | null;
 }
 
@@ -37,6 +41,8 @@ export class SandboxSettingsService {
   update(change: {
     acceptingClaims?: boolean | null;
     maxSlots?: number | null;
+    trialRequestUrl?: string | null;
+    trialRequestToken?: string | null;
   }): Observable<SandboxSettings> {
     return this.http.patch<SandboxSettings>(this.base, change);
   }

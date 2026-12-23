@@ -31,6 +31,7 @@ import { DemoSignInComponent } from './demo-sign-in.component';
 import { DemoVisitorsComponent } from './demo-visitors.component';
 import { DemoTrialsComponent } from './demo-trials.component';
 import { DemoSettingsComponent } from './demo-settings.component';
+import { DemoRequestsComponent } from './demo-requests.component';
 import { InferenceUsageComponent } from './inference-usage.component';
 import { PermissionService } from '../../../core/services/permission.service';
 import { SandboxSignInService } from '../../service/sandbox-sign-in.service';
@@ -61,6 +62,7 @@ interface SectionDef {
     DemoVisitorsComponent,
     DemoTrialsComponent,
     DemoSettingsComponent,
+    DemoRequestsComponent,
     InferenceUsageComponent,
   ],
   template: `
@@ -127,6 +129,7 @@ interface SectionDef {
             <app-demo-sign-in />
             <app-demo-visitors />
             <app-demo-settings />
+            <app-demo-requests />
             <app-demo-trials />
           }
         }
