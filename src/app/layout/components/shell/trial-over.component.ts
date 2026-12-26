@@ -5,7 +5,7 @@ import { INSTALL_FLUI_URL } from '../../../core/utils/install-flui';
 import { FlEmptyState } from '../../../ui/patterns/states';
 import { FlButton } from '../../../ui/primitives/button';
 
-/** After the grace period: the space and its applications are gone, the account is not. */
+/** After the end and its grace period, if any: the space and its applications are being deleted. */
 @Component({
   selector: 'app-trial-over',
   imports: [FlEmptyState, FlButton],
@@ -16,7 +16,7 @@ import { FlButton } from '../../../ui/primitives/button';
       <fl-empty-state
         icon="lucideHourglass"
         title="Your trial has ended"
-        body="Your applications were stopped when the trial ended, and removed with their data once the grace period was over. Your account is still here. To keep building, install Flui on your own server, or ask the people who run this demo for more time."
+        body="Your applications have stopped, and they are being deleted with their data and this account. To keep building, install Flui on your own server."
       >
         <a flButton="primary" [href]="installUrl" target="_blank" rel="noopener">Install Flui</a>
       </fl-empty-state>

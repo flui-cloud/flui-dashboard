@@ -335,6 +335,7 @@ function bodyOf(group: SectionGroup): WriteScalingGroup {
     shapes: group.shapes,
     strategy: group.strategy,
     settleSeconds: group.settleSeconds,
+    memoryTriggerPercent: group.memoryTriggerPercent ?? null,
     limits: {
       hourlyBillingOnly: group.limits.hourlyBillingOnly,
       maxMonthlyCost: group.limits.maxMonthlyCost,

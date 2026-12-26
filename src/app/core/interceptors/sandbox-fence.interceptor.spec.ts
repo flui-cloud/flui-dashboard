@@ -85,6 +85,14 @@ describe('sandboxFenceInterceptor', () => {
     expect(code).toBe('SANDBOX_SIGN_IN_REQUIRED');
   });
 
+  it('always asks how to sign in, whoever is remembered here', () => {
+    const url = 'https://api.example.test/api/v1/auth/config';
+    let answered = false;
+    http.get(url).subscribe(() => (answered = true));
+    backend.expectOne(url).flush({});
+    expect(answered).toBeTrue();
+  });
+
   it('sends what the fence admits', () => {
     allowed = true;
     let body: unknown;

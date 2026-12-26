@@ -8,8 +8,8 @@ import { FlEmptyState } from '../../../ui/patterns/states';
 import { FlButton } from '../../../ui/primitives/button';
 
 /**
- * What a signed-in demo guest finds in place of a section that runs the
- * installation itself: said plainly, with the reason and the way to have it,
+ * What a demo guest finds in place of a section that runs the installation
+ * itself, and a visitor in place of one with no example data: said plainly, with the reason and the way to have it,
  * rather than an empty page or an error.
  */
 @Component({
@@ -28,9 +28,11 @@ import { FlButton } from '../../../ui/primitives/button';
           data-testid="not-in-trial-install"
           >Install Flui</a
         >
-        <a flButton="ghost" routerLink="/space" data-testid="not-in-trial-space"
-          >Go to your space</a
-        >
+        @if (!sandbox.visitor()) {
+          <a flButton="ghost" routerLink="/space" data-testid="not-in-trial-space"
+            >Go to your space</a
+          >
+        }
       </fl-empty-state>
     </div>
   `,
@@ -38,12 +40,15 @@ import { FlButton } from '../../../ui/primitives/button';
 export class NotInTrialComponent {
   readonly area = input.required<string>();
 
-  private readonly sandbox = inject(SandboxService);
+  protected readonly sandbox = inject(SandboxService);
   protected readonly installUrl = INSTALL_FLUI_URL;
 
   protected readonly title = computed(() => {
     const name = this.sandbox.areaName(this.area());
-    return name ? `${name}: not available in the free trial` : 'Not available in the free trial';
+    const where = this.sandbox.visitor()
+      ? 'not part of this demo'
+      : 'not available in the free trial';
+    return name ? `${name}: ${where}` : `${where.charAt(0).toUpperCase()}${where.slice(1)}`;
   });
   protected readonly why = computed(() =>
     `${this.sandbox.whyFor(this.area())} On your own server, Flui gives you all of it: it is free and open source.`.trim(),

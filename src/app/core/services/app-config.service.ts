@@ -12,6 +12,7 @@ interface RawConfig {
   oidcIssuer?: string;
   oidcClientId?: string;
   certificateMode?: string;
+  simulation?: boolean;
 }
 
 interface ApiAuthConfig {
@@ -48,6 +49,7 @@ export class AppConfigService {
     oidcIssuer: '',
     oidcClientId: '',
     certificateMode: 'production',
+    simulation: false,
   };
 
   load(): Observable<void> {
@@ -76,6 +78,7 @@ export class AppConfigService {
         if (raw.certificateMode && VALID_CERT_MODES.has(raw.certificateMode as CertificateMode)) {
           this.config.certificateMode = raw.certificateMode as CertificateMode;
         }
+        this.config.simulation = raw.simulation === true;
       }),
       switchMap(() => this.alignOidcWithApi()),
       map(() => void 0),
@@ -150,5 +153,9 @@ export class AppConfigService {
 
   get certificateMode(): CertificateMode {
     return this.config.certificateMode;
+  }
+
+  get simulation(): boolean {
+    return this.config.simulation;
   }
 }

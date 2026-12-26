@@ -40,6 +40,10 @@ export interface ScalingGroupResponseDto {
      * How long an app must be stuck before this buys. Never a wait for a cheaper machine.
      */
     settleSeconds: number;
+    /**
+     * Percent of memory in use at which this group adds a node, even with nothing waiting. Null is off.
+     */
+    memoryTriggerPercent: number | null;
     limits: ScalingLimitsResponseDto;
     provision: ScalingGroupResponseDto.ProvisionEnum;
     standingOrders: Array<StandingOrderResponseDto>;

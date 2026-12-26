@@ -20,7 +20,8 @@ export const authGuard: CanActivateFn = (_route, state) => {
   }
 
   // Preserve the attempted URL so the user lands back here after login.
-  const loginUrl = () => router.createUrlTree(['/login'], { queryParams: { redirect: state.url } });
+  const door = cfg.simulation ? '/try' : '/login';
+  const loginUrl = () => router.createUrlTree([door], { queryParams: { redirect: state.url } });
 
   // No silent refresh with OIDC: redirect to login, unless the page load found
   // the visit already over, which starts a new one.

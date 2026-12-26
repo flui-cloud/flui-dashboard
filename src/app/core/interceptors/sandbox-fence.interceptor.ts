@@ -15,6 +15,9 @@ import {
 const SIGN_IN_NOTICE_GAP_MS = 5000;
 let lastSignInNoticeAt = 0;
 
+/** Answered to anybody, and asked before it is known who is asking. */
+const ASKED_BY_ANYONE = new Set(['/auth/config', '/sandbox/visitor/admission']);
+
 /**
  * A guest never sends what the API's fence would refuse: the call is answered
  * here with the same 403 the API gives, so no screen waits on it and the
@@ -22,7 +25,7 @@ let lastSignInNoticeAt = 0;
  */
 export const sandboxFenceInterceptor: HttpInterceptorFn = (req, next) => {
   const path = apiPath(req.url, inject(AppConfigService).apiBaseUrl);
-  if (path === null) return next(req);
+  if (path === null || ASKED_BY_ANYONE.has(path.split('?')[0])) return next(req);
   const sandbox = inject(SandboxService);
   const toast = inject(ToastService);
   const gate = inject(InstallPromptService);

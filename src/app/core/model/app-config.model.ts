@@ -7,4 +7,6 @@ export interface AppConfig {
   oidcIssuer: string;
   oidcClientId: string;
   certificateMode: CertificateMode;
+  /** Set by the Flui demo that runs on a person's computer: no server here is real. */
+  simulation: boolean;
 }

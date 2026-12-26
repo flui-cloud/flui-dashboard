@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Observable } from 'rxjs';
 import { PermissionService } from '../../../core/services/permission.service';
@@ -11,23 +18,42 @@ import { FlTable } from '../../../ui/patterns/table';
 import { FlButton } from '../../../ui/primitives/button';
 import { FlSpinner } from '../../../ui/primitives/spinner';
 import { FlStatus, StatusTone } from '../../../ui/primitives/status';
-import { SandboxTrial, SandboxTrialsService } from '../../service/sandbox-trials.service';
+import {
+  SandboxTrial,
+  SandboxTrialsService,
+  TrialInvitation,
+} from '../../service/sandbox-trials.service';
 
 const day = (iso: string | null): string => (iso ? iso.slice(0, 10) : '—');
 
+const isPast = (iso: string | null | undefined): boolean => !iso || Date.parse(iso) <= Date.now();
+
 export function trialTime(t: SandboxTrial): string {
-  if (t.state === 'ended') return `Ended ${day(t.endsAt)}, kept until ${day(t.graceEndsAt)}`;
+  if (t.closedAt) return `Ended ${day(t.endedAt)}, deleted ${day(t.closedAt)}`;
+  if (t.state === 'ended') {
+    return isPast(t.graceEndsAt)
+      ? `Ended ${day(t.endsAt)}, being deleted`
+      : `Ended ${day(t.endsAt)}, kept until ${day(t.graceEndsAt)}`;
+  }
+  if (t.state === 'waitlisted') return 'Invited when a space is free';
+  if (t.invitationEndsAt) {
+    return isPast(t.invitationEndsAt)
+      ? `Invitation expired ${day(t.invitationEndsAt)}`
+      : `Space kept until ${day(t.invitationEndsAt)}`;
+  }
   if (!t.startedAt) return `${t.days} days from the first deploy`;
   return `${t.daysLeft} ${t.daysLeft === 1 ? 'day' : 'days'} left, until ${day(t.endsAt)}`;
 }
 
 export function trialTone(t: SandboxTrial): StatusTone {
-  if (t.state === 'ended') return 'warning';
+  if (t.closedAt) return 'neutral';
+  if (t.suspendedAt || t.state === 'ended') return 'warning';
   if (t.state === 'active') return t.daysLeft <= 7 ? 'warning' : 'success';
   return 'neutral';
 }
 
 const STATE_LABEL: Record<SandboxTrial['state'], string> = {
+  waitlisted: 'Waiting list',
   invited: 'Invited',
   waiting: 'Not started',
   active: 'Active',
@@ -58,7 +84,12 @@ const STATE_LABEL: Record<SandboxTrial['state'], string> = {
     }
 
     @if (trials(); as list) {
-      <fl-panel title="Trials" [count]="list.length" [flush]="list.length > 0" data-testid="demo-trials">
+      <fl-panel
+        title="Trials"
+        [count]="list.length"
+        [flush]="list.length > 0"
+        data-testid="demo-trials"
+      >
         @if (canChange()) {
           <button
             panelActions
@@ -74,8 +105,8 @@ const STATE_LABEL: Record<SandboxTrial['state'], string> = {
         }
         @if (list.length === 0) {
           <p class="m-0 text-fl-body-sm text-fl-ink-muted" data-testid="no-trials">
-            No trials yet. A guest gets one when they first sign in; the days start at their
-            first deploy.
+            No trials yet. A guest gets one when they first sign in; the days start at their first
+            deploy.
           </p>
         } @else {
           <div class="fl-table-wrap">
@@ -112,7 +143,15 @@ const STATE_LABEL: Record<SandboxTrial['state'], string> = {
                         <span>{{ time(t) }}</span>
                         @if (t.endNotice === 'pending') {
                           <span class="text-fl-caption text-fl-ink-muted" data-testid="end-pending">
-                            The end could not be mailed yet; the space is kept until it is.
+                            The end could not be mailed. The deletion does not wait for it.
+                          </span>
+                        }
+                        @if (t.suspendedAt && t.suspendedReason) {
+                          <span
+                            class="text-fl-caption text-fl-ink-muted"
+                            data-testid="suspended-reason"
+                          >
+                            {{ t.suspendedReason }}
                           </span>
                         }
                       </span>
@@ -122,16 +161,52 @@ const STATE_LABEL: Record<SandboxTrial['state'], string> = {
                     @if (canChange()) {
                       <td class="is-fit">
                         <span class="flex items-center gap-1">
-                          <button
-                            flButton
-                            size="sm"
-                            type="button"
-                            [attr.aria-label]="'More time for ' + (t.email ?? t.id)"
-                            (click)="openExtend(t)"
-                            [disabled]="busy()"
-                          >
-                            More time
-                          </button>
+                          @if (canInviteAgain(t)) {
+                            <button
+                              flButton
+                              size="sm"
+                              type="button"
+                              [attr.aria-label]="'Invite ' + t.email"
+                              (click)="inviteAgain(t)"
+                              [disabled]="busy()"
+                            >
+                              Invite
+                            </button>
+                          } @else if (!t.closedAt) {
+                            <button
+                              flButton
+                              size="sm"
+                              type="button"
+                              [attr.aria-label]="'More time for ' + (t.email ?? t.id)"
+                              (click)="openExtend(t)"
+                              [disabled]="busy()"
+                            >
+                              More time
+                            </button>
+                          }
+                          @if (t.suspendedAt && !t.closedAt) {
+                            <button
+                              flButton
+                              size="sm"
+                              type="button"
+                              [attr.aria-label]="'Resume the trial of ' + (t.email ?? t.id)"
+                              (click)="resume(t)"
+                              [disabled]="busy()"
+                            >
+                              Resume
+                            </button>
+                          } @else if (t.state === 'active' || t.state === 'waiting') {
+                            <button
+                              flButton="ghost"
+                              size="sm"
+                              type="button"
+                              [attr.aria-label]="'Suspend the trial of ' + (t.email ?? t.id)"
+                              (click)="openSuspend(t)"
+                              [disabled]="busy()"
+                            >
+                              Suspend
+                            </button>
+                          }
                           @if (t.state !== 'ended') {
                             <button
                               flButton="ghost"
@@ -200,6 +275,31 @@ const STATE_LABEL: Record<SandboxTrial['state'], string> = {
         </fl-panel>
       }
 
+      @if (suspending(); as t) {
+        <fl-panel [title]="'Suspend ' + (t.email ?? 'this guest')">
+          <form [formGroup]="suspendForm" (ngSubmit)="suspend()" class="flex flex-col gap-4">
+            <p class="m-0 text-fl-body-sm text-fl-ink-muted">
+              The applications stop and the guest can change nothing until you resume the trial. Its
+              days keep running.
+            </p>
+            <fl-field label="Reason" for="trial-suspend-reason" hint="The guest reads it.">
+              <div class="fl-input fl-input--lg">
+                <input id="trial-suspend-reason" formControlName="reason" />
+              </div>
+            </fl-field>
+            <div class="flex justify-end gap-2">
+              <button flButton="ghost" type="button" (click)="suspending.set(null)">Cancel</button>
+              <button flButton="primary" type="submit" [disabled]="busy() || suspendForm.invalid">
+                @if (busy()) {
+                  <fl-spinner label="Suspending" />
+                }
+                Suspend
+              </button>
+            </div>
+          </form>
+        </fl-panel>
+      }
+
       @if (extending(); as t) {
         <fl-panel [title]="'More time for ' + (t.email ?? 'this guest')">
           <form [formGroup]="extendForm" (ngSubmit)="extend()" class="flex flex-col gap-4">
@@ -260,6 +360,7 @@ export class DemoTrialsComponent implements OnInit {
   readonly busy = signal(false);
   readonly inviting = signal(false);
   readonly extending = signal<SandboxTrial | null>(null);
+  readonly suspending = signal<SandboxTrial | null>(null);
 
   readonly canChange = computed(() => this.perms.can('sandbox:trials'));
 
@@ -276,10 +377,15 @@ export class DemoTrialsComponent implements OnInit {
     note: [''],
   });
 
+  readonly suspendForm = this.fb.nonNullable.group({
+    reason: ['', [Validators.required, Validators.pattern(/\S/)]],
+  });
+
   protected readonly day = day;
   protected readonly time = trialTime;
   protected readonly tone = trialTone;
   protected stateLabel(t: SandboxTrial): string {
+    if (t.suspendedAt && !t.closedAt) return 'Suspended';
     return STATE_LABEL[t.state] ?? t.state;
   }
 
@@ -290,6 +396,7 @@ export class DemoTrialsComponent implements OnInit {
   openInvite(): void {
     this.notice.set(null);
     this.extending.set(null);
+    this.suspending.set(null);
     this.inviteForm.reset({ email: '', days: null, note: '', early: false });
     this.inviting.set(true);
   }
@@ -297,8 +404,40 @@ export class DemoTrialsComponent implements OnInit {
   openExtend(t: SandboxTrial): void {
     this.notice.set(null);
     this.inviting.set(false);
+    this.suspending.set(null);
     this.extendForm.reset({ days: null, until: '', note: '' });
     this.extending.set(t);
+  }
+
+  openSuspend(t: SandboxTrial): void {
+    this.notice.set(null);
+    this.inviting.set(false);
+    this.extending.set(null);
+    this.suspendForm.reset({ reason: '' });
+    this.suspending.set(t);
+  }
+
+  protected canInviteAgain(t: SandboxTrial): boolean {
+    if (!t.email) return false;
+    return t.state === 'waitlisted' || (!!t.invitationEndsAt && isPast(t.invitationEndsAt));
+  }
+
+  inviteAgain(t: SandboxTrial): void {
+    if (t.email) this.sendInvitation({ email: t.email });
+  }
+
+  suspend(): void {
+    const t = this.suspending();
+    if (!t || this.suspendForm.invalid) return;
+    this.run(
+      this.service.suspend(t.id, this.suspendForm.getRawValue().reason.trim()),
+      () => this.suspending.set(null),
+      'The trial could not be suspended.',
+    );
+  }
+
+  resume(t: SandboxTrial): void {
+    this.run(this.service.resume(t.id), () => undefined, 'The trial could not be resumed.');
   }
 
   extendReady(): boolean {
@@ -309,21 +448,25 @@ export class DemoTrialsComponent implements OnInit {
   invite(): void {
     if (this.inviteForm.invalid) return;
     const { email, days, note, early } = this.inviteForm.getRawValue();
+    this.sendInvitation({
+      email: email.trim(),
+      early: early || undefined,
+      days: days ?? undefined,
+      note: note.trim() || undefined,
+    });
+  }
+
+  private sendInvitation(input: TrialInvitation): void {
     this.run(
-      this.service.invite({
-        email: email.trim(),
-        early: early || undefined,
-        days: days ?? undefined,
-        note: note.trim() || undefined,
-      }),
+      this.service.invite(input),
       (result) => {
         this.inviting.set(false);
         this.notice.set(
           result.mailed
-            ? { tone: 'info', text: `Invitation mailed to ${email.trim()}.` }
+            ? { tone: 'info', text: `Invitation mailed to ${input.email}.` }
             : {
                 tone: 'warning',
-                text: `The invitation stands, but no mail could be sent. Tell ${email.trim()} to sign in with this address.`,
+                text: `The invitation stands, but no mail could be sent. Tell ${input.email} to sign in with this address.`,
               },
         );
       },
@@ -350,8 +493,8 @@ export class DemoTrialsComponent implements OnInit {
     const ok = await this.confirmService.confirm({
       title: 'End this trial',
       body:
-        `${t.email ?? 'This guest'}: the applications stop now and the space is deleted ` +
-        `when the grace period runs out. The person is mailed.`,
+        `${t.email ?? 'This guest'}: the applications stop now, the keys are revoked and ` +
+        `the space is deleted after the grace period, if there is one. The person is mailed.`,
       confirmLabel: 'End trial',
       destructive: true,
     });
@@ -359,11 +502,7 @@ export class DemoTrialsComponent implements OnInit {
     this.run(this.service.end(t.id), () => undefined, 'The trial could not be ended.');
   }
 
-  private run<T>(
-    call: Observable<T>,
-    done: (value: T) => void,
-    failure: string,
-  ): void {
+  private run<T>(call: Observable<T>, done: (value: T) => void, failure: string): void {
     this.busy.set(true);
     this.error.set(null);
     call.subscribe({

@@ -102,6 +102,8 @@ export interface ScalingGroup {
   shapes: string[];
   strategy: PlacementStrategy;
   settleSeconds: number;
+  /** Percent of memory in use at which a node is added with nothing waiting. */
+  memoryTriggerPercent?: number | null;
   limits: ScalingLimits;
   provision: ProvisionMode;
   standingOrders: StandingOrder[];
@@ -285,6 +287,7 @@ export interface WriteScalingGroup {
   shapes?: string[];
   strategy?: PlacementStrategy;
   settleSeconds?: number;
+  memoryTriggerPercent?: number | null;
   limits?: { hourlyBillingOnly?: boolean; maxMonthlyCost?: number | null };
   provision?: ProvisionMode;
   /** Replaced whole when present; left out, the stored orders are kept. */

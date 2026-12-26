@@ -15,6 +15,8 @@ export interface SandboxSettings {
   clusterSource: SettingSource;
   maxSlots: number;
   maxSlotsSource: SettingSource;
+  /** Absent on an older installation, null while the cluster cannot be read. */
+  slotsInMemory?: number | null;
   claimedAreas: number;
   trialRequestUrl?: string | null;
   trialRequestUrlSource?: SettingSource;

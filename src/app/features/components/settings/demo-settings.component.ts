@@ -66,6 +66,15 @@ export function sourceLabel(source: SettingSource): string {
           <dd class="m-0" data-testid="demo-slots">
             At most {{ s.maxSlots }}, {{ s.claimedAreas }} held now
             <span class="text-fl-caption text-fl-ink-muted">· {{ source(s.maxSlotsSource) }}</span>
+            @if (s.slotsInMemory !== undefined && s.slotsInMemory !== null) {
+              <span
+                class="block text-fl-caption text-fl-ink-muted"
+                data-testid="demo-slots-in-memory"
+              >
+                The memory in use has room for {{ s.slotsInMemory
+                }}{{ s.slotsInMemory < s.maxSlots ? ', so new guests stop there' : '' }}.
+              </span>
+            }
           </dd>
           <dt class="text-fl-ink-muted">Cluster</dt>
           <dd class="m-0" data-testid="demo-cluster">

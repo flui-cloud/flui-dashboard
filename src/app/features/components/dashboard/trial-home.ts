@@ -31,12 +31,28 @@ function shortDay(iso: string): string {
 /** The trial as one reading: days left, and how much of it has gone. */
 export function trialMeter(trial: SandboxTrialView | null): TrialMeter | null {
   if (!trial) return null;
+  if (trial.suspendedAt) {
+    return {
+      value: 'Suspended',
+      caption: 'Your applications are stopped',
+      percent: null,
+      warning: true,
+    };
+  }
   if (trial.state === 'ended') {
     return {
       value: 'Ended',
       caption: 'Your applications are stopped',
       percent: 100,
       warning: true,
+    };
+  }
+  if (trial.state === 'waitlisted') {
+    return {
+      value: 'Waiting list',
+      caption: `${trial.days} days, once a space is free`,
+      percent: null,
+      warning: false,
     };
   }
   if (!trial.startedAt || !trial.endsAt) {
@@ -55,6 +71,13 @@ export function trialMeter(trial: SandboxTrialView | null): TrialMeter | null {
     percent: gone,
     warning: left <= 7,
   };
+}
+
+/** What the end does to a guest's applications; an older instance does not say for how long they stay. */
+export function atTheEnd(graceDays: number | undefined): string {
+  if (graceDays === undefined) return 'Applications stop. Their data is kept for a while.';
+  if (graceDays === 0) return 'Applications stop and are deleted with their data.';
+  return `Applications stop. Their data is kept for ${graceDays} ${graceDays === 1 ? 'day' : 'days'}, then deleted.`;
 }
 
 /** The starters the catalog offers and the trial allows, in the order above. */

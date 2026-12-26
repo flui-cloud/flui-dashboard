@@ -35,6 +35,7 @@
               }
             ],
             "styles": [
+              "src/theme/fonts.css",
               "src/theme/tokens.css",
               "src/theme/console.css",
               "src/styles.scss",

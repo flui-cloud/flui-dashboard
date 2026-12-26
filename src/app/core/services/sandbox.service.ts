@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, catchError, map, of } from 'rxjs';
 import { AppConfigService } from './app-config.service';
-import { FenceRule, fenceAllows, parseFenceRule, visitorMustSignIn } from './sandbox-fence';
+import { FenceRule, fenceAllows, isRead, parseFenceRule, visitorMustSignIn } from './sandbox-fence';
 
 export interface SandboxSession {
   /** False while the guest has only looked around: the first deploy takes an area. */
@@ -21,6 +21,8 @@ export interface SandboxSession {
   workloadTtlHours?: number;
   /** Until when the guest's applications stay if nothing else happens; each action moves it. */
   appsKeptUntil?: string | null;
+  /** Since when the guest's applications are stopped for want of use. Absent on an older instance. */
+  asleepSince?: string | null;
   loginUrl: string;
   /** Catalog entries a trial area may not install. Absent on an older instance. */
   catalogExcluded?: string[];
@@ -29,13 +31,18 @@ export interface SandboxSession {
 }
 
 export interface SandboxTrialView {
-  state: 'invited' | 'waiting' | 'active' | 'ended';
+  state: 'waitlisted' | 'invited' | 'waiting' | 'active' | 'ended';
   cohort: 'standard' | 'early';
   days: number;
   startedAt: string | null;
   endsAt: string | null;
   daysLeft: number;
   graceEndsAt: string | null;
+  /** Absent on an older instance, like the three below. */
+  graceDays?: number;
+  invitationEndsAt?: string | null;
+  suspendedAt?: string | null;
+  suspendedReason?: string | null;
 }
 
 export type SandboxLevel = 'full' | 'read-only' | 'stand-in' | 'not-in-trial' | 'closed';
@@ -61,6 +68,8 @@ export interface SandboxQuota {
 interface SandboxLimits {
   areas: SandboxArea[];
   allowed?: Array<{ routes: string[]; visitor?: boolean }>;
+  /** Every read a visitor may make; absent from an older API. */
+  visitorReads?: string[];
   quota?: SandboxQuota;
 }
 
@@ -153,6 +162,7 @@ export class SandboxService {
   readonly visitor = computed(() => this._session()?.visitor === true);
   /** Signed in with an account of their own: their space is real, the installation is not theirs. */
   readonly guest = computed(() => this.inSandbox() && !this.visitor());
+  readonly asleep = computed(() => this.hasArea() && !!this._session()?.asleepSince);
   readonly appsKeptUntil = computed(() => this._session()?.appsKeptUntil ?? null);
   readonly catalogExcluded = computed(() => new Set(this._session()?.catalogExcluded ?? []));
 
@@ -161,10 +171,14 @@ export class SandboxService {
   readonly trialUrgent = computed(() => {
     const trial = this.trial();
     if (!trial) return false;
-    return trial.state === 'ended' || (trial.state === 'active' && trial.daysLeft <= 7);
+    return (
+      !!trial.suspendedAt ||
+      trial.state === 'ended' ||
+      (trial.state === 'active' && trial.daysLeft <= 7)
+    );
   });
 
-  /** The trial and its grace are both over: the space is gone, the account stays. */
+  /** The trial and its grace are both over: the space is gone or going, the account follows. */
   readonly trialOver = computed(() => {
     const trial = this.trial();
     if (!this.guest() || trial?.state !== 'ended') return false;
@@ -193,6 +207,17 @@ export class SandboxService {
     );
   }
 
+  /** Starts what the sleep stopped. True once nothing of it is left asleep. */
+  wake(): Observable<boolean> {
+    return this.http.post<SandboxSession>(`${this.base}/wake`, {}).pipe(
+      map((session) => {
+        this.adopt(session);
+        return !session.asleepSince;
+      }),
+      catchError(() => of(false)),
+    );
+  }
+
   levelOf(key: string): SandboxLevel {
     if (!this.inSandbox()) return 'full';
     const area = this._areas().find((a) => a.key === key);
@@ -200,11 +225,16 @@ export class SandboxService {
     return this.guest() && area.guestLevel ? area.guestLevel : area.level;
   }
 
-  /** The section a signed-in guest opened that is not in their trial, if that is where they are. */
+  /**
+   * The section opened that has nothing to show: outside a guest's trial, or
+   * without example data for a visitor.
+   */
   notInTrialAt(url: string): string | null {
-    if (!this.guest()) return null;
+    if (!this.inSandbox()) return null;
     const key = sandboxAreaForUrl(url);
-    return key && this.levelOf(key) === 'not-in-trial' ? key : null;
+    if (!key) return null;
+    const level = this.levelOf(key);
+    return level === 'not-in-trial' || (this.visitor() && level === 'closed') ? key : null;
   }
 
   /**
@@ -214,7 +244,10 @@ export class SandboxService {
   allows(method: string, apiPath: string): boolean {
     if (!this.inSandbox()) return true;
     const fence = this._fence();
-    return fence.length === 0 || fenceAllows(fence, method, apiPath);
+    if (fence.length === 0) return true;
+    // A visitor's write is answered by needsSignIn, never as a missing page.
+    if (this.visitor() && !isRead(method)) return true;
+    return fenceAllows(fence, method, apiPath);
   }
 
   /** A visitor's write the API refuses as read-only; unknown until the limits arrive. */
@@ -251,7 +284,9 @@ export class SandboxService {
         this._quota.set(limits.quota ?? null);
         const allowed = limits.allowed ?? [];
         this.setFence(
-          allowed.flatMap((rule) => rule.routes),
+          this.visitor() && limits.visitorReads
+            ? limits.visitorReads.map((pattern) => `GET ${pattern}`)
+            : allowed.flatMap((rule) => rule.routes),
           allowed.filter((rule) => rule.visitor === true).flatMap((rule) => rule.routes),
         );
         this.persist();
@@ -363,6 +398,7 @@ export const SANDBOX_ROUTE_AREAS: ReadonlyArray<readonly [string, string]> = [
   ['/management/registry', 'image-registry'],
   ['/infrastructure/costs', 'costs'],
   ['/apps/system', 'system-apps'],
+  ['/apps/repositories', 'repositories'],
 ];
 
 /** A prefix of path segments, where `*` stands for any one segment (a cluster's id). */

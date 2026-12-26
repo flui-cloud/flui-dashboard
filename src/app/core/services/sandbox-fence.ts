@@ -62,6 +62,8 @@ export function fenceAllows(rules: readonly FenceRule[], method: string, path: s
 
 const READ_VERBS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
+export const isRead = (method: string): boolean => READ_VERBS.has(method.toUpperCase());
+
 /**
  * The API's rule for a visitor who has not signed in: every read the fence
  * admits, and only the writes a rule marks for visitors.
@@ -71,6 +73,6 @@ export function visitorMustSignIn(
   method: string,
   path: string,
 ): boolean {
-  if (READ_VERBS.has(method.toUpperCase())) return false;
+  if (isRead(method)) return false;
   return !fenceAllows(visitorRules, method, path);
 }

@@ -19,7 +19,11 @@ import { FlStatus, StatusTone } from '../../../ui/primitives/status';
       >
         @if (sandbox.visitor() || (!sandbox.trial() && !sandbox.hasArea())) {
           <fl-status [tone]="tone()" [label]="sandbox.visitor() ? 'Visitor' : 'Demo guest'" />
-          <span class="text-fl-ink-secondary">You are looking around a read-only demo.</span>
+          <span class="text-fl-ink-secondary">{{
+            sandbox.visitor()
+              ? 'A read-only demo with example data. No server here is real.'
+              : 'You are looking around a read-only demo.'
+          }}</span>
           <a
             flButton
             size="sm"
@@ -31,11 +35,33 @@ import { FlStatus, StatusTone } from '../../../ui/primitives/status';
             Install Flui
           </a>
         } @else if (sandbox.trial(); as t) {
-          @if (t.state === 'ended') {
+          @if (t.suspendedAt) {
+            <fl-status tone="warning" label="Trial suspended" data-testid="trial-status" />
+            <span class="text-fl-ink-secondary">
+              Your apps are stopped, and nothing can be changed until the people who run this demo
+              open it again.
+              @if (t.suspendedReason) {
+                Their reason: {{ t.suspendedReason }}
+              }
+            </span>
+          } @else if (t.state === 'waitlisted') {
+            <fl-status tone="neutral" label="Waiting list" data-testid="trial-status" />
+            <span class="text-fl-ink-secondary">
+              Every space is in use. An invitation reaches you by email when one is free.
+            </span>
+          } @else if (sandbox.trialOver()) {
             <fl-status tone="warning" label="Trial ended" data-testid="trial-status" />
             <span class="text-fl-ink-secondary">
-              Your apps are stopped and kept until {{ day(t.graceEndsAt) }}: read them and
-              download their databases before then.
+              Your apps are stopped, and they are being deleted with their data.
+            </span>
+            <a flButton size="sm" [href]="installUrl" target="_blank" rel="noopener">
+              Install Flui
+            </a>
+          } @else if (t.state === 'ended') {
+            <fl-status tone="warning" label="Trial ended" data-testid="trial-status" />
+            <span class="text-fl-ink-secondary">
+              Your apps are stopped and kept until {{ day(t.graceEndsAt) }}: read them and download
+              their databases before then.
             </span>
             <a flButton size="sm" [href]="installUrl" target="_blank" rel="noopener">
               Install Flui
@@ -46,10 +72,41 @@ import { FlStatus, StatusTone } from '../../../ui/primitives/status';
               [label]="trialLabel()"
               data-testid="trial-status"
             />
+            @if (sandbox.asleep()) {
+              <span class="text-fl-ink-secondary" data-testid="space-asleep">
+                {{
+                  wakeFailed()
+                    ? 'Some apps did not start. Try again in a moment.'
+                    : 'Your apps are asleep because nobody used them. Their data is kept.'
+                }}
+              </span>
+              <button
+                flButton="primary"
+                size="sm"
+                type="button"
+                data-testid="wake-space"
+                [disabled]="waking()"
+                (click)="wake()"
+              >
+                {{ waking() ? 'Waking…' : 'Wake my apps' }}
+              </button>
+            }
+            @if (t.invitationEndsAt) {
+              <span class="text-fl-ink-secondary" data-testid="invitation-ends">
+                {{
+                  invitationOver()
+                    ? 'Your invitation expired on ' +
+                      day(t.invitationEndsAt) +
+                      ', and its space with it. Ask for a new one.'
+                    : 'Deploy something by ' + day(t.invitationEndsAt) + ' to keep your space.'
+                }}
+              </span>
+            }
             @if (sandbox.trialUrgent()) {
               <span class="text-fl-ink-secondary">
-                Ends on {{ day(t.endsAt) }}. To keep your apps running, install Flui on your own
-                server.
+                Ends on {{ day(t.endsAt)
+                }}{{ t.graceDays === 0 ? ', and your apps are deleted then' : '' }}. To keep them
+                running, install Flui on your own server.
               </span>
               <a flButton size="sm" [href]="installUrl" target="_blank" rel="noopener">
                 Install Flui
@@ -85,9 +142,11 @@ import { FlStatus, StatusTone } from '../../../ui/primitives/status';
           <span>Star<span class="hidden sm:inline"> on GitHub</span></span>
         </a>
 
-        <span class="ml-auto hidden text-fl-caption text-fl-ink-muted lg:inline">
-          Shared cluster, with quotas.
-        </span>
+        @if (!sandbox.visitor()) {
+          <span class="ml-auto hidden text-fl-caption text-fl-ink-muted lg:inline">
+            Shared cluster, with quotas.
+          </span>
+        }
       </div>
     }
   `,
@@ -106,6 +165,17 @@ export class SandboxBannerComponent {
     return `Kept until ${at.toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}`;
   });
 
+  protected readonly waking = signal(false);
+  protected readonly wakeFailed = signal(false);
+
+  protected wake(): void {
+    this.waking.set(true);
+    this.sandbox.wake().subscribe((ok) => {
+      this.waking.set(false);
+      this.wakeFailed.set(!ok);
+    });
+  }
+
   protected keep(): void {
     this.keeping.set(true);
     this.sandbox.keep().subscribe((ok) => {
@@ -121,6 +191,11 @@ export class SandboxBannerComponent {
       return `Trial · ${t.daysLeft} ${t.daysLeft === 1 ? 'day' : 'days'} left`;
     }
     return `Trial · ${t.days} days from your first deploy`;
+  });
+
+  protected readonly invitationOver = computed(() => {
+    const ends = this.sandbox.trial()?.invitationEndsAt;
+    return !!ends && Date.parse(ends) <= Date.now();
   });
 
   protected day(iso: string | null): string {

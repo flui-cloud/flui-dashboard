@@ -40,6 +40,7 @@ import { QuickSshDockComponent } from '../../../features/components/ssh/quick-ss
 import { ToastContainerComponent } from '../../../shared/components/toast-container.component';
 import { AssistantWidgetComponent } from '../../../features/components/assistant/assistant-widget.component';
 import { SandboxBannerComponent } from './sandbox-banner.component';
+import { SimulationBannerComponent } from './simulation-banner.component';
 import { MaintenanceNoticeBannerComponent } from './maintenance-notice-banner.component';
 import { VisitorSignInDialogComponent } from './visitor-sign-in-dialog.component';
 import { InstallFluiDialogComponent } from './install-flui-dialog.component';
@@ -81,6 +82,7 @@ import { TrialOverComponent } from './trial-over.component';
     ToastContainerComponent,
     AssistantWidgetComponent,
     SandboxBannerComponent,
+    SimulationBannerComponent,
     MaintenanceNoticeBannerComponent,
     VisitorSignInDialogComponent,
     InstallFluiDialogComponent,
@@ -141,6 +143,7 @@ import { TrialOverComponent } from './trial-over.component';
       (searchOpen)="openSearch()"
     />
     <app-sandbox-banner />
+    <app-simulation-banner />
     <app-maintenance-notice-banner />
     <div class="fl-shell__body">
       @if (!focus() || navOpen()) {

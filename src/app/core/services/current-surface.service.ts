@@ -1,4 +1,4 @@
-import { Injectable, isDevMode, signal } from '@angular/core';
+import { Injectable, isDevMode, signal, untracked } from '@angular/core';
 import type { SurfaceSnapshot } from '@flui-cloud/semantic-surface';
 
 /**
@@ -38,8 +38,9 @@ export class CurrentSurfaceService {
    * loud enough to catch in development, never a runtime risk for a real user.
    */
   set(snapshot: SurfaceSnapshot | null): void {
-    if (isDevMode() && snapshot && this._current()) {
-      const previous = this._current();
+    if (isDevMode() && snapshot) {
+      // Producers write from an effect: a tracked read here would run it again, for ever.
+      const previous = untracked(this._current);
       if (previous && previous.surface.id !== snapshot.surface.id) {
         // eslint-disable-next-line no-console
         console.error(

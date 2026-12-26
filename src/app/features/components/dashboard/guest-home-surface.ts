@@ -99,7 +99,7 @@ export function guestHomeContent(input: GuestHomeSurfaceInput): {
         label: 'In the showcase',
         totalCount: input.showcase.length,
         listObservations: [
-          textObservation('flui.guest_home.showcase_note', 'real applications, running', 'ui'),
+          textObservation('flui.guest_home.showcase_note', 'example applications', 'ui'),
         ],
         rows: input.showcase.map((app) => ({
           id: `${PAGE_ID}:showcase:${scopeIdPart(app.id)}`,

@@ -14,15 +14,17 @@ export class LocalAuthService {
 
   login(email: string, password: string): Observable<void> {
     return this.apiAuth.authControllerLogin({ email, password }).pipe(
-      tap((r) => {
-        localStorage.setItem(this.TOKEN_KEY, r.access_token);
-        const resp = r as { access_token: string; refresh_token?: string };
-        if (resp.refresh_token) {
-          localStorage.setItem(this.REFRESH_TOKEN_KEY, resp.refresh_token);
-        }
-      }),
+      tap((r) => this.adopt(r)),
       map(() => void 0),
     );
+  }
+
+  /** Keeps a session this browser was given, however it was opened. */
+  adopt(session: { access_token: string; refresh_token?: string }): void {
+    localStorage.setItem(this.TOKEN_KEY, session.access_token);
+    if (session.refresh_token) {
+      localStorage.setItem(this.REFRESH_TOKEN_KEY, session.refresh_token);
+    }
   }
 
   refresh(): Observable<string> {

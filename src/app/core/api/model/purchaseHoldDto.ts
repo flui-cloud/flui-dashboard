@@ -19,8 +19,17 @@ export interface PurchaseHoldDto {
      */
     error: string | null;
     /**
-     * Set when the machine was sold out: nothing was created, and the hold ends by itself at this time, when availability decides again. Null means it holds until a person asks to try again.
+     * Set when the hold ends by itself at this time: the machine was sold out and nothing was created, or it never joined and is given back. Null means it holds until a person asks to try again.
      */
     until: string | null;
+    /**
+     * Why a hold that ends by itself started. Null on any other.
+     */
+    cause: PurchaseHoldDtoCauseEnum | null;
 }
+export enum PurchaseHoldDtoCauseEnum {
+    SoldOut = 'sold-out',
+    DidNotJoin = 'did-not-join'
+};
+
 

@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
+import { SHOWCASE_SCENARIOS } from '../auth/try/try-scenario';
 import { catchError, forkJoin, of } from 'rxjs';
 import { StatTileData } from '../../../shared/components/charts/chart.models';
 import { AppConfigService } from '../../../core/services/app-config.service';
@@ -48,7 +49,7 @@ import {
 } from './guest-home-surface';
 
 const EXPLORE_TEXT =
-  'The apps here are real and running. Open them, read their logs and metrics, look inside their database.';
+  'An example company runs its shop on Flui here. Nothing is real, and nothing can break. Pick something to look at.';
 
 const REFRESH_MS = 60_000;
 
@@ -170,10 +171,19 @@ const REFRESH_MS = 60_000;
             </fl-panel>
           }
 
-          <fl-panel title="Explore the showcase" data-testid="guest-explore">
-            <p class="m-0 text-fl-body-sm text-fl-ink-muted" data-testid="sandbox-guide-text">
-              {{ exploreText }}
-            </p>
+          <fl-panel title="Where to start" data-testid="guest-explore">
+            <div class="flex flex-col gap-3">
+              <p class="m-0 text-fl-body-sm text-fl-ink-muted" data-testid="sandbox-guide-text">
+                {{ exploreText }}
+              </p>
+              <ul class="m-0 flex list-none flex-col gap-1.5 p-0" data-testid="guest-scenarios">
+                @for (scenario of scenarios; track scenario.path) {
+                  <li>
+                    <a class="fl-link" [routerLink]="scenario.path">{{ scenario.title }}</a>
+                  </li>
+                }
+              </ul>
+            </div>
           </fl-panel>
 
           <fl-panel title="Run it yourself" data-testid="guest-install">
@@ -216,6 +226,7 @@ export class GuestHomeComponent implements OnInit {
   protected readonly sandbox = inject(SandboxService);
   protected readonly installUrl = INSTALL_FLUI_URL;
   protected readonly exploreText = EXPLORE_TEXT;
+  protected readonly scenarios = SHOWCASE_SCENARIOS;
   protected readonly installText = computed(() => guestInstallText(this.sandbox.visitor()));
   protected readonly spaceText = computed(() =>
     guestSpaceText(this.sandbox.trial(), this.sandbox.workloadTtlHours()),

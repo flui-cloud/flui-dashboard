@@ -30,3 +30,6 @@ tools
 .env
 .env.*
 e2e-local
+
+# Browser profiles of local checks
+.auth

@@ -162,8 +162,11 @@ export class ClusterOverviewTabComponent implements OnInit, OnDestroy {
       this.monitoring.startPolling();
       const c = this.cluster();
       if (c?.id) {
+        await this.sandbox.whenKnown();
         const calls: Promise<unknown>[] = [
-          this.clusterService.reconcileClusterStatus(c.id, false),
+          this.sandbox.visitor()
+            ? Promise.resolve(null)
+            : this.clusterService.reconcileClusterStatus(c.id, false),
           this.dnsZoneService.loadAssignment(c.id),
           this.dnsZoneService.loadIssuers(c.id),
           this.variablesService.loadSets(c.id, 'default'),

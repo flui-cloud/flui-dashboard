@@ -95,12 +95,18 @@ interface WireGroup {
   shapes: string[];
   strategy: PlacementStrategy;
   settleSeconds: number;
+  memoryTriggerPercent?: number | null;
   limits: WireLimits;
   provision: ProvisionMode;
   standingOrders: WireStandingOrder[];
   requirement: NodeRequirement | null;
   acts: WireActuation;
-  purchaseHeld?: { failedAt: string; error: string | null; until?: string | null } | null;
+  purchaseHeld?: {
+    failedAt: string;
+    error: string | null;
+    until?: string | null;
+    cause?: 'sold-out' | 'did-not-join' | null;
+  } | null;
   purchase?: WirePurchase | null;
   cost?: ScalingCost | null;
 }
@@ -481,6 +487,7 @@ function toGroup(wire: WireGroup): SectionGroup {
     shapes: wire.shapes,
     strategy: wire.strategy,
     settleSeconds: wire.settleSeconds,
+    memoryTriggerPercent: wire.memoryTriggerPercent ?? null,
     limits: toLimits(wire.limits),
     provision: wire.provision,
     standingOrders: wire.standingOrders.map(toStandingOrder),
@@ -492,6 +499,7 @@ function toGroup(wire: WireGroup): SectionGroup {
           failedAt: new Date(wire.purchaseHeld.failedAt),
           error: wire.purchaseHeld.error,
           until: wire.purchaseHeld.until ? new Date(wire.purchaseHeld.until) : null,
+          cause: wire.purchaseHeld.cause ?? null,
         }
       : null,
     purchase: wire.purchase

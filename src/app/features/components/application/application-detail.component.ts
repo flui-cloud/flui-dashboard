@@ -1,3 +1,4 @@
+import { SandboxService } from '../../../core/services/sandbox.service';
 import { Component, OnDestroy, inject, signal, computed, effect, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 
@@ -95,6 +96,8 @@ export class ApplicationDetailComponent implements OnDestroy {
     { label: 'Diagnoses', route: 'diagnoses', icon: 'lucideShieldAlert' },
     { label: 'Debug pods', route: 'debug-pods', icon: 'lucideBug' },
   ];
+
+  protected readonly sandbox = inject(SandboxService);
 
   application = this.appService.selectedApplication;
   isLoading = this.appService.loading;
@@ -250,8 +253,15 @@ export class ApplicationDetailComponent implements OnDestroy {
 
   readonly access = computed(() => accessOf(this.application()));
 
+  /** A visitor's example applications have no containers to look into. */
+  private readonly shownAdvancedTabs = computed(() =>
+    this.sandbox.visitor()
+      ? this.advancedTabs.filter((t) => allowsTab(this.access(), t.route))
+      : this.advancedTabs,
+  );
+
   protected readonly sections = computed(() =>
-    appDetailNav([...this.tabs(), ...this.advancedTabs], {
+    appDetailNav([...this.tabs(), ...this.shownAdvancedTabs()], {
       off: (route) => this.tabOff(route),
       diagnoses: this.diagnosesCount(),
     }),

@@ -98,25 +98,16 @@ describe('DashboardHomeHeaderComponent', () => {
     expect(line).not.toContain('cluster');
   });
 
-  it('tells a visitor what is in the showcase and what is theirs, not the providers', async () => {
+  it('counts the applications of the demo for a visitor, and calls none of them theirs', async () => {
     inSandbox.set(true);
     groups.set([
-      { components: [{ access: { tabs: [], showcase: true } }] },
+      { components: [{ access: { tabs: [], showcase: false } }] },
       { components: [{ access: { tabs: [], showcase: false } }] },
     ]);
     await build();
     const line = q('home-status-line')!.textContent!.replace(/\s+/g, ' ');
-    expect(line).toContain('1 in the showcase');
-    expect(line).toContain('1 of yours');
-    expect(line).not.toContain('provider');
-  });
-
-  it('does not suggest a guest owns anything in the read-only demo', async () => {
-    inSandbox.set(true);
-    groups.set([{ components: [{ access: { tabs: [], showcase: true } }] }]);
-    await build();
-    const line = q('home-status-line')!.textContent!.replace(/\s+/g, ' ');
-    expect(line).toContain('1 in the showcase');
+    expect(line).toContain('2 applications');
     expect(line).not.toContain('yours');
+    expect(line).not.toContain('provider');
   });
 });

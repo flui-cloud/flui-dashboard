@@ -151,6 +151,10 @@ export class LoginComponent implements OnInit {
     this.authMode.set(this.cfg.authMode);
 
     const redirect = this.route.snapshot.queryParams['redirect'];
+    if (this.cfg.simulation) {
+      void this.router.navigate(['/try'], { queryParams: { redirect }, replaceUrl: true });
+      return;
+    }
     if (redirect) {
       sessionStorage.setItem(REDIRECT_KEY, redirect);
 

@@ -1,3 +1,5 @@
+import { effect } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
 import type { SurfaceSnapshot } from '@flui-cloud/semantic-surface';
 import { CurrentSurfaceService } from './current-surface.service';
 
@@ -59,5 +61,19 @@ describe('CurrentSurfaceService', () => {
     expect(warn.calls.mostRecent().args[0]).toContain('page-a');
     // The write itself is never blocked — only flagged.
     expect(service.current()!.surface.id).toBe('page-b');
+  });
+
+  it('does not run the effect that writes it a second time', () => {
+    const service = TestBed.inject(CurrentSurfaceService);
+    let runs = 0;
+    TestBed.runInInjectionContext(() =>
+      effect(() => {
+        runs += 1;
+        if (runs < 5) service.set(snapshot('page-a'));
+      }),
+    );
+    TestBed.tick();
+    TestBed.tick();
+    expect(runs).toBe(1);
   });
 });

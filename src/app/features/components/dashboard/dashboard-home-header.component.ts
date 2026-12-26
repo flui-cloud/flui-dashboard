@@ -30,10 +30,7 @@ import { FlIcon } from '../../../ui/primitives/icon';
           <span>{{ plural(guestApps().own, 'application') }} of yours</span>
         } @else if (guest()) {
           <span>{{ plural(pulse().totalClusters, 'cluster') }}</span>
-          <span>{{ guestApps().showcase }} in the showcase</span>
-          @if (guestApps().own > 0) {
-            <span>{{ guestApps().own }} of yours</span>
-          }
+          <span>{{ plural(guestApps().own, 'application') }}</span>
         } @else {
           <span>{{ plural(pulse().providersConnected, 'provider') }}</span>
           <span>{{ plural(pulse().totalClusters, 'cluster') }}</span>

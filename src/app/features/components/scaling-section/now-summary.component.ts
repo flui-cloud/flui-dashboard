@@ -124,12 +124,13 @@ const PURCHASE_STATUS: Record<PurchaseState, { tone: StatusTone; label: string }
       </fl-alert>
 
       @if (group().purchaseHeld; as hold) {
-        <fl-alert
-          tone="warning"
-          [title]="hold.until ? 'Machine sold out' : 'Adding a node failed'"
-          data-testid="purchase-held"
-        >
-          @if (hold.until) {
+        <fl-alert tone="warning" [title]="heldTitle()" data-testid="purchase-held">
+          @if (hold.until && hold.cause === 'did-not-join') {
+            <span class="block">
+              A node added {{ heldAge() }} ago never joined the cluster and is given back. Flui
+              tries another one from {{ clockOf(hold.until) }}.
+            </span>
+          } @else if (hold.until) {
             <span class="block">
               The machine was sold out {{ heldAge() }} ago and nothing was created. Flui reads
               availability again at {{ clockOf(hold.until) }}.
@@ -213,6 +214,12 @@ export class ScalingNowSummaryComponent {
   protected clockOf(at: Date): string {
     return at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
   }
+
+  protected readonly heldTitle = computed(() => {
+    const hold = this.group().purchaseHeld;
+    if (!hold?.until) return 'Adding a node failed';
+    return hold.cause === 'did-not-join' ? 'A node never joined' : 'Machine sold out';
+  });
 
   protected readonly heldAge = computed(() => {
     const hold = this.group().purchaseHeld;

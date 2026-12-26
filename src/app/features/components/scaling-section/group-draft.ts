@@ -67,6 +67,12 @@ export class GroupDraft {
     this.state.update((group) => ({ ...group, settleSeconds: next }));
   }
 
+  /** An empty field turns the trigger off. */
+  setMemoryTrigger(value: FieldValue): void {
+    const next = value === null || value === '' ? null : whole(value);
+    this.state.update((group) => ({ ...group, memoryTriggerPercent: next }));
+  }
+
   addRegion(region: string): void {
     this.state.update((group) =>
       group.regions.includes(region) ? group : { ...group, regions: [...group.regions, region] },

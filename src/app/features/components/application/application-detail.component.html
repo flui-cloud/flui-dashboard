@@ -94,6 +94,11 @@
             Everything else you can see in this instance is only yours.
           }
         </fl-alert>
+      } @else if (sandbox.visitor()) {
+        <fl-alert title="Example data">
+          An application of an example company. Its logs and metrics are made up, and agree with
+          each other.
+        </fl-alert>
       } @else if (acc.readOnly) {
         <fl-alert title="Read-only">You have read-only access to this application.</fl-alert>
       }

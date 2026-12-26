@@ -707,6 +707,10 @@ export class ScalingFixtureService extends ScalingApiService {
       shapes: body.shapes ?? base.shapes,
       strategy: body.strategy ?? base.strategy,
       settleSeconds: body.settleSeconds ?? base.settleSeconds,
+      memoryTriggerPercent:
+        body.memoryTriggerPercent === undefined
+          ? base.memoryTriggerPercent
+          : body.memoryTriggerPercent,
       limits: {
         hourlyBillingOnly: body.limits?.hourlyBillingOnly ?? base.limits.hourlyBillingOnly,
         maxMonthlyCost: body.limits?.maxMonthlyCost ?? base.limits.maxMonthlyCost,

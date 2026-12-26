@@ -166,6 +166,23 @@ describe('probing for a guest session', () => {
     expect(answers).toEqual([true]);
     expect(service.inSandbox()).toBeTrue();
   });
+
+  it('holds a visitor to the reads listed for visitors, not to a guest\u2019s', () => {
+    const limits = {
+      areas: [],
+      allowed: [{ routes: ['GET /platform/updates', 'POST /auth/api-keys'], visitor: true }],
+      visitorReads: ['/backups/platform/readiness'],
+    };
+    const service = build();
+    service.probe().subscribe();
+    http.expectOne(`${API}/session`).flush({ ...session, visitor: true });
+    http.expectOne(`${API}/limits`).flush(limits);
+    expect(service.allows('GET', '/backups/platform/readiness')).toBeTrue();
+    expect(service.allows('GET', '/platform/updates')).toBeFalse();
+    expect(service.allows('POST', '/applications')).toBeTrue();
+    expect(service.needsSignIn('POST', '/applications')).toBeTrue();
+    expect(service.needsSignIn('POST', '/auth/api-keys')).toBeFalse();
+  });
 });
 
 describe('what a visitor and a signed-in guest each get', () => {

@@ -10,6 +10,7 @@ import { FlPanel } from '../../../ui/patterns/panel';
 import { FlButton } from '../../../ui/primitives/button';
 import { SpaceEstimate } from '../space/guest-costs.component';
 import { cheapestOf } from '../space/guest-space';
+import { atTheEnd } from './trial-home';
 
 function day(iso: string | null): string {
   if (!iso) return '—';
@@ -40,9 +41,7 @@ function day(iso: string | null): string {
           <fl-kv-item key="Length">{{
             t.days + ' days' + (t.cohort === 'early' ? ', early access' : '')
           }}</fl-kv-item>
-          <fl-kv-item key="At the end"
-            >Applications stop. Their data is kept for a while.</fl-kv-item
-          >
+          <fl-kv-item key="At the end">{{ atTheEnd(t.graceDays) }}</fl-kv-item>
         </fl-key-value>
       } @else {
         <p class="m-0 text-fl-body-sm text-fl-ink-muted">
@@ -78,6 +77,7 @@ export class TrialAsideComponent {
   protected readonly sandbox = inject(SandboxService);
   protected readonly installUrl = INSTALL_FLUI_URL;
   protected readonly day = day;
+  protected readonly atTheEnd = atTheEnd;
 
   private readonly estimate = signal<SpaceEstimate | null>(null);
   protected readonly cheapest = computed(() => cheapestOf(this.estimate()?.options ?? []));

@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { AppConfigService } from '../../core/services/app-config.service';
 
-export type TrialState = 'invited' | 'waiting' | 'active' | 'ended';
+export type TrialState = 'waitlisted' | 'invited' | 'waiting' | 'active' | 'ended';
 
 export interface SandboxTrial {
   id: string;
@@ -18,6 +18,11 @@ export interface SandboxTrial {
   daysLeft: number;
   graceEndsAt: string | null;
   invitedAt: string | null;
+  /** Absent on an older instance, like the three below. */
+  invitationEndsAt?: string | null;
+  suspendedAt?: string | null;
+  suspendedReason?: string | null;
+  closedAt?: string | null;
   note: string | null;
   remindersSent: number[];
   endNotice: 'sent' | 'pending' | 'unreachable' | null;
@@ -60,6 +65,16 @@ export class SandboxTrialsService {
     change: { days?: number; until?: string; note?: string },
   ): Observable<SandboxTrial> {
     return this.http.post<SandboxTrial>(`${this.base}/${encodeURIComponent(ref)}/extend`, change);
+  }
+
+  suspend(ref: string, reason: string): Observable<SandboxTrial> {
+    return this.http.post<SandboxTrial>(`${this.base}/${encodeURIComponent(ref)}/suspend`, {
+      reason,
+    });
+  }
+
+  resume(ref: string): Observable<SandboxTrial> {
+    return this.http.post<SandboxTrial>(`${this.base}/${encodeURIComponent(ref)}/resume`, {});
   }
 
   end(ref: string, note?: string): Observable<SandboxTrial> {

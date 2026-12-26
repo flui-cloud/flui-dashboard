@@ -145,8 +145,9 @@ export interface PurchaseInFlight {
 export interface PurchaseHold {
   failedAt: Date;
   error: string | null;
-  /** Set when the machine was sold out: the hold ends by itself then. */
+  /** Set when the hold ends by itself: sold out, or never joined and given back. */
   until: Date | null;
+  cause?: 'sold-out' | 'did-not-join' | null;
 }
 
 export type CatalogueReadingState =

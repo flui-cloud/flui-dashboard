@@ -159,6 +159,36 @@ const PROVISION: Record<ProvisionMode, { title: string; desc: string }> = {
         {{ d().canProvision() ? 'adds a node.' : 'alerts.' }}
       </span>
     </div>
+
+    <div class="fl-field max-w-xs" data-testid="row-memory-trigger">
+      <app-explain
+        [floating]="true"
+        label="Memory in use"
+        labelClass="fl-field__label"
+        testid="memory-trigger-why"
+      >
+        Small apps reserve less memory than they use, so machines can fill up with nothing waiting.
+        When only one machine is full, apps with no disk of their own start again on another one.
+      </app-explain>
+      <div class="fl-input fl-input--lg">
+        <input
+          type="number"
+          min="50"
+          max="95"
+          class="fl-mono"
+          placeholder="Off"
+          [ngModel]="g().memoryTriggerPercent ?? null"
+          (ngModelChange)="d().setMemoryTrigger($event)"
+          aria-label="Memory in use, in percent, at which a node is added"
+          data-testid="memory-trigger-input"
+        />
+        <span class="text-fl-caption">%</span>
+      </div>
+      <span class="fl-field__hint">
+        {{ d().canProvision() ? 'Adds a node' : 'Alerts' }} when every machine is past this, from 50
+        to 95. Empty is off.
+      </span>
+    </div>
   `,
 })
 export class GroupBoundsRowsComponent {
