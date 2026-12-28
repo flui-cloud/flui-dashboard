@@ -2,6 +2,7 @@ export * from './alert';
 export * from './breadcrumb';
 export * from './chart';
 export * from './copy-id';
+export * from './details';
 export * from './field';
 export * from './filter-bar';
 export * from './key-value';

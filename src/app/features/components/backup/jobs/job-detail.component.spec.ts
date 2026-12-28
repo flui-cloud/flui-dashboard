@@ -115,7 +115,7 @@ describe('the page of a backup job', () => {
   it('says that it is being deleted to whoever opens it later', async () => {
     await render({ metadata: { deletionAskedAt: '2026-12-27T10:00:00.000Z' } });
     expect(text()).toContain('Not deleted yet');
-    expect(text()).toContain('goes on trying to delete it');
+    expect(text()).toContain('goes on trying');
     expect(button()).not.toBeNull();
     expect(element().querySelector('a[href*="kind=database"]')).toBeNull();
   });

@@ -41,9 +41,9 @@ import { PreviewsSaved } from '../ui/previews-saved';
   template: `
     <div class="fl-page" #top>
       <fl-page-header title="Previews of pull requests" [breadcrumb]="breadcrumb()">
-        <span headerMeta>
-          A temporary copy of the stack for each pull request, without its data.
-        </span>
+        @if (!store.plan() && !store.saved()) {
+          <span headerMeta>A temporary copy of the stack for each pull request.</span>
+        }
       </fl-page-header>
 
       @if (source.state() === 'loading' || (mayChange() && !store.read() && !store.error())) {
@@ -202,11 +202,11 @@ export class EditPreviewsPage {
   protected readonly yesToLose = computed(() => removalText(this.store.plan()!).yes);
   protected readonly yes = computed(() =>
     [
-      this.store.touches() ? 'Change the repositories as written above.' : '',
-      this.store.on() ? 'Let Flui do the rest by itself, in my name.' : '',
+      this.store.touches() ? 'Change the repositories' : '',
+      this.store.on() ? 'Let Flui do this in my name' : '',
     ]
       .filter(Boolean)
-      .join(' '),
+      .join('. '),
   );
 
   private readonly top = viewChild.required<ElementRef<HTMLElement>>('top');

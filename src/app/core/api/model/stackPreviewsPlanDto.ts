@@ -13,6 +13,7 @@ import { CopyPlanToConfirmDto } from './copyPlanToConfirmDto';
 import { CopyPlanVariableDto } from './copyPlanVariableDto';
 import { PreviewWorkflowChangeDto } from './previewWorkflowChangeDto';
 import { PreviewRemovedNowDto } from './previewRemovedNowDto';
+import { PreviewNoteDto } from './previewNoteDto';
 
 
 export interface StackPreviewsPlanDto { 
@@ -85,6 +86,10 @@ export interface StackPreviewsPlanDto {
      */
     needed: Array<CopyPlanNeededDto>;
     notes: Array<string>;
+    /**
+     * `notes` in the same order, each with a code.
+     */
+    noted: Array<PreviewNoteDto>;
     /**
      * The instances that go away once this is saved, because their pull request is closed already or, when last backups are turned off, because their end has come and nothing else kept them. The data goes with them, but for the databases of those with `backedUp`. Empty when none does. Null when GitHub did not say which: `notes` tells it.
      */

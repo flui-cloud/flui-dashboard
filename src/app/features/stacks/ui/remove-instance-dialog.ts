@@ -2,12 +2,14 @@ import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { Component, computed, inject, resource, signal } from '@angular/core';
 import { FlDialog } from '../../../ui/overlays/dialog-frame';
 import { FlAlert } from '../../../ui/patterns/alert';
+import { FlDetails } from '../../../ui/patterns/details';
 import { FlErrorState, FlLoadingState } from '../../../ui/patterns/states';
 import { FlButton } from '../../../ui/primitives/button';
 import { CopiesService } from '../data/copies.service';
 import { Problem, copyErrorText, problemOf } from '../data/copy-errors';
 import type { InstancePageStore } from '../data/instance-page.store';
 import { LastBackupPlanned } from './last-backup-planned';
+import { Notes } from './notes';
 
 export interface Removing {
   readonly store: InstancePageStore;
@@ -17,10 +19,19 @@ export interface Removing {
 
 @Component({
   selector: 'app-remove-instance-dialog',
-  imports: [FlAlert, FlButton, FlDialog, FlErrorState, FlLoadingState, LastBackupPlanned],
+  imports: [
+    FlAlert,
+    FlButton,
+    FlDialog,
+    FlErrorState,
+    FlLoadingState,
+    LastBackupPlanned,
+    Notes,
+    FlDetails,
+  ],
   template: `
     <fl-dialog [title]="'Remove ' + instance.name + '?'">
-      <p>Everything in it goes. The stack it came from does not change.</p>
+      <p>Everything in it goes. The stack stays as it is.</p>
       @if (preview.error(); as error) {
         <fl-error-state
           title="Could not read what it holds"
@@ -41,9 +52,7 @@ export interface Removing {
           }
         </dl>
         @if (!what.volumesKnown) {
-          <fl-alert tone="warning" title="Its volumes could not be read">
-            There may be data in it.
-          </fl-alert>
+          <fl-alert tone="warning" title="Its volumes could not be read: there may be data in it" />
         }
         @if (what.lastBackup; as last) {
           @if (last.possible) {
@@ -58,23 +67,27 @@ export interface Removing {
               <span>Back up its databases first</span>
             </label>
             <app-last-backup-planned class="pl-6" [plan]="last" />
+            @if (backsUp()) {
+              <p class="font-medium" role="status" data-testid="last-backup-loses">
+                Only these are kept. All other data is lost.
+              </p>
+            }
           } @else {
             <p class="font-medium">No last backup can be made</p>
           }
-          @if (last.reason) {
-            <p class="text-fl-body-sm text-fl-ink-muted" data-testid="last-backup-reason">
-              {{ last.reason }}
-            </p>
-          }
+          <fl-details
+            [label]="last.possible ? 'How it goes' : 'Why'"
+            about="the last backup"
+            [items]="last.reason ? [last.reason] : []"
+            data-testid="last-backup-reason"
+          />
         }
         @if (what.dataWarning && !backsUp()) {
-          <fl-alert tone="warning" title="Its data cannot be recovered">{{
-            what.dataWarning
-          }}</fl-alert>
+          <fl-alert tone="warning" title="Its data cannot be recovered">
+            <fl-details about="on the data that is lost" [items]="[what.dataWarning]" />
+          </fl-alert>
         }
-        @for (note of what.notes; track note) {
-          <p class="text-fl-body-sm text-fl-ink-muted">{{ note }}</p>
-        }
+        <app-notes label="Read before removing" [notes]="what.notes" />
       }
       @if (problem(); as wrong) {
         <fl-alert tone="error" [title]="wrong.title">{{ wrong.text }}</fl-alert>

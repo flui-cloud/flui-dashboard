@@ -95,3 +95,42 @@
 .fl-toolbar .fl-input {
   min-width: 260px;
 }
+@media (max-width: 639px) {
+  .fl-table--cards,
+  .fl-table--cards tbody {
+    display: block;
+  }
+  .fl-table--cards thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .fl-table--cards tbody tr {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px var(--fl-space-4);
+    border-bottom: 1px solid var(--fl-border-subtle);
+  }
+  .fl-table--cards tbody tr:last-child {
+    border-bottom: 0;
+  }
+  .fl-table--cards tbody th,
+  .fl-table--cards tbody td {
+    padding: 0;
+    border: 0;
+    white-space: normal;
+  }
+  .fl-table--cards tbody th {
+    font-size: 14px;
+  }
+  .fl-table--cards td[data-label]::before {
+    content: attr(data-label) ' ';
+    color: var(--fl-ink-muted);
+  }
+  .fl-table--cards td.is-none {
+    display: none;
+  }
+}

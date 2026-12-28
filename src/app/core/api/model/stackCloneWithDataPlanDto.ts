@@ -7,6 +7,7 @@
  * https://openapi-generator.tech
  * Do not edit the class manually.
  */
+import { CopyNoteDto } from './copyNoteDto';
 import { RealDataPlanDto } from './realDataPlanDto';
 import { CopyBlockedDto } from './copyBlockedDto';
 import { CopyPlanRefusalDto } from './copyPlanRefusalDto';
@@ -60,6 +61,10 @@ export interface StackCloneWithDataPlanDto {
      */
     taken: Array<string>;
     notes: Array<string>;
+    /**
+     * `notes` in the same order, each with a code.
+     */
+    noted: Array<CopyNoteDto>;
     /**
      * True when the copy is given a key of the original, and so may not reach the internet.
      */

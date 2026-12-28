@@ -23,12 +23,9 @@ import { InstanceData } from './instance-data';
         data-testid="copied-data"
       >
         <span class="flex flex-col gap-1">
-          <span>
-            Copied from {{ copied.from }} on {{ on(copied.at) }}. Flui does not follow what became
-            of it since.
-          </span>
+          <span>Copied from {{ copied.from }} on {{ on(copied.at) }}.</span>
           @if (copied.notAnonymized) {
-            <span>Whoever may use this stack may read names and addresses of real people.</span>
+            <span>Whoever may use this stack can read names and addresses of real people.</span>
           }
           @if (mayReach(copied.reachesOriginal)) {
             <span data-testid="not-separate">{{ notSeparate }}</span>

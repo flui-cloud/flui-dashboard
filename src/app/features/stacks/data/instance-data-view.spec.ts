@@ -61,7 +61,7 @@ describe('what ran on the data of an instance', () => {
   });
 
   it('says for how long all of it stops, as far as it is known', () => {
-    expect(stopsToSave(testData())).toContain('not measured yet');
+    expect(stopsToSave(testData())).toContain('For how long?');
     expect(stopsToSave(testData({ saveMinutes: 1 }))).toBe('For about 1 minute, as last measured.');
     const savedAt = '2026-12-27T10:00:00Z';
     expect(goesBack(testData({ savedAt, restoreMinutes: 12 }))).toContain(
@@ -72,7 +72,7 @@ describe('what ran on the data of an instance', () => {
   it('says what a restore does not bring back', () => {
     const line = 'What "cache" has is in memory only.';
     const said = goesBack(testData({ savedAt: '2026-12-27T10:00:00Z', notKept: [line] }));
-    expect(said).toContain('What was written since is lost');
+    expect(said).toMatch(/^What was written since .* is lost\./);
     expect(said).toContain(line);
   });
 

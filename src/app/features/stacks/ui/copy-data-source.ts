@@ -23,19 +23,19 @@ import { needsDataRole } from '../data/real-data';
                   (change)="withData.set(option.real)"
                   [attr.data-testid]="option.id"
                 />
-                <span class="fl-radiocard__text"
-                  ><span class="fl-radiocard__title">{{ option.title }}</span
-                  ><span class="fl-radiocard__desc">{{ option.what }}</span></span
-                >
+                <span class="fl-radiocard__text">
+                  <span class="fl-radiocard__title">{{ option.title }}</span>
+                  @if (option.what) {
+                    <span class="fl-radiocard__desc">{{ option.what }}</span>
+                  }
+                </span>
               </label>
             }
           </div>
         </fieldset>
       } @else {
-        <p class="text-fl-body">It starts empty, or with the sample data flui.yaml prepares.</p>
-        <p class="mt-1 text-fl-body-sm text-fl-ink-muted" data-testid="no-real-data">
-          {{ needsRole }}
-        </p>
+        <p class="text-fl-body">Empty or sample data</p>
+        <p class="text-fl-body-sm text-fl-ink-muted" data-testid="no-real-data">{{ needsRole }}</p>
       }
     </fl-panel>
   `,
@@ -46,19 +46,19 @@ export class CopyDataSource {
   readonly disabled = input(false);
 
   protected readonly mayCopy = computed(() => this.permissions.can('data:copy'));
-  protected readonly needsRole = needsDataRole('Starting with the data of the original');
+  protected readonly needsRole = needsDataRole('Data of the original');
   protected readonly options = [
     {
       id: 'data-empty',
       real: false,
       title: 'Empty or sample data',
-      what: 'Nothing the original wrote is copied.',
+      what: '',
     },
     {
       id: 'data-real',
       real: true,
       title: 'Data of the original',
-      what: 'Its real data, that of people included. You choose what is copied and from when, and confirm.',
+      what: 'Real data, that of people included',
     },
   ];
 }

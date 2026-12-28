@@ -22,7 +22,7 @@ describe('what would be copied of the original', () => {
     const { choices, ...plan } = testRealPlan(over);
     choose.calls.reset();
     TestBed.configureTestingModule({
-      providers: [{ provide: RealDataDraft, useValue: { choose } }],
+      providers: [{ provide: RealDataDraft, useValue: { choose, stops: () => false } }],
     });
     fixture = TestBed.createComponent(RealDataPlanView);
     fixture.componentRef.setInput('plan', {
@@ -48,7 +48,7 @@ describe('what would be copied of the original', () => {
   it('says nothing of backups where there can be none', () => {
     render({});
     expect(options('data-choice')).toEqual(['Copied', 'Starts empty']);
-    expect(byId('data-moment-of')!.textContent).toContain('As it is in the original now');
+    expect(byId('data-moment-of')).toBeNull();
     expect(byId('data-backup')).toBeNull();
     expect(byId('no-backup')).toBeNull();
   });
@@ -85,7 +85,7 @@ describe('what would be copied of the original', () => {
     expect(byId<HTMLSelectElement>('data-choice')!.value).toBe('fresh');
     expect(byId('data-backup')).toBeNull();
     expect(byId('data-moment')).toBeNull();
-    expect(byId('data-moment-of')!.textContent).toContain('a new backup, which is taken first');
+    expect(byId('data-moment-of')).toBeNull();
   });
 
   it('never offers what is there now on another cluster', () => {
@@ -188,7 +188,7 @@ describe('what would be copied of the original', () => {
       { origins: ['live', 'backup'], backups, moments: true, from: 'backup', artifactId: 'b1', at },
       filled(at),
     );
-    expect(byId('data-moment-of')!.textContent).toMatch(/As it was on .*, from the backup of /);
+    expect(byId('data-moment-of')!.textContent).toMatch(/^As it was on 20 Dec 2026/);
     expect(byId<HTMLSelectElement>('data-backup')!.value).toBe('b1');
     pick('data-backup', 'b2');
     expect(choose.calls.mostRecent().args[0]).toEqual({
@@ -221,6 +221,6 @@ describe('what would be copied of the original', () => {
       filled('2026-12-20T03:00:00Z'),
     );
     expect(byId<HTMLSelectElement>('data-backup')!.value).toBe('b1');
-    expect(byId('data-moment-of')!.textContent).toContain('when the backup was taken');
+    expect(byId('data-moment-of')!.textContent).toMatch(/^As it was on 20 Dec 2026/);
   });
 });

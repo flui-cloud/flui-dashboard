@@ -8,6 +8,7 @@ import {
   input,
   model,
 } from '@angular/core';
+import { FlDetails } from '../../../ui/patterns/details';
 import { FlField } from '../../../ui/patterns/field';
 import { FlButton } from '../../../ui/primitives/button';
 import {
@@ -25,9 +26,9 @@ import {
 /** What an instance can reach, for one and for all those of a stack. */
 @Component({
   selector: 'app-network-editor',
-  imports: [FlButton, FlField],
+  imports: [FlDetails, FlButton, FlField],
   template: `
-    <fl-field label="It can reach" for="network-mode" [hint]="means()">
+    <fl-field label="It can reach" for="network-mode" [hint]="hint()">
       <span class="fl-select-wrap">
         <select
           id="network-mode"
@@ -43,6 +44,9 @@ import {
           }
         </select>
       </span>
+      @if (means(); as text) {
+        <fl-details label="What this means" about="for the network" [items]="[text]" />
+      }
     </fl-field>
     @if (draft().mode === 'listed') {
       <fieldset class="flex flex-col gap-3" data-testid="listed-addresses">
@@ -112,6 +116,8 @@ export class NetworkEditor {
   private readonly injector = inject(Injector);
   readonly draft = model.required<NetworkDraft>();
   readonly usual = input('As usual');
+  readonly hint = input<string>();
+  /** What the API says of the choice, for who asks. */
   readonly means = input<string>();
   /** What the list starts from when it is chosen. */
   readonly from = input<readonly AddressText[]>([]);

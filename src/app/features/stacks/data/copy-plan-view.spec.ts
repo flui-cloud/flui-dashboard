@@ -1,24 +1,29 @@
-import { testClonePlan, testInstancePlan } from '../testing/copy-fixture';
-import { countsText, needText, networkNote, roomText } from './copy-plan-view';
+import { LIMITS, testInstancePlan } from '../testing/copy-fixture';
+import { countsText, needText, roomState } from './copy-plan-view';
 
 describe('what is said of a copy before it is made', () => {
-  it('says what it needs and where the limits are', () => {
+  it('says what it needs in numbers', () => {
     expect(needText({ cpuMillicores: 1500, memoryMi: 3072, storageMi: 10240 })).toBe(
-      'It needs 1.5 cores, 3 GiB of memory and 10 GiB of volumes.',
+      '1.5 cores, 3 GiB of memory, 10 GiB of volumes',
     );
     expect(needText({ cpuMillicores: 1000, memoryMi: 512, storageMi: 0 })).toBe(
-      'It needs 1 core and 512 MiB of memory.',
+      '1 core, 512 MiB of memory',
     );
-    expect(countsText(testInstancePlan())).toContain('1 of 3 for this stack');
-    expect(countsText({})).toBeNull();
-    expect(roomText('new_server')).toContain('may cost money');
   });
 
-  it('repeats what the API says of the networks, only for a copy that reaches the original', () => {
-    const said = 'Nothing separates the networks of the two in one project.';
-    expect(networkNote(testClonePlan({ reachesOriginal: true, notes: ['Other.', said] }))).toBe(
-      said,
-    );
-    expect(networkNote(testClonePlan({ notes: [said] }))).toBeNull();
+  it('counts the instances where the fewest are left', () => {
+    expect(countsText(testInstancePlan())).toBe('1 of 3 in this stack');
+    const counted = { stack: 1, project: 1, installation: LIMITS.perInstallation - 1 };
+    expect(countsText(testInstancePlan({ counted }))).toBe('9 of 10 in all');
+    expect(countsText({})).toBeNull();
+  });
+
+  it('says that a server may cost money, and when nobody knows whether there is room', () => {
+    expect(roomState('new_server')).toEqual({
+      tone: 'warning',
+      label: 'Waits for a new server, which may cost money',
+    });
+    expect(roomState(null)?.label).toBe('Not known');
+    expect(roomState('none')).toBeNull();
   });
 });

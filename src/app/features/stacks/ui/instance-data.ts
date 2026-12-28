@@ -1,16 +1,19 @@
 import { Component, computed, input, signal } from '@angular/core';
+import { FlDetails } from '../../../ui/patterns/details';
 import { FlPanel } from '../../../ui/patterns/panel';
 import { FlButton } from '../../../ui/primitives/button';
 import { FlStatus } from '../../../ui/primitives/status';
 import { DataOfInstance, dataSteps } from '../data/instance-data-view';
 import { moment } from '../data/instance-view';
+import { Notes } from './notes';
+import { Said } from './said';
 
 const SHOWN = 8;
 
 /** What Flui ran on the data of an instance, what it left out, and what it keeps of it. */
 @Component({
   selector: 'app-instance-data',
-  imports: [FlButton, FlPanel, FlStatus],
+  imports: [FlButton, FlPanel, FlStatus, Notes, Said, FlDetails],
   template: `
     <fl-panel title="Data" [flush]="true" data-testid="instance-data">
       <ul class="divide-y divide-fl-border-subtle text-fl-body">
@@ -19,8 +22,10 @@ const SHOWN = 8;
             All its data was saved on {{ on(at) }}
           </li>
         }
-        @for (note of data().notes; track $index) {
-          <li class="px-4 py-2.5 text-fl-ink-muted" data-testid="data-note">{{ note }}</li>
+        @if (data().notes.length) {
+          <li class="px-4 py-1.5" data-testid="data-notes">
+            <app-notes label="Notes on its data" [notes]="data().notes" />
+          </li>
         }
         @if (earlier(); as count) {
           <li class="px-4 py-1.5">
@@ -42,19 +47,19 @@ const SHOWN = 8;
               </span>
             </span>
             @if (step.reason) {
-              <span class="text-fl-body-sm">{{ step.reason }}</span>
+              <app-said class="text-fl-body-sm" [text]="step.reason" />
             }
             @if (step.log) {
-              <details class="text-fl-body-sm" [open]="step.tells">
-                <summary class="cursor-pointer text-fl-ink-muted">
-                  {{ step.tells ? 'What came along' : 'What it printed' }}
-                </summary>
+              <fl-details
+                [label]="step.tells ? 'What came along' : 'What it printed'"
+                [about]="step.label"
+              >
                 <pre
                   class="fl-mono m-0 mt-1.5 max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-fl-md border border-fl-border bg-fl-surface-subtle p-3"
                   tabindex="0"
                   data-testid="data-log"
                   >{{ step.log }}</pre>
-              </details>
+              </fl-details>
             }
           </li>
         }

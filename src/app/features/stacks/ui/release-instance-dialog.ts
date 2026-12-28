@@ -10,8 +10,9 @@ import { FlStatus } from '../../../ui/primitives/status';
 import { promotionErrorText } from '../../components/application/app-promotion';
 import { AppPromotionPreview } from '../../components/application/app-promotion-preview';
 import type { InstancePageStore } from '../data/instance-page.store';
-import { ReleaseOutcome, releaseEach, warningsAmong } from '../data/instance-release';
+import { ReleaseOutcome, leftOutOf, releaseEach } from '../data/instance-release';
 import { InstanceReleasesService } from '../data/instance-releases.service';
+import { Said } from './said';
 
 /** All that was tried together goes together, unless somebody takes a component out. */
 @Component({
@@ -24,6 +25,7 @@ import { InstanceReleasesService } from '../data/instance-releases.service';
     FlErrorState,
     FlLoadingState,
     FlStatus,
+    Said,
   ],
   template: `
     <fl-dialog title="Release this version" [wide]="true">
@@ -43,7 +45,7 @@ import { InstanceReleasesService } from '../data/instance-releases.service';
                 />
               </span>
               @if (one.error) {
-                <span class="text-fl-body-sm text-fl-ink-muted">{{ one.error }}</span>
+                <app-said class="text-fl-body-sm text-fl-ink-muted" [text]="one.error" />
               }
             </li>
           }
@@ -53,10 +55,7 @@ import { InstanceReleasesService } from '../data/instance-releases.service';
           [title]="started() ? 'Only part of it was released' : 'Nothing was released'"
         >
           @if (started()) {
-            The stack now runs only part of what was tried together. Release the rest, or roll back
-            what started from the history of each application.
-          } @else {
-            The stack still runs what it ran before.
+            Release the rest, or roll back what started.
           }
         </fl-alert>
       } @else if (found.error()) {
@@ -71,13 +70,10 @@ import { InstanceReleasesService } from '../data/instance-releases.service';
       } @else if (found.value(); as what) {
         @if (!what.releases.length) {
           <p data-testid="nothing-to-release">
-            {{ what.stack }} already runs what this instance runs. There is nothing to release.
+            {{ what.stack }} already runs what this instance runs.
           </p>
         } @else {
-          <p>
-            {{ what.stack }} would run the exact images tried here, without building them again.
-            Each is an ordinary release that can be rolled back.
-          </p>
+          <p>{{ what.stack }} gets the images tried here. Each can be rolled back.</p>
           @for (one of what.releases; track one.component) {
             <section
               class="flex flex-col gap-3 border-t border-fl-border-subtle pt-3"
@@ -95,7 +91,7 @@ import { InstanceReleasesService } from '../data/instance-releases.service';
               @if (!left().has(one.component)) {
                 <app-promotion-preview
                   [plan]="one.preview"
-                  [warnings]="warnings(one)"
+                  [othersAreSaid]="true"
                   [disabled]="sending()"
                   [accepted]="accepted().has(one.component)"
                   (acceptedChange)="accept(one.component, $event)"
@@ -104,21 +100,27 @@ import { InstanceReleasesService } from '../data/instance-releases.service';
             </section>
           }
           @if (refused()) {
-            <fl-alert tone="warning" title="Nothing starts like this" data-testid="release-held">
-              All those selected have to be possible. Take out the ones that are not to release the
-              others.
-            </fl-alert>
+            <fl-alert
+              tone="warning"
+              title="Take out what cannot be released"
+              data-testid="release-held"
+            />
+          } @else if (leftOut(); as names) {
+            <fl-alert
+              tone="warning"
+              [title]="'Tried together, left out: ' + names"
+              data-testid="release-left-out"
+            />
           }
         }
         @if (what.unknown.length) {
           <p class="text-fl-body-sm text-fl-ink-muted" data-testid="release-unknown">
-            Left as they are, because Flui has no record of their exact image:
-            {{ what.unknown.join(', ') }}.
+            Not released, exact image not known: {{ what.unknown.join(', ') }}
           </p>
         }
         @if (what.nowhere.length) {
           <p class="text-fl-body-sm text-fl-ink-muted">
-            Not in {{ what.stack }}, or not for you to see: {{ what.nowhere.join(', ') }}.
+            Not in {{ what.stack }}, or not visible to you: {{ what.nowhere.join(', ') }}
           </p>
         }
       }
@@ -166,6 +168,7 @@ export class ReleaseInstanceDialog {
       ? this.found.value().releases.filter(({ component }) => !this.left().has(component))
       : [],
   );
+  protected readonly leftOut = computed(() => leftOutOf(this.chosen()).join(', '));
   protected readonly refused = computed(() => this.chosen().some((one) => !one.preview.possible));
   protected readonly ready = computed(
     () =>
@@ -177,8 +180,6 @@ export class ReleaseInstanceDialog {
       this.chosen().every((one) => !one.preview.confirmation || this.accepted().has(one.component)),
   );
 
-  protected readonly warnings = (one: Parameters<typeof warningsAmong>[0]) =>
-    warningsAmong(one, this.chosen());
   protected readonly wording = (error: Error | undefined) =>
     promotionErrorText(error?.cause ?? error);
 
@@ -211,7 +212,7 @@ export class ReleaseInstanceDialog {
     }
     this.toast.showSuccess({
       title: done.length === 1 ? 'Release started' : `${done.length} releases started`,
-      message: `${done.map(({ component }) => component).join(', ')}: the history of each application says how it goes.`,
+      message: `${done.map(({ component }) => component).join(', ')}: follow it in the history of each application.`,
     });
     this.ref.close();
   }

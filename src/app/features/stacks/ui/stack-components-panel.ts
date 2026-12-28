@@ -19,20 +19,20 @@ import type { ComponentView } from '../data/stack-view';
         />
       } @else {
         <div class="fl-table-wrap">
-          <table flTable>
-            <thead>
-              <tr>
-                <th scope="col">Component</th>
-                <th scope="col">Application</th>
-                <th scope="col">Type</th>
-                <th scope="col">Status</th>
+          <table flTable class="fl-table--cards" role="table">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th scope="col" role="columnheader">Component</th>
+                <th scope="col" role="columnheader">Application</th>
+                <th scope="col" role="columnheader">Type</th>
+                <th scope="col" role="columnheader">Status</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               @for (c of components(); track c.name) {
-                <tr data-testid="stack-component">
-                  <th scope="row">{{ c.name }}</th>
-                  <td class="whitespace-normal">
+                <tr role="row" data-testid="stack-component">
+                  <th scope="row" role="rowheader">{{ c.name }}</th>
+                  <td role="cell" data-label="Application" class="whitespace-normal">
                     <a
                       class="fl-link"
                       [routerLink]="c.open.commands"
@@ -53,8 +53,10 @@ import type { ComponentView } from '../data/stack-view';
                       </div>
                     }
                   </td>
-                  <td>{{ c.kind }}</td>
-                  <td><fl-status [tone]="c.status.tone" [label]="c.status.label" /></td>
+                  <td role="cell" data-label="Type">{{ c.kind }}</td>
+                  <td role="cell" data-label="Status">
+                    <fl-status [tone]="c.status.tone" [label]="c.status.label" />
+                  </td>
                 </tr>
               }
             </tbody>

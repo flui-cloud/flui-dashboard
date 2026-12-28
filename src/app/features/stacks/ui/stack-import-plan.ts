@@ -4,11 +4,13 @@ import { FlField } from '../../../ui/patterns/field';
 import { FlPanel } from '../../../ui/patterns/panel';
 import { FlStatus } from '../../../ui/primitives/status';
 import { StackImportStore } from '../data/stack-import.store';
+import { Notes } from './notes';
+import { Said } from './said';
 
 /** What the file holds, one line each, with the value or the choice each line waits for. */
 @Component({
   selector: 'app-stack-import-plan',
-  imports: [FlAlert, FlField, FlPanel, FlStatus],
+  imports: [FlAlert, FlField, FlPanel, FlStatus, Notes, Said],
   template: `
     @if (store.variablesHidden()) {
       <fl-alert title="Mask mode is on">
@@ -27,7 +29,7 @@ import { StackImportStore } from '../data/stack-import.store';
               <fl-status [tone]="row.tone" [label]="row.label" />
             </div>
             @if (row.message) {
-              <p class="text-fl-body-sm">{{ row.message }}</p>
+              <app-said class="text-fl-body-sm" [text]="row.message" />
             }
             @if (row.variables.length && !store.variablesHidden()) {
               <div class="grid gap-3 md:grid-cols-2">
@@ -65,7 +67,7 @@ import { StackImportStore } from '../data/stack-import.store';
                 />
               </div>
               @if (row.message) {
-                <p class="text-fl-body-sm">{{ row.message }}</p>
+                <app-said class="text-fl-body-sm" [text]="row.message" />
               }
               @if (!row.found || store.chosenFor(row.name)) {
                 <span class="fl-select-wrap max-w-sm">
@@ -91,9 +93,7 @@ import { StackImportStore } from '../data/stack-import.store';
         </ul>
       </fl-panel>
     }
-    @for (note of store.outcome()!.notes; track note) {
-      <p class="text-fl-body-sm text-fl-ink-muted">{{ note }}</p>
-    }
+    <app-notes label="Notes on this file" [notes]="store.outcome()!.notes" />
   `,
   host: { class: 'fl-stack' },
 })

@@ -4,6 +4,7 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { CopiesService, InstanceRemoval } from '../data/copies.service';
 import { answered, testInstance, testLastBackup } from '../testing/copy-fixture';
+import { inView } from '../testing/in-view';
 import { RemoveInstanceDialog } from './remove-instance-dialog';
 
 const HOLDS: InstanceRemoval = {
@@ -60,6 +61,7 @@ describe('removing a temporary instance', () => {
     expect(text()).toContain('db (postgres)');
     expect(text()).toContain('data of db, 10 GiB');
     expect(text()).toContain('What was written in it is lost.');
+    expect(inView(fixture.nativeElement)).toContain('Its data cannot be recovered');
     button().click();
     await answered(fixture);
     expect(remove).toHaveBeenCalled();
@@ -78,12 +80,16 @@ describe('removing a temporary instance', () => {
 
     it('says what is kept, where, until when, and what is not, before it is asked for', async () => {
       await render(async () => HOLDS);
-      expect(text()).toContain('Kept 30 days, then deleted: until 27 Jan');
+      expect(text()).toContain('Kept until 27 Jan');
       expect(text()).toContain('db, in backups-eu');
       expect(text()).toContain('"files": its files are not backed up.');
+      expect(inView(fixture.nativeElement)).toContain('Lost all the same');
       expect(box().checked).toBeFalse();
+      const loses = 'Only these are kept. All other data is lost.';
+      expect(inView(fixture.nativeElement)).not.toContain(loses);
       box().click();
       fixture.detectChanges();
+      expect(inView(fixture.nativeElement)).toContain(loses);
       expect(button().textContent).toContain('Back up, then remove');
       await press();
       expect(remove).toHaveBeenCalledOnceWith(true);

@@ -16,6 +16,7 @@ import {
   testRealData,
   testRealPlan,
 } from '../testing/copy-fixture';
+import { inView } from '../testing/in-view';
 import { InstanceDialogs } from '../ui/instance-dialogs';
 import { InstancePage } from './instance-page';
 
@@ -43,6 +44,7 @@ describe('the page of a temporary instance', () => {
   const button = (label: string) =>
     Array.from(element().querySelectorAll('button')).find((b) => b.textContent?.includes(label));
   const settle = () => answered(fixture);
+  const asked = jasmine.createSpy('confirm').and.resolveTo(true);
 
   async function render(over: Partial<InstanceDetail>, may = ALL): Promise<void> {
     copies = jasmine.createSpyObj<CopiesService>('CopiesService', [
@@ -67,7 +69,7 @@ describe('the page of a temporary instance', () => {
         { provide: StacksService, useValue: { projectIds: async () => ['p1'] } },
         { provide: PermissionService, useValue: { can: (key: string) => may.includes(key) } },
         { provide: AuthService, useValue: { currentUser: signal({ userId: 'me' }) } },
-        { provide: ConfirmService, useValue: { confirm: async () => true } },
+        { provide: ConfirmService, useValue: { confirm: asked } },
         { provide: ClusterService, useValue: { clusters: signal([{ id: 'c1', name: 'main' }]) } },
         {
           provide: ActivatedRoute,
@@ -132,7 +134,20 @@ describe('the page of a temporary instance', () => {
     act('sleep');
     await settle();
     expect(copies.sleep).toHaveBeenCalledTimes(1);
-    expect(text()).toContain('Nothing of it runs.');
+    expect(text()).toContain('Its data is kept.');
+  });
+
+  it('says that a visit wakes it up only when there is an address to visit', async () => {
+    for (const addresses of [[{ component: 'web', url: 'https://try.example.com' }], null]) {
+      TestBed.resetTestingModule();
+      await render({ addresses });
+      copies.sleep.and.resolveTo(testInstance({ state: 'asleep', asleep: ASLEEP }));
+      act('sleep');
+      await settle();
+      const { body } = asked.calls.mostRecent().args[0];
+      expect(body.includes('A visit wakes it up')).toBe(!!addresses);
+      expect(body).toContain('Its data');
+    }
   });
 
   it('asleep, holds back what needs it awake and says why, but not its end', async () => {
@@ -251,7 +266,9 @@ describe('the page of a temporary instance', () => {
         fresh: true,
       };
       await render({ realData: testRealData({ state: 'copying', choices: [choice] }) });
-      expect(byId('copy-real-data')!.textContent).toContain('It comes from a new backup');
+      expect(byId('copy-real-data')!.textContent).toContain(
+        'from a new backup, which is taken first',
+      );
     });
 
     it('says how far the copy is', async () => {
@@ -259,7 +276,7 @@ describe('the page of a temporary instance', () => {
         state: 'preparing',
         realData: testRealData({ state: 'copying', copiedAt: null, databases: [] }),
       });
-      expect(byId('real-stage')?.textContent).toContain('It is being copied');
+      expect(byId('real-stage')?.textContent).toContain('Being copied');
     });
 
     it('has no mark once other data took its place', async () => {
@@ -292,7 +309,7 @@ describe('the page of a temporary instance', () => {
         { component: 'cache', use: 'empty' as const },
       ];
       await render({ realData: testRealData({ choices }) });
-      expect(byId('real-empty')!.textContent).toContain('started empty: cache');
+      expect(byId('real-inside')!.textContent).toContain('started empty: cache');
     });
 
     it('says which role is missing to take that data, and offers nothing with an older API', async () => {
@@ -505,7 +522,7 @@ describe('the page of a temporary instance', () => {
       await render({ state, newBackups });
       expect(said()).toEqual([
         jasmine.stringMatching(
-          /loads the backup of db taken on .* \(3 days ago\), for the earlier/,
+          /loads the backup of db taken on .* \(3 days ago\), not a newer one/,
         ),
       ]);
       TestBed.resetTestingModule();
@@ -551,7 +568,7 @@ describe('the page of a temporary instance', () => {
     expect(text()).toContain('It works on addresses, not on names.');
     expect(byId('open-to-anybody')!.textContent).toContain('without signing in');
     expect(byId('open-to-anybody')!.textContent).toContain(
-      'Anybody who opens it uses "mail" of the original through it.',
+      'and use "mail" of the original through it',
     );
     expect(byId('address-keys')).toBeNull();
   });
@@ -649,9 +666,11 @@ describe('the page of a temporary instance', () => {
     });
 
     it('says that it wakes up for it', async () => {
-      const lastBackup = testLastBackup({ state: 'waking', reason: null, databases: [] });
+      const said = { reason: null, databases: [], automatic: false };
+      const lastBackup = testLastBackup({ state: 'waking', ...said });
       await render({ state: 'preparing', asleep: { ...ASLEEP, by: 'idle' }, lastBackup });
-      expect(text()).toContain('It wakes up for its last backup');
+      expect(text()).toContain('It wakes up for its last backup, then goes away');
+      expect(text()).not.toContain('Its end came');
       expect(text()).toContain('Waking up');
     });
 
@@ -659,7 +678,8 @@ describe('the page of a temporary instance', () => {
       const reason = 'It could not be woken: there is no room.';
       const lastBackup = testLastBackup({ state: 'asleep', reason });
       await render({ state: 'asleep', asleep: { ...ASLEEP, by: 'idle' }, lastBackup });
-      expect(text()).toContain('Nothing was removed.');
+      expect(inView(element())).toContain('Nothing was removed. Why');
+      expect(inView(element())).not.toContain(reason);
       expect(text()).toContain(reason);
     });
   });

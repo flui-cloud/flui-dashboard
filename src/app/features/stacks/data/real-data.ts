@@ -36,20 +36,17 @@ export const markOf = ({ notAnonymized }: Pick<RealData, 'notAnonymized'>): Mark
 
 /** How far the copy is, for one that is not in use yet or no longer there. */
 const STAGES: Record<RealData['state'], string> = {
-  waiting: 'It is not copied yet.',
-  copying: 'It is being copied. Only what holds data runs meanwhile, and no address answers.',
-  preparing:
-    'It is copied, and the steps of flui.yaml for copied data run on it. Only what holds data runs meanwhile, and no address answers.',
+  waiting: 'Not copied yet.',
+  copying: 'Being copied. No address answers meanwhile.',
+  preparing: 'Copied. The steps of flui.yaml run on it, and no address answers meanwhile.',
   ready: '',
-  clearing: 'The copy did not succeed and is being removed. Some of it may still be there.',
-  cleared: 'What was copied was removed, and nothing of it runs.',
-  saved:
-    'Other data took its place. What was saved of the copy is still there, and goes with the instance.',
+  clearing: 'The copy failed and is being removed. Some of it may still be there.',
+  cleared: 'What was copied was removed.',
+  saved: 'What was saved of it is still there, and goes with the instance.',
   gone: 'Other data took its place.',
 };
 
-const ALSO_SAVED =
-  'What was saved before an update has data of the original in it too, and goes with the instance.';
+const ALSO_SAVED = 'What was saved before an update holds it too, and goes with the instance.';
 
 export function stageText({ state, copiedAt, saved }: RealData): string {
   const stage =
@@ -73,7 +70,7 @@ export function checkedText(
 
 /** Why something that copies data is not for whoever is looking, in words that say who can change it. */
 export const needsDataRole = (what: string): string =>
-  `${what} takes a role that allows copying the data of an application. An administrator can give it to you.`;
+  `${what}: it takes a role that allows copying data. Ask an administrator.`;
 
 /** What an entry of the list of a component stands for: whether it is copied, and from where. */
 export type DataSource = 'copy' | 'backup' | 'fresh' | 'empty';
@@ -152,11 +149,11 @@ export const neverCopied = ({ choices, startsEmpty }: RealDataPlan): string[] =>
 export const KEY_USES: Record<DataKeyUse, { title: string; what: string }> = {
   new: {
     title: 'A new key',
-    what: 'What was encrypted with the key of the original can no longer be read in the copy.',
+    what: 'What was encrypted with the old key can no longer be read.',
   },
   reencrypt: {
-    title: 'A new key, and write the data again with it',
-    what: 'The commands flui.yaml runs on copied data get the key of the original once, to do it.',
+    title: 'A new key, and the data written again with it',
+    what: 'The commands of flui.yaml get the old key once.',
   },
   original: {
     title: 'The key of the original',

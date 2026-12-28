@@ -31,6 +31,7 @@ const preview = (over: Partial<PromotionPreviewDto> = {}): PromotionPreviewDto =
   refusals: [],
   confirmation: null,
   warnings: [],
+  noted: [],
   keeps: ['variables', 'volumes'],
   differences: { variablesOnlyOnSource: ['FEATURE_X'], variablesOnlyHere: [], settings: [] },
   alsoToRelease: [],
@@ -103,6 +104,7 @@ describe('the promotion of a version to another application', () => {
     await choose(
       preview({ confirmation: { code: 'BUILD_VALUES_UNKNOWN', message: 'Not known.' } }),
     );
+    expect(text()).toContain('even if the image may hold addresses or keys of');
     expect(go().disabled).toBeTrue();
     element().querySelector<HTMLInputElement>('[data-testid="promotion-accept"]')!.click();
     fixture.detectChanges();

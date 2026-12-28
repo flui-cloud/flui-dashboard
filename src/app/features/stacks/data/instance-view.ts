@@ -155,9 +155,9 @@ const SHORT = 12;
 
 export function versionText(from: VersionSource, ref: string): string {
   const name = VERSION_SOURCES.find((s) => s.from === from)?.label ?? from;
-  const short = /^(sha256:)?[0-9a-f]{20,}$/.test(ref)
-    ? `${ref.slice(0, ref.startsWith('sha256:') ? 7 + SHORT : SHORT)}…`
-    : ref;
+  const isLong = /^(sha256:)?[0-9a-f]{20,}$/.test(ref);
+  const kept = ref.startsWith('sha256:') ? 7 + SHORT : SHORT;
+  const short = isLong ? `${ref.slice(0, kept)}…` : ref;
   if (from === 'current') return name;
   return `${name} ${from === 'pull_request' ? '#' : ''}${short}`;
 }

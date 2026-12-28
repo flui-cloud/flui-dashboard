@@ -36,19 +36,13 @@ export function exactly(iso: string): string {
   return new Date(iso).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'medium' });
 }
 
-/** What moment the copied data is of. Null when that is not known: the plan then says what is wrong. */
+/** What moment the data of a backup is of. Null when it is that of now, or when it is not known. */
 export function momentOfData(
   { use, from, fresh }: OriginChoice,
   backup: FilledFrom | null | undefined,
 ): string | null {
-  if (use !== 'copy') return null;
-  if (from !== 'backup') return 'As it is in the original now';
-  if (fresh) return 'As it will be in a new backup, which is taken first';
-  if (!backup) return null;
-  const { takenAt, dataAt } = backup;
-  return Date.parse(takenAt) === Date.parse(dataAt)
-    ? `As it was on ${exactly(dataAt)}, when the backup was taken`
-    : `As it was on ${exactly(dataAt)}, from the backup of ${exactly(takenAt)}`;
+  if (use !== 'copy' || from !== 'backup' || fresh || !backup) return null;
+  return `As it was on ${exactly(backup.dataAt)}`;
 }
 
 /** Of a copy that is there: the moment its data is of, when it comes from a backup. */
@@ -56,8 +50,8 @@ export function momentCopied(choices: readonly CopiedChoiceDto[], component: str
   const choice = choices.find((c) => c.component === component);
   if (choice?.from !== 'backup') return '';
   const at = choice.at ?? choice.takenAt;
-  if (at) return `. It comes from a backup, and is as it was on ${exactly(at)}`;
-  return choice.fresh ? '. It comes from a new backup, which is taken first' : '';
+  if (at) return `, from a backup, as it was on ${exactly(at)}`;
+  return choice.fresh ? ', from a new backup, which is taken first' : '';
 }
 
 /** What a field for a local date and time holds. */

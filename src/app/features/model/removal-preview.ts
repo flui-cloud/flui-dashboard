@@ -50,8 +50,7 @@ export function outcomeShown(preview: RemovalPreview): RemovalOutcome {
 
 /** Empty when nothing but the application itself was concerned. */
 export function outcomeText({ removed, kept }: RemovalOutcome): string {
-  const gone = removed.length
-    ? `${removed.join(', ')} ${removed.length > 1 ? 'go' : 'goes'} with it.`
-    : '';
+  const go = removed.length > 1 ? 'go' : 'goes';
+  const gone = removed.length ? `${removed.join(', ')} ${go} with it.` : '';
   return [gone, ...kept].filter(Boolean).join(' ');
 }

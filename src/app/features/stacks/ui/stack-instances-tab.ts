@@ -1,5 +1,6 @@
 import { Component, computed, inject, linkedSignal, resource, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { FlDetails } from '../../../ui/patterns/details';
 import { FlPanel } from '../../../ui/patterns/panel';
 import { FlEmptyState, FlErrorState, FlLoadingState } from '../../../ui/patterns/states';
 import { FlTable } from '../../../ui/patterns/table';
@@ -41,6 +42,7 @@ import { NotReadAgain } from './not-read-again';
     InstanceDefaultsPanel,
     NotReadAgain,
     RouterLink,
+    FlDetails,
   ],
   template: `
     @if (store.stack(); as stack) {
@@ -95,19 +97,19 @@ import { NotReadAgain } from './not-read-again';
           </fl-empty-state>
         } @else {
           <div class="fl-table-wrap">
-            <table flTable>
-              <thead>
-                <tr>
-                  <th scope="col">Instance</th>
-                  <th scope="col">Status</th>
-                  <th scope="col">Goes away</th>
-                  <th scope="col">Address</th>
+            <table flTable class="fl-table--cards" role="table">
+              <thead role="rowgroup">
+                <tr role="row">
+                  <th scope="col" role="columnheader">Instance</th>
+                  <th scope="col" role="columnheader">Status</th>
+                  <th scope="col" role="columnheader">Goes away</th>
+                  <th scope="col" role="columnheader">Address</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup">
                 @for (row of rows(); track row.id) {
-                  <tr data-testid="instance-row">
-                    <th scope="row">
+                  <tr role="row" data-testid="instance-row">
+                    <th scope="row" role="rowheader">
                       <a
                         class="fl-link"
                         [routerLink]="link(row.id)"
@@ -135,13 +137,18 @@ import { NotReadAgain } from './not-read-again';
                         </div>
                       }
                     </th>
-                    <td>
+                    <td role="cell" data-label="Status">
                       <fl-status [tone]="row.status.tone" [label]="row.status.label" />
                       @if (row.sleeps) {
                         <div class="text-fl-caption text-fl-ink-muted">{{ row.sleeps }}</div>
                       }
                     </td>
-                    <td [title]="row.endTitle">
+                    <td
+                      role="cell"
+                      [title]="row.endTitle"
+                      [class.is-none]="row.end === '—'"
+                      data-label="Goes away"
+                    >
                       {{ row.end }}
                       @if (row.closed) {
                         <div class="text-fl-caption whitespace-normal text-fl-ink-muted">
@@ -149,7 +156,12 @@ import { NotReadAgain } from './not-read-again';
                         </div>
                       }
                     </td>
-                    <td class="min-w-52 break-all whitespace-normal">
+                    <td
+                      role="cell"
+                      data-label="Address"
+                      class="min-w-52 break-all whitespace-normal"
+                      [class.is-none]="!row.addresses.length"
+                    >
                       @for (address of row.addresses; track address.url) {
                         <a
                           class="fl-link block"
@@ -162,12 +174,13 @@ import { NotReadAgain } from './not-read-again';
                         —
                       }
                       @if (row.open; as said) {
-                        <div
-                          class="text-fl-caption break-normal text-fl-ink-muted"
+                        <fl-details
+                          class="break-normal"
+                          label="Open to anybody"
+                          [about]="row.name"
+                          [items]="[said]"
                           data-testid="open-to-anybody"
-                        >
-                          {{ said }}
-                        </div>
+                        />
                       }
                     </td>
                   </tr>
@@ -247,6 +260,6 @@ function rowOf(instance: Instance) {
     endTitle: end ? moment(end) : '',
     addresses: instance.addresses ?? [],
     open: instance.addresses?.length ? openToAnybody(instance) : null,
-    opens: !gone && instance.signIn === false,
+    opens: !gone && instance.signIn === false && !instance.addresses?.length,
   };
 }

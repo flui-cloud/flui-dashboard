@@ -3,6 +3,7 @@ import { Component, computed, inject, resource, signal } from '@angular/core';
 import { ToastService } from '../../../shared/services/toast.service';
 import { FlDialog } from '../../../ui/overlays/dialog-frame';
 import { FlAlert } from '../../../ui/patterns/alert';
+import { FlDetails } from '../../../ui/patterns/details';
 import { FlField } from '../../../ui/patterns/field';
 import { FlErrorState, FlLoadingState } from '../../../ui/patterns/states';
 import { FlButton } from '../../../ui/primitives/button';
@@ -14,7 +15,7 @@ import {
   defaultsLines,
   sameDefaults,
 } from '../data/instance-defaults';
-import { isUnfinished } from '../data/instance-network';
+import { OPEN_REACHES, isUnfinished } from '../data/instance-network';
 import { durationText, lifetimes } from '../data/instance-view';
 import { stackErrorText } from '../data/stack-errors';
 import type { InstanceDefaults } from '../data/stacks.service';
@@ -25,7 +26,16 @@ const LONGEST_USUAL = 336;
 
 @Component({
   selector: 'app-instance-defaults-dialog',
-  imports: [FlAlert, FlButton, FlDialog, FlErrorState, FlField, FlLoadingState, NetworkEditor],
+  imports: [
+    FlAlert,
+    FlButton,
+    FlDialog,
+    FlErrorState,
+    FlField,
+    FlLoadingState,
+    NetworkEditor,
+    FlDetails,
+  ],
   template: `
     <fl-dialog title="New instances start with" [wide]="true">
       @if (start.isLoading()) {
@@ -44,7 +54,7 @@ const LONGEST_USUAL = 336;
             title="Somebody changed this while it was open here"
             data-testid="defaults-overtaken"
           >
-            <p>Nothing was saved. This is what the stack says now:</p>
+            <p>Nothing was saved. The stack says now:</p>
             <ul class="mt-1 flex list-disc flex-col gap-1 pl-4 [overflow-wrap:anywhere]">
               @for (line of now; track line) {
                 <li>{{ line }}</li>
@@ -55,10 +65,7 @@ const LONGEST_USUAL = 336;
             </button>
           </fl-alert>
         }
-        <p>
-          For those made from now on, of pull requests too. One with real data stays closed and asks
-          for a sign-in.
-        </p>
+        <p>For those made from now on, of pull requests too.</p>
         <fl-field label="They last" for="default-hours">
           <span class="fl-select-wrap">
             <select
@@ -78,6 +85,8 @@ const LONGEST_USUAL = 336;
         </fl-field>
         <app-network-editor
           [draft]="draft().network"
+          usual="As usual: the internet, but not for pull requests"
+          [hint]="reachesAll() ? openReaches : undefined"
           (draftChange)="set({ network: $event })"
           [disabled]="saving()"
         />
@@ -90,14 +99,14 @@ const LONGEST_USUAL = 336;
               (change)="set({ opens: $any($event.target).checked })"
               data-testid="default-without-sign-in"
             />
-            <span>Anybody who has an address can open them, without signing in</span>
+            <span>Anybody with its address can open one without signing in</span>
           </label>
-          @if (draft().opens) {
-            <p class="text-fl-body-sm text-fl-ink-muted">
-              Not those that share applications with this stack: they still ask for a sign-in.
-            </p>
-          }
         }
+        <fl-details
+          label="Not for all of them"
+          about="what these settings leave out"
+          [items]="exceptions"
+        />
         @if (problem(); as message) {
           <fl-alert tone="error" title="Not saved">{{ message }}</fl-alert>
         }
@@ -157,6 +166,12 @@ export class InstanceDefaultsDialog {
       ...(this.said()?.hours ? [this.said()!.hours!] : []),
     ),
   );
+  protected readonly openReaches = OPEN_REACHES;
+  protected readonly reachesAll = computed(() => ['', 'open'].includes(this.draft().network.mode));
+  protected readonly exceptions = [
+    'One with real data stays closed and asks for a sign-in.',
+    'One that shares applications with this stack asks for a sign-in.',
+  ];
   protected readonly mayOpen = computed(
     () => this.known()?.openAddresses === true || this.said()?.signIn === false,
   );

@@ -23,6 +23,7 @@ import { ConfirmService } from '../../../../ui/overlays/confirm';
 import { MaskIdPipe } from '../../../../shared/pipes/mask-id.pipe';
 import { Crumb } from '../../../../ui/patterns/breadcrumb';
 import { FlAlert } from '../../../../ui/patterns/alert';
+import { FlDetails } from '../../../../ui/patterns/details';
 import { FlCopyId } from '../../../../ui/patterns/copy-id';
 import { FlKeyValue, FlKvItem } from '../../../../ui/patterns/key-value';
 import { FlPageHeader } from '../../../../ui/patterns/page-header';
@@ -46,6 +47,7 @@ import {
     BackupStatusBadgeComponent,
     BackupProgressModalComponent,
     FlAlert,
+    FlDetails,
     FlCopyId,
     FlKeyValue,
     FlKvItem,
@@ -152,8 +154,9 @@ import {
                 tone="warning"
                 title="Not deleted yet"
                 data-testid="being-deleted"
-                >{{ notYet() }}</fl-alert
-              >
+                >It cannot be restored any more. Flui goes on trying.
+                <fl-details label="Why" [items]="notYet()" />
+              </fl-alert>
             }
             @if (refused(); as reason) {
               <fl-alert class="mb-3 block" tone="error" title="Not deleted">{{ reason }}</fl-alert>
@@ -245,9 +248,7 @@ export class JobDetailComponent implements OnInit, OnDestroy {
   private readonly permissions = inject(PermissionService);
   protected readonly from = lastBackupFrom;
   protected readonly deleting = signal(false);
-  protected readonly notYet = signal(
-    'Its storage did not answer. It cannot be restored any more, and Flui goes on trying to delete it.',
-  );
+  protected readonly notYet = signal<readonly string[]>([]);
   protected readonly refused = signal<string | null>(null);
   protected readonly isStored = isStored;
 
@@ -261,7 +262,7 @@ export class JobDetailComponent implements OnInit, OnDestroy {
   protected async remove(artifact: BackupArtifact): Promise<void> {
     const agreed = await this.confirm.confirm({
       title: 'Delete this backup?',
-      body: `It is the last backup of ${lastBackupFrom(artifact)}. Nothing else holds what is in it. It cannot be undone.`,
+      body: `Nothing else holds what is in the last backup of ${lastBackupFrom(artifact)}. It cannot be undone.`,
       confirmLabel: 'Delete',
       destructive: true,
     });
@@ -275,7 +276,7 @@ export class JobDetailComponent implements OnInit, OnDestroy {
         await this.router.navigate(['/management/backup/jobs']);
         return;
       }
-      if (reason) this.notYet.set(reason);
+      if (reason) this.notYet.set([reason]);
       this.job.update(
         (job) =>
           job && {

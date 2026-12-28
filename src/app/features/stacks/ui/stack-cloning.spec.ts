@@ -5,7 +5,14 @@ import { PermissionService } from '../../../core/services/permission.service';
 import { ConfirmService } from '../../../ui/overlays/confirm';
 import { Clone, CopiesService } from '../data/copies.service';
 import { StackPageStore } from '../data/stack-page.store';
-import { answered, testClone, testRealData, testRealPlan } from '../testing/copy-fixture';
+import {
+  answered,
+  testClone,
+  testNoted,
+  testRealData,
+  testRealPlan,
+} from '../testing/copy-fixture';
+import { inView } from '../testing/in-view';
 import { testStack } from '../testing/stack-fixture';
 import { StackCloning } from './stack-cloning';
 
@@ -77,21 +84,44 @@ describe('a permanent copy on its way', () => {
         testClone({ realData: testRealData({ state: 'preparing', notAnonymized: true }) }),
       );
       const said = byId('copy-real-data')!.textContent;
-      expect(said).toContain('the steps of flui.yaml for copied data run on it');
-      expect(said).toContain('nothing keeps it apart');
-      expect(said).not.toContain('reaches neither the internet');
+      expect(said).toContain('The steps of flui.yaml run on it');
+      expect(said).toContain('Once it runs, it can send email and take payments with this data.');
+    });
+
+    it('says what it can do with that data only while it is in it', async () => {
+      for (const [state, said] of [
+        ['ready', 'It can send email'],
+        ['copying', 'Once it runs, it can send email'],
+        ['clearing', null],
+        ['cleared', null],
+        ['gone', null],
+      ] as const) {
+        TestBed.resetTestingModule();
+        await render(async () => testClone({ realData: testRealData({ state }) }));
+        const acts = byId('acts-outside')?.textContent ?? null;
+        if (said) expect(acts).withContext(state).toContain(said);
+        else expect(acts).withContext(state).toBeNull();
+      }
     });
 
     it('goes on only by copying the data again', async () => {
       await render(async () => stopped());
       expect(text()).not.toContain('Go on');
-      copies.planCloneDataAgain.and.resolveTo(testRealPlan());
+      copies.planCloneDataAgain.and.resolveTo(
+        testRealPlan(testNoted(['data_replaced', 'Gone.'], ['shares_with_original', 'Together.'])),
+      );
       copies.copyCloneDataAgain.and.resolveTo(testClone());
       byId('copy-data-again')!.click();
       await answered(fixture);
       const inDialog = <T extends HTMLElement>(selector: string) =>
         document.querySelector<T>(`.cdk-overlay-container ${selector}`)!;
-      expect(inDialog('[data-testid="not-apart"]')).not.toBeNull();
+      expect(inDialog('[data-testid="note-acts_outside"]')).not.toBeNull();
+      expect(inView(inDialog('[data-testid="data-dangers"]'))).toContain(
+        'Once it runs, it uses what the stack shares with the original',
+      );
+      expect(inDialog('label[for="real-data-confirm"]').textContent).toContain(
+        'lose what is in this copy now',
+      );
       const input = inDialog<HTMLInputElement>('#real-data-confirm');
       input.value = 'Shop';
       input.dispatchEvent(new Event('input'));
@@ -126,18 +156,18 @@ describe('a permanent copy on its way', () => {
         copies.planCloneDataAgain.and.resolveTo(testRealPlan());
         byId('copy-data-again')!.click();
         await answered(fixture);
-        const before = document.querySelector('.cdk-overlay-container [data-testid="not-apart"]')!;
-        expect(before.textContent).toContain('it can send email');
-        expect(before.textContent!.includes('Nothing separates its network')).toBe(said);
+        const before = document.querySelector(
+          '.cdk-overlay-container [data-testid="data-dangers"]',
+        )!;
+        expect(inView(before)).toContain('It can send email');
+        expect(inView(before).includes('reach each other')).toBe(said);
       });
     }
 
     it('says which role that takes to who has not got it', async () => {
       await render(async () => stopped(), true, false);
       expect(byId('copy-data-again')).toBeNull();
-      expect(byId('clone-data-again')!.textContent).toContain(
-        'a role that allows copying the data',
-      );
+      expect(byId('clone-data-again')!.textContent).toContain('a role that allows copying data');
       expect(byId('give-up-clone')).not.toBeNull();
     });
   });

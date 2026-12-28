@@ -1,4 +1,3 @@
-import { durationText } from './instance-view';
 import type { Previews, PreviewsRequest } from './previews.service';
 import { without } from './without';
 
@@ -9,18 +8,14 @@ export const SWITCHES: readonly {
   readonly label: string;
   readonly hint?: string;
 }[] = [
-  { key: 'create', label: 'Make an instance when a pull request is opened' },
-  { key: 'update', label: 'Bring it to every new commit' },
-  {
-    key: 'remove',
-    label: 'Remove it when the pull request is closed',
-    hint: 'With the data inside it.',
-  },
-  { key: 'recreate', label: 'Make it again when the pull request is reopened' },
+  { key: 'create', label: 'Make an instance when one is opened' },
+  { key: 'update', label: 'Update it on new commits' },
+  { key: 'remove', label: 'Remove it when closed', hint: 'With its data.' },
+  { key: 'recreate', label: 'Make it again when reopened' },
   {
     key: 'comment',
-    label: 'Say how it is in a comment on the pull request',
-    hint: 'Whoever can read the repository can read it.',
+    label: 'Comment on the pull request',
+    hint: 'Whoever reads the repository reads it.',
   },
 ];
 
@@ -96,21 +91,3 @@ export const differsFrom = (read: Previews, draft: PreviewsDraft): boolean =>
 /** Somebody else saved them since they were read. The API keeps no version, so it is what they say that tells. */
 export const changedSince = (read: Previews, now: Previews): boolean =>
   !sameSettings(settingsOf(read), settingsOf(now)) || read.actsAs !== now.actsAs;
-
-const waitOf = ({ removeAfterHours }: Partial<PreviewSettings>): number => removeAfterHours ?? 0;
-
-/** What the switches leave out: how long a removal waits, and what becomes of the data. */
-export function detailsOf(settings: Switches & Partial<PreviewSettings>): string {
-  const wait = settings.remove ? waitOf(settings) : 0;
-  return [
-    settings.lastBackup
-      ? 'Its databases are backed up before Flui removes it, and kept 30 days.'
-      : '',
-    wait ? `It is removed ${durationText(wait)} after the pull request is closed.` : '',
-    settings.update && settings.onForcePush === 'recreate'
-      ? 'Its data is thrown away when the history of the pull request is rewritten.'
-      : '',
-  ]
-    .filter(Boolean)
-    .join(' ');
-}

@@ -1,5 +1,7 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { FlAlert } from '../../../ui/patterns/alert';
+import { FlDetails } from '../../../ui/patterns/details';
+import { LONGEST, stopNotes } from '../data/copy-notes';
 import type { RealDataPlan } from '../data/real-data';
 import { RealDataDraft } from '../data/real-data-draft';
 
@@ -8,7 +10,7 @@ export const STOP_AND_COPY = 'Stop the original and copy';
 /** Files and databases of one moment, at the price of an original that does not answer. Off until a person asks. */
 @Component({
   selector: 'app-stop-original',
-  imports: [FlAlert],
+  imports: [FlAlert, FlDetails],
   template: `
     @if (stop(); as stop) {
       @if (stop.possible) {
@@ -27,8 +29,7 @@ export const STOP_AND_COPY = 'Stop the original and copy';
                 data-testid="stop-no"
               />
               <span class="fl-radiocard__text"
-                ><span class="fl-radiocard__title">Leave the original running</span
-                ><span class="fl-radiocard__desc">Nothing of it stops.</span></span
+                ><span class="fl-radiocard__title">Leave the original running</span></span
               >
             </label>
             <label class="fl-radiocard">
@@ -43,8 +44,7 @@ export const STOP_AND_COPY = 'Stop the original and copy';
               <span class="fl-radiocard__text"
                 ><span class="fl-radiocard__title">Stop the original</span
                 ><span class="fl-radiocard__desc [overflow-wrap:anywhere]"
-                  >Files and databases are of one moment. Its applications do not answer
-                  meanwhile.</span
+                  >Files and databases are of one moment</span
                 ></span
               >
             </label>
@@ -56,25 +56,28 @@ export const STOP_AND_COPY = 'Stop the original and copy';
             [title]="names() + ' will not answer for about ' + minutes(stop.minutes)"
             data-testid="stop-facts"
           >
-            <span class="flex flex-col gap-1.5 [overflow-wrap:anywhere]">
-              @for (note of stop.notes; track $index) {
-                <span>{{ note }}</span>
+            <ul class="flex list-disc flex-col gap-0.5 pl-4">
+              @for (line of lines(); track line) {
+                <li>{{ line }}</li>
               }
-            </span>
+            </ul>
+            <fl-details
+              label="How it goes"
+              about="while the original is stopped"
+              [items]="stop.notes"
+            />
           </fl-alert>
         } @else if (draft.stopTakenBack()) {
           <p class="m-0 text-fl-body-sm" role="status" data-testid="stop-taken-back">
-            What is copied or what would stop has changed, so the original is left running. Choose
-            again if you want to stop it.
+            What would be copied or stopped has changed: the original is left running.
           </p>
         }
       } @else if (stop.reason) {
-        <p
-          class="m-0 text-fl-body-sm text-fl-ink-muted [overflow-wrap:anywhere]"
+        <fl-details
+          label="Why the original cannot be stopped"
+          [items]="[stop.reason]"
           data-testid="stop-reason"
-        >
-          The original goes on running. {{ stop.reason }}
-        </p>
+        />
       }
     }
   `,
@@ -91,6 +94,17 @@ export class StopOriginal {
   protected readonly names = computed(
     () => this.stop()?.applications.join(', ') || 'What uses this data',
   );
+
+  /** How long it can take is known of any stop: an older API gives its notes no code. */
+  protected readonly lines = computed(() => {
+    const stop = this.stop()!;
+    const { inView, unread } = stopNotes(stop);
+    return [
+      `After ${this.minutes(stop.mostMinutes)} the copy is thrown away and the original starts again`,
+      ...(unread.length ? [LONGEST] : []),
+      ...inView.map(({ title }) => title),
+    ];
+  });
 
   protected minutes(count: number): string {
     return `${count} ${count === 1 ? 'minute' : 'minutes'}`;

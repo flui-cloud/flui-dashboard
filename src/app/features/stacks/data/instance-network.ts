@@ -24,8 +24,6 @@ export const NO_ADDRESS: AddressText = { address: '', ports: '' };
 export const MOST_ADDRESSES = 10;
 const MOST_PORTS = 10;
 
-const OPEN_TO_ANYBODY =
-  'Anybody who has an address of this instance can open it, without signing in.';
 const list = new Intl.ListFormat('en-GB');
 
 /** Null for one that asks for a sign-in. An older API does not say what is used through it. */
@@ -34,13 +32,14 @@ export function openToAnybody({
   usedByAnybody,
 }: Partial<Pick<StackInstanceDto, 'signIn' | 'usedByAnybody'>>): string | null {
   if (signIn !== false) return null;
-  const used = usedByAnybody?.length
-    ? ` Anybody who opens it uses ${list.format(usedByAnybody)} through it.`
-    : '';
-  return OPEN_TO_ANYBODY + used;
+  const used = usedByAnybody?.length ? `, and use ${list.format(usedByAnybody)} through it` : '';
+  return `Anybody with its address can open it without signing in${used}`;
 }
 
 export const NOT_ON_NAMES = 'It works on addresses, not on names.';
+
+/** Said wherever the internet is what an instance reaches. */
+export const OPEN_REACHES = 'Production services with a public address included';
 
 export const NETWORKS: readonly { readonly mode: NetworkMode; readonly label: string }[] = [
   { mode: 'open', label: 'The internet' },

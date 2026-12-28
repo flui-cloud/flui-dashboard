@@ -102,16 +102,14 @@ export function componentViews(
 
 export function sharedViews(stack: StackDetail): SharedView[] {
   const gone = stack.notices.filter((n) => n.kind === 'dependency-gone');
+  const whyUnavailable = (name: string): string =>
+    gone.some((n) => n.message.includes(`"${name}"`)) ? 'Deleted' : 'Not visible to you';
   return stack.sharedDependencies.map((d) => ({
     name: d.name,
     open: d.applicationId
       ? applicationLink(d.applicationId, d.applicationName ?? d.name, stackPath(stack.id))
       : null,
-    text: d.unavailable
-      ? gone.some((n) => n.message.includes(`"${d.name}"`))
-        ? 'Deleted'
-        : 'Not visible to you'
-      : (d.address ?? ''),
+    text: d.unavailable ? whyUnavailable(d.name) : (d.address ?? ''),
   }));
 }
 

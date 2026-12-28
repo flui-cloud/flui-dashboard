@@ -5,6 +5,7 @@ import {
   computed,
   inject,
   input,
+  linkedSignal,
   output,
   viewChild,
 } from '@angular/core';
@@ -12,16 +13,18 @@ import { FlField } from '../../../ui/patterns/field';
 import { FlPanel } from '../../../ui/patterns/panel';
 import type { InstancePlan } from '../data/copies.service';
 import { ClosedBecause, InstanceAccessDraft, closedBecause } from '../data/instance-access.store';
-import { NetworkDraft, networkDraftOf } from '../data/instance-network';
+import { NetworkDraft, OPEN_REACHES, networkDraftOf, networkLabel } from '../data/instance-network';
 import type { StackDetail } from '../data/stacks.service';
 import { ListedNetwork } from './listed-network';
 import { NetworkEditor } from './network-editor';
 
 const CLOSED_FOR: Record<ClosedBecause, string> = {
-  data: 'Always closed with data of the original.',
-  fork: 'Always closed: it runs code of another repository.',
-  key: 'Always closed: it is given a key of the original.',
+  data: 'Always closed with data of the original',
+  fork: 'Always closed: it runs code of another repository',
+  key: 'Always closed: it gets a key of the original',
 };
+
+const lowerFirst = (text: string): string => text.charAt(0).toLowerCase() + text.slice(1);
 
 /** What a new instance can reach and who opens it, starting from what its stack says. */
 @Component({
@@ -42,6 +45,7 @@ const CLOSED_FOR: Record<ClosedBecause, string> = {
           [draft]="access.network()"
           (draftChange)="choose($event)"
           [usual]="usual()"
+          [hint]="hint()"
           [means]="means()"
           [from]="listed()"
           [disabled]="disabled()"
@@ -59,7 +63,7 @@ const CLOSED_FOR: Record<ClosedBecause, string> = {
               (change)="open($any($event.target).checked)"
               data-testid="without-sign-in"
             />
-            <span>Anybody who has an address can open it, without signing in</span>
+            <span>No sign-in to open it</span>
           </label>
         }
       }
@@ -78,12 +82,26 @@ export class InstanceAccess {
     const why = this.withData() ? 'data' : closedBecause(this.plan());
     return why && CLOSED_FOR[why];
   });
-  protected readonly usual = computed(() =>
-    this.defaults()?.network ? 'What this stack says' : 'As usual',
+  /** What it is when nothing is chosen. With a choice made the plan tells of that, so the last one without is kept. */
+  private readonly usually = linkedSignal<InstancePlan, InstancePlan['network'] | null>({
+    source: this.plan,
+    computation: ({ network }, before) =>
+      this.access.network().mode ? (before?.value ?? null) : network,
+  });
+  protected readonly usual = computed(() => {
+    const what = this.defaults()?.network ? 'What this stack says' : 'As usual';
+    const network = this.usually();
+    return network ? `${what}: ${lowerFirst(networkLabel(network))}` : what;
+  });
+  private readonly isOpen = computed(
+    () => (this.access.network().mode || this.plan().network.mode) === 'open',
   );
-  /** Of a list that is not whole yet the plan says nothing. */
+  protected readonly hint = computed(() => {
+    if (this.access.unfinished()) return 'Write each address with its ports';
+    return this.isOpen() ? OPEN_REACHES : undefined;
+  });
   protected readonly means = computed(() =>
-    this.access.unfinished() ? 'Write each address with its ports.' : this.plan().network.means,
+    this.access.unfinished() || this.isOpen() ? undefined : this.plan().network.means,
   );
   protected readonly listed = computed(() => networkDraftOf(this.plan().network).addresses);
   protected readonly opens = computed(() => this.access.opens() ?? !this.plan().signIn);

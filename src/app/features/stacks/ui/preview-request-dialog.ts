@@ -2,6 +2,7 @@ import { DIALOG_DATA, Dialog, DialogRef } from '@angular/cdk/dialog';
 import { Component, Injectable, computed, inject, signal } from '@angular/core';
 import { FlDialog } from '../../../ui/overlays/dialog-frame';
 import { FlAlert } from '../../../ui/patterns/alert';
+import { FlDetails } from '../../../ui/patterns/details';
 import { FlField } from '../../../ui/patterns/field';
 import { FlButton } from '../../../ui/primitives/button';
 import { previewErrorText } from '../data/previews-view';
@@ -18,7 +19,7 @@ interface Asked {
 
 @Component({
   selector: 'app-preview-request-dialog',
-  imports: [FlAlert, FlButton, FlDialog, FlField],
+  imports: [FlAlert, FlButton, FlDialog, FlDetails, FlField],
   template: `
     <fl-dialog title="Preview a pull request">
       @if (repositories.length > 1) {
@@ -58,17 +59,18 @@ interface Asked {
         </div>
       </fl-field>
       <p class="text-fl-body-sm text-fl-ink-muted">
-        Flui builds its last commit on GitHub and makes a copy of the stack without its data. It
-        uses room on the cluster until it goes away.
+        A temporary copy of its last commit, without the data of the stack.
       </p>
       @if (opens()) {
         <fl-alert
           tone="warning"
-          title="Anybody who has its address can open it"
+          title="Anybody with its address can open it without signing in"
           data-testid="preview-opens"
         >
-          Without signing in, as this stack has it. One that shares applications with the stack, or
-          of a pull request from another repository, still asks for a sign-in.
+          <fl-details label="Not all of them" about="can be opened like that"
+            >One that shares applications with the stack, or of a pull request from another
+            repository, still asks for a sign-in.</fl-details
+          >
         </fl-alert>
       }
       <ng-container dialogFooter>

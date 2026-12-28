@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import type { StatusTone } from '../../../ui/primitives/status';
-import type { PreviewSettings } from './previews-draft';
+import type { PreviewSettings, PreviewSwitch } from './previews-draft';
 import type { Previews, PreviewsPlan, PullRequest, SavedPreviews } from './previews.service';
 import { durationText } from './instance-view';
 import { NOT_REACHED, isUnanswered, isWithoutStacks, stackErrorText } from './stack-errors';
@@ -55,15 +55,47 @@ export const repositoriesOf = ({ components }: Previews): string[] => [
 export const isUntouched = (previews: Previews, on: boolean): boolean =>
   !on && !repositoriesOf(previews).length && !previews.pullRequests.length && !previews.forks;
 
-export function placeText(
-  { hours, clusterId }: Pick<PreviewSettings, 'hours' | 'clusterId'>,
+/** One thing Flui does, or a limit it keeps to. What costs data is marked. */
+export interface PreviewRule {
+  readonly when: string;
+  readonly what: string;
+  readonly loses?: boolean;
+}
+
+type Rules = Pick<Previews, PreviewSwitch> & Partial<PreviewSettings>;
+
+/** What Flui does by itself with these settings, a line each. */
+export function previewRules(
+  settings: Rules,
   clusterName: (id: string) => string | undefined,
-): string {
-  const life = hours ? durationText(hours) : 'as long as any temporary instance';
+): PreviewRule[] {
+  const { create, update, remove, recreate, comment, lastBackup, hours, clusterId } = settings;
+  const wait = settings.removeAfterHours;
+  const removed = wait ? `Removed after ${durationText(wait)}` : 'Removed';
   const place = clusterId
-    ? (clusterName(clusterId) ?? 'a cluster you may not see')
-    : 'the cluster of the stack';
-  return `Each lasts ${life} and runs on ${place}.`;
+    ? (clusterName(clusterId) ?? 'A cluster you may not see')
+    : 'Cluster of the stack';
+  return [
+    ...(create ? [{ when: 'Opened', what: 'New instance' }] : []),
+    ...(update ? [{ when: 'New commit', what: 'Updated' }] : []),
+    ...(update && settings.onForcePush === 'recreate'
+      ? [{ when: 'History rewritten', what: 'Its data is lost', loses: true }]
+      : []),
+    ...(remove
+      ? [
+          lastBackup
+            ? { when: 'Closed', what: removed }
+            : { when: 'Closed', what: `${removed}, with its data`, loses: true },
+        ]
+      : []),
+    ...(recreate ? [{ when: 'Reopened', what: 'Made again' }] : []),
+    ...(comment ? [{ when: 'Comment', what: 'On the pull request' }] : []),
+    ...(lastBackup
+      ? [{ when: 'Before removal', what: 'Database backup where possible, kept 30 days' }]
+      : []),
+    { when: 'Lasts', what: hours ? `${durationText(hours)}, then removed` : 'As other instances' },
+    { when: 'Runs on', what: place },
+  ];
 }
 
 export type PreviewAct = 'read' | 'change' | 'ask' | 'forks';
@@ -89,64 +121,93 @@ export function previewErrorText(error: unknown, doing: PreviewAct): string {
 }
 
 type Gone = NonNullable<PreviewsPlan['removesNow']>[number];
-
-/** Null when nothing is to be said of each: an older API does not, and without backups there is nothing to tell apart. */
-export function backupTexts({ lastBackup, removesNow }: PreviewsPlan): string[] | null {
-  const gone = removesNow ?? [];
-  if (gone.some(saysNothing) || !(lastBackup || gone.some((g) => g.backedUp))) return null;
-  return gone.map((one) => {
-    if (one.backedUp) return 'Backed up first.';
-    const hidden = lastBackup && !one.instanceId ? 'You may not see why.' : '';
-    return `Not backed up. ${one.notBackedUpBecause ?? hidden}`.trim();
-  });
-}
+type Removal = Pick<PreviewsPlan, 'lastBackup' | 'removesNow'>;
 
 const saysNothing = ({ backedUp }: Gone): boolean => backedUp === undefined;
+
+/** What becomes of one and of its databases. An older API does not tell whether one without a backup stays. */
+type Fate = 'kept' | 'stays' | 'lost' | 'maybe' | 'unknown' | 'hidden';
+
+const fateOf = ({ backedUp, stays }: Gone): Fate => {
+  if (stays) return 'stays';
+  if (backedUp === null) return stays === null ? 'hidden' : 'unknown';
+  if (backedUp) return 'kept';
+  return stays === false ? 'lost' : 'maybe';
+};
+
+const FATES: Record<Fate, Shown> = {
+  kept: { tone: 'success', label: 'Backed up first' },
+  stays: { tone: 'neutral', label: 'Stays until you choose' },
+  lost: { tone: 'warning', label: 'Removed, no backup' },
+  maybe: { tone: 'warning', label: 'Not backed up, may be lost' },
+  unknown: { tone: 'neutral', label: 'Backup unknown' },
+  hidden: { tone: 'neutral', label: 'May go' },
+};
+
+/**
+ * What becomes of each that is named. Null when nothing is to be said of any: an older API does
+ * not, and without backups there is nothing to tell apart.
+ */
+export function backupStates({ lastBackup, removesNow }: Removal): Shown[] | null {
+  const gone = removesNow ?? [];
+  if (gone.some(saysNothing) || !(lastBackup || gone.some((g) => g.backedUp || g.stays))) {
+    return null;
+  }
+  return gone.map((one) => FATES[fateOf(one)]);
+}
 
 export const NEVER_BACKED_UP =
   'Flui removes these without a backup: one with code of another repository, one with data of the original that is not anonymized or with a key of the original, one that never became ready, and one without PostgreSQL or MariaDB.';
 
-/**
- * What saving does to the instances that may go, and what somebody says yes to. One that is not
- * backed up may also stay until somebody chooses, which only its reason tells.
- */
-export function removalText({ lastBackup, removesNow }: PreviewsPlan): {
+/** What saving does to the instances that may go, and what somebody says yes to. */
+export function removalText({ lastBackup, removesNow }: Removal): {
   readonly title: string;
   readonly yes: string;
 } {
-  const gone = removesNow ?? [];
-  if (!gone.length || gone.some(saysNothing)) {
-    const how = lastBackup
-      ? ', after a backup where one can be made'
-      : ' at once, with the data inside them';
+  const all = removesNow ?? [];
+  if (!all.length || all.some(saysNothing)) {
+    const who = all.length ? `${goAway(all.length)} away now` : 'Some instances may go away now';
+    return lastBackup
+      ? { title: `${who}, backed up where possible`, yes: EVEN_WITHOUT }
+      : { title: `${who}, with their data`, yes: 'Remove them with their data' };
+  }
+  const count = (fate: Fate): number => all.filter((one) => fateOf(one) === fate).length;
+  const [stays, kept, hidden] = [count('stays'), count('kept'), count('hidden')];
+  const going = all.length - stays - hidden;
+  const loseThem = lastBackup || kept ? EVEN_WITHOUT : 'Remove them with their data';
+  const andStay = stays ? `. ${stays} ${stays === 1 ? 'stays' : 'stay'} until you choose` : '';
+  if (!going) {
+    return hidden
+      ? { title: `${instances(hidden)} may go, not visible to you${andStay}`, yes: loseThem }
+      : {
+          title: `${instances(stays)} ${stays === 1 ? 'stays' : 'stay'} until you choose`,
+          yes: 'Leave them there until I choose',
+        };
+  }
+  const andMayGo = hidden ? `. ${hidden} may go, not visible to you` : '';
+  const after = andMayGo + andStay;
+  const title = `${goAway(going)} away now`;
+  if (kept === going) {
     return {
-      title: `Saving this ${gone.length ? 'removes' : 'may remove'} instances${how}`,
-      yes: `Remove them${how}.`,
+      title: `${title}, databases backed up first${after}`,
+      yes: hidden ? EVEN_WITHOUT : 'Back them up and remove them',
     };
   }
-  const backedUp = gone.filter((g) => g.backedUp).length;
-  if (backedUp === gone.length) {
-    return {
-      title: 'Saving this removes instances, after a backup of their databases',
-      yes: 'Remove these instances after a backup of their databases.',
-    };
+  if (!lastBackup && !kept) {
+    return { title: `${title}, with their data${after}`, yes: loseThem };
   }
-  if (backedUp) {
-    return {
-      title: 'Saving this removes instances, and some may go without a backup',
-      yes: 'Remove these instances, even those that go without a backup.',
-    };
-  }
-  return lastBackup
-    ? {
-        title: 'Saving this may remove instances without a backup',
-        yes: 'Remove these instances, even without a backup.',
-      }
-    : {
-        title: 'Saving this removes instances at once, with the data inside them',
-        yes: 'Remove these instances at once, with the data inside them.',
-      };
+  const without = [
+    { of: count('lost'), what: 'without a backup' },
+    { of: count('maybe'), what: 'maybe without a backup' },
+    { of: count('unknown'), what: 'with backup unknown' },
+  ].filter(({ of }) => of);
+  const which = without.map(({ of, what }) => (of === going ? what : `${of} ${what}`)).join(', ');
+  return { title: `${title}, ${which}${after}`, yes: loseThem };
 }
+
+const EVEN_WITHOUT = 'Remove them, even without a backup';
+const instances = (count: number): string => `${count} ${count === 1 ? 'instance' : 'instances'}`;
+const goAway = (count: number): string => `${instances(count)} ${count === 1 ? 'goes' : 'go'}`;
 
 /** Somebody agreed to lose some instances, and by now others would go as well. */
 export const wouldRemoveMore = (error: unknown): boolean =>
@@ -159,7 +220,7 @@ export const previewPlanErrorText = (error: unknown, doing: PreviewAct): string 
 
 /** Of the previews, or of the forks alone, which come with no notes. */
 export type SavedSettings = Pick<SavedPreviews, 'problem' | 'changed'> &
-  Partial<Pick<SavedPreviews, 'notes'>>;
+  Partial<Pick<SavedPreviews, 'notes' | 'noted' | 'lastBackup' | 'removesNow'>>;
 
 /** Something is left for a person to do or to know, so it stays on screen. */
 export const needsAHand = ({ problem, notes, changed }: SavedSettings): boolean =>

@@ -372,6 +372,8 @@ model/copyAnswerDto.ts
 model/copyBlockedDto.ts
 model/copyDependencyChoiceDto.ts
 model/copyNeedDto.ts
+model/copyNoteCode.ts
+model/copyNoteDto.ts
 model/copyPlanComponentDto.ts
 model/copyPlanNeededDto.ts
 model/copyPlanRefusalDto.ts
@@ -723,6 +725,8 @@ model/platformUpdateStatusDto.ts
 model/podPlacementDto.ts
 model/policyDestinationInputDto.ts
 model/previewComponentDto.ts
+model/previewNoteCode.ts
+model/previewNoteDto.ts
 model/previewPullRequestDto.ts
 model/previewRemovedNowDto.ts
 model/previewToRemoveDto.ts
@@ -739,6 +743,8 @@ model/promotionDifferencesDto.ts
 model/promotionNoticeDto.ts
 model/promotionPreviewDto.ts
 model/promotionVersionDto.ts
+model/promotionWarningCode.ts
+model/promotionWarningDto.ts
 model/proposalReasonDto.ts
 model/protectClusterDto.ts
 model/providerCapabilitiesDto.ts

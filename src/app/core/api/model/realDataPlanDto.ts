@@ -7,6 +7,7 @@
  * https://openapi-generator.tech
  * Do not edit the class manually.
  */
+import { CopyNoteDto } from './copyNoteDto';
 import { CopyPlanRefusalDto } from './copyPlanRefusalDto';
 import { CopiedDatabaseDto } from './copiedDatabaseDto';
 import { StopOriginalDto } from './stopOriginalDto';
@@ -39,6 +40,10 @@ export interface RealDataPlanDto {
     stop: StopOriginalDto | null;
     refused: Array<CopyPlanRefusalDto>;
     notes: Array<string>;
+    /**
+     * `notes` in the same order, each with a code.
+     */
+    noted: Array<CopyNoteDto>;
     /**
      * What has to be typed in `confirm`.
      */

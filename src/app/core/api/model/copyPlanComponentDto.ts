@@ -47,6 +47,10 @@ export interface CopyPlanComponentDto {
      * Its public addresses in the copy, when they are known.
      */
     addresses: Array<string>;
+    /**
+     * True when a permanent copy of it gets a public address of its own, with the access rules of the original if it has any. Always false in a temporary instance, whose addresses are in `addresses`.
+     */
+    opensToInternet: boolean;
 }
 export namespace CopyPlanComponentDto {
     export const FromEnum = {

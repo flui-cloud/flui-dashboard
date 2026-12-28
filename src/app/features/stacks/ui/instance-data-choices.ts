@@ -1,7 +1,8 @@
 import { Component, computed, inject, linkedSignal } from '@angular/core';
+import { FlDetails } from '../../../ui/patterns/details';
 import { FlPanel } from '../../../ui/patterns/panel';
 import { FlButton } from '../../../ui/primitives/button';
-import { goesBack, keepsNothing } from '../data/instance-data-view';
+import { backTo, backToMeans, keepsNothing } from '../data/instance-data-view';
 import { InstancePageStore } from '../data/instance-page.store';
 import { needsDataRole } from '../data/real-data';
 import { DataChecked } from './data-checked';
@@ -11,7 +12,7 @@ import { WaitingBackups } from './waiting-backups';
 /** The ways out for an instance whose data may be half changed, next to each other. */
 @Component({
   selector: 'app-instance-data-choices',
-  imports: [DataChecked, FlButton, FlPanel, WaitingBackups],
+  imports: [DataChecked, FlButton, FlPanel, WaitingBackups, FlDetails],
   template: `
     <fl-panel title="What to do with its data" [flush]="true">
       <ul class="divide-y divide-fl-border-subtle text-fl-body">
@@ -22,7 +23,7 @@ import { WaitingBackups } from './waiting-backups';
           <span class="flex min-w-0 flex-1 basis-72 flex-col gap-0.5">
             <span class="font-medium">Keep it as it is</span>
             <span class="text-fl-body-sm text-fl-ink-muted"
-              >Look at it first. If it is good, Flui goes on with it.
+              >Look at it first.
               <app-waiting-backups doing="Going on" [backups]="store.instance()?.newBackups" />
             </span>
           </span>
@@ -39,7 +40,8 @@ import { WaitingBackups } from './waiting-backups';
           >
             <span class="flex min-w-0 flex-1 basis-72 flex-col gap-0.5">
               <span class="font-medium">Restore saved data</span>
-              <span class="text-fl-body-sm whitespace-pre-line text-fl-ink-muted">{{ text }}</span>
+              <span class="text-fl-body-sm text-fl-ink-muted">{{ text }}</span>
+              <fl-details about="on restoring saved data" [items]="restoring()" />
               @if (!store.mayRestore()) {
                 <span class="text-fl-body-sm" data-testid="restore-needs-role">{{
                   needsRole('Restoring data of the original')
@@ -82,10 +84,7 @@ import { WaitingBackups } from './waiting-backups';
           >
             <span class="flex min-w-0 flex-1 basis-72 flex-col gap-0.5">
               <span class="font-medium">Replace it with that of the original</span>
-              <span class="text-fl-body-sm text-fl-ink-muted"
-                >Everything written in this instance is lost. Real data is copied in its
-                place.</span
-              >
+              <span class="text-fl-body-sm text-fl-ink-muted">{{ empties }}</span>
               @if (!store.mayCopyData()) {
                 <span class="text-fl-body-sm" data-testid="copy-needs-role">{{
                   needsRole('Copying it')
@@ -118,7 +117,11 @@ export class InstanceDataChoices {
   });
   protected readonly restores = computed(() => {
     const data = this.store.instance()?.data;
-    return data && this.store.savedAt() ? goesBack(data) : null;
+    return data && this.store.savedAt() ? backTo(data) : null;
+  });
+  protected readonly restoring = computed(() => {
+    const data = this.store.instance()?.data;
+    return data ? backToMeans(data) : [];
   });
   protected readonly needsRole = needsDataRole;
   protected readonly empties = keepsNothing;

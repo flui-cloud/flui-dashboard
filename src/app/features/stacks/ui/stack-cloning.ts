@@ -28,6 +28,7 @@ import { DataChecked } from './data-checked';
 import { InstanceData } from './instance-data';
 import { NotReadAgain } from './not-read-again';
 import { RealDataDialog, RealDataTarget } from './real-data-dialog';
+import { Said } from './said';
 
 /** A permanent copy on its way: how far it is, why it stopped, going on and giving it up. */
 @Component({
@@ -41,6 +42,7 @@ import { RealDataDialog, RealDataTarget } from './real-data-dialog';
     FlButton,
     InstanceData,
     NotReadAgain,
+    Said,
   ],
   template: `
     @if (unread(); as reason) {
@@ -58,12 +60,12 @@ import { RealDataDialog, RealDataTarget } from './real-data-dialog';
         }
         @case ('leaving') {
           <fl-alert title="This copy is being removed">
-            {{ copy.error || 'Everything made for it goes. The original does not change.' }}
+            <app-said [text]="copy.error || 'The original does not change.'" />
           </fl-alert>
         }
         @case ('needs_check') {
           <fl-alert tone="warning" title="The data of this copy needs a check">
-            {{ copy.error || 'A release may have left its data half changed.' }}
+            <app-said [text]="copy.error || 'A release may have left its data half changed.'" />
             @if (mayGoOn()) {
               <app-data-checked
                 alertActions
@@ -76,12 +78,14 @@ import { RealDataDialog, RealDataTarget } from './real-data-dialog';
         }
         @case ('failed') {
           <fl-alert tone="error" title="This copy stopped" data-testid="clone-failed">
-            {{ copy.error }}
+            @if (copy.error; as why) {
+              <app-said [text]="why" />
+            }
             @if (copy.copiesDataAgain) {
               <span class="mt-1 block" data-testid="clone-data-again">
                 {{
                   mayCopyData()
-                    ? 'The data of the original is not in it. It goes on once that is copied again.'
+                    ? 'It goes on once the data of the original is copied again.'
                     : needsRole
                 }}
               </span>
@@ -232,7 +236,7 @@ export class StackCloning {
     const stack = this.store.stack()!;
     const agreed = await this.confirm.confirm({
       title: `Give up ${stack.name}?`,
-      body: 'Every application, database and volume made for this copy is deleted, with what was written in it. The original does not change.',
+      body: 'All that was made for this copy is deleted, with its data. The original does not change.',
       confirmLabel: 'Delete the copy',
       destructive: true,
     });

@@ -1,6 +1,8 @@
 import { Component, computed, inject } from '@angular/core';
+import { FlDetails } from '../../../ui/patterns/details';
 import { FlField } from '../../../ui/patterns/field';
 import { FlPanel } from '../../../ui/patterns/panel';
+import { FlStatus } from '../../../ui/primitives/status';
 import { CopiedStackStore } from '../data/copied-stack.store';
 import { durationText, lifetimes } from '../data/instance-view';
 import { PreviewsDraftStore } from '../data/previews-draft.store';
@@ -13,10 +15,10 @@ const USUAL_WAITS = [1, 4, 24, 72, 168];
 
 @Component({
   selector: 'app-previews-form',
-  imports: [DeliveryChoice, FlField, FlPanel],
+  imports: [DeliveryChoice, FlDetails, FlField, FlPanel, FlStatus],
   template: `
     @let draft = store.draft()!;
-    <fl-panel title="What Flui does by itself">
+    <fl-panel title="For each pull request">
       <div class="flex flex-col gap-3">
         @for (item of switches; track item.key) {
           <label class="fl-check items-start">
@@ -44,18 +46,21 @@ const USUAL_WAITS = [1, 4, 24, 72, 168];
             data-testid="preview-last-backup"
           />
           <span class="flex flex-col">
-            <span>Back up its databases before Flui removes it</span>
+            <span>Back up its databases before it goes</span>
             <span class="text-fl-body-sm text-fl-ink-muted">
-              Kept 30 days, then deleted. When the backup fails, the instance stays until somebody
-              looks at it.
+              Kept 30 days. If the backup fails, the instance stays.
             </span>
-            @if (draft.lastBackup) {
-              <span class="text-fl-body-sm text-fl-ink-muted" data-testid="never-backed-up">{{
-                neverBackedUp
-              }}</span>
-            }
           </span>
         </label>
+        @if (draft.lastBackup) {
+          <fl-details
+            class="ml-6"
+            label="Some go without a backup"
+            about="when they are removed"
+            [items]="[neverBackedUp]"
+            data-testid="never-backed-up"
+          />
+        }
       }
       <div class="mt-5 grid gap-4 md:grid-cols-2">
         <fl-field label="Each instance lasts" for="preview-hours">
@@ -116,7 +121,7 @@ const USUAL_WAITS = [1, 4, 24, 72, 168];
             for="preview-force-push"
             [hint]="
               draft.onForcePush === 'recreate'
-                ? 'Not one with data of the original: it keeps it.'
+                ? 'One with data of the original keeps it.'
                 : undefined
             "
           >
@@ -140,9 +145,6 @@ const USUAL_WAITS = [1, 4, 24, 72, 168];
     </fl-panel>
 
     <fl-panel title="Repositories" [flush]="true">
-      <p class="px-4 pt-3 pb-1 text-fl-body-sm text-fl-ink-muted">
-        A component is previewed once its repository has the workflow that builds its pull requests.
-      </p>
       <ul class="divide-y divide-fl-border-subtle text-fl-body">
         @for (item of components(); track item.applicationId; let i = $index) {
           <li
@@ -151,12 +153,20 @@ const USUAL_WAITS = [1, 4, 24, 72, 168];
           >
             <span class="flex min-w-0 flex-1 basis-60 flex-col">
               <span class="font-medium" [id]="'workflow-of-' + i">{{ item.component }}</span>
-              <span class="text-fl-body-sm break-words text-fl-ink-muted">{{
-                item.workflow === 'not_possible' ? item.reason : item.repository
-              }}</span>
+              @if (item.workflow === 'not_possible') {
+                <fl-details
+                  label="Why"
+                  [about]="item.component + ' cannot be previewed'"
+                  [items]="item.reason ? [item.reason] : []"
+                />
+              } @else {
+                <span class="text-fl-body-sm break-words text-fl-ink-muted">{{
+                  item.repository
+                }}</span>
+              }
             </span>
             @if (item.workflow === 'not_possible') {
-              <span class="text-fl-body-sm text-fl-ink-muted">Not possible</span>
+              <fl-status tone="neutral" label="Not possible" />
             } @else {
               <span class="fl-select-wrap w-full sm:w-64">
                 <select

@@ -43,8 +43,7 @@ import { STOP_AND_COPY } from '../ui/stop-original';
 const HOUR = 3_600_000;
 /** The longest life counts from when the API makes it, by its own clock. */
 const MARGIN = 60_000;
-const MAY_BE_THERE =
-  'The instance may have been created, or still be on its way. Look at the instances of this stack first.';
+const MAY_BE_THERE = 'It may have been created all the same. Look at the instances first.';
 
 @Component({
   selector: 'app-new-instance-page',
@@ -69,7 +68,7 @@ const MAY_BE_THERE =
   template: `
     <div class="fl-page">
       <fl-page-header title="Create a temporary instance" [breadcrumb]="breadcrumb()">
-        <span headerMeta> A copy of the stack, to try something. It goes away by itself. </span>
+        <span headerMeta>A copy to try something. It goes away by itself.</span>
       </fl-page-header>
 
       @if (source.state() !== 'ready' || !source.mayCopy() || draft.masked()) {
@@ -132,10 +131,7 @@ const MAY_BE_THERE =
         }
 
         @if (source.versioned().length) {
-          <fl-panel title="Versions" [flush]="true">
-            <p class="px-4 pt-3 pb-1 text-fl-body-sm text-fl-ink-muted">
-              Only versions already built can be used.
-            </p>
+          <fl-panel title="Versions already built" [flush]="true">
             <app-copy-versions-editor
               [components]="source.versioned()"
               [choices]="draft.versions()"
@@ -186,7 +182,11 @@ const MAY_BE_THERE =
         <div class="flex flex-wrap items-center justify-end gap-3">
           @if (plan(); as shown) {
             <span class="text-fl-body-sm text-fl-ink-muted" role="status">
-              {{ draft.planning() ? 'Checking…' : 'It goes away on ' + when(shown.expiresAt) }}
+              {{
+                draft.planning()
+                  ? 'Checking…'
+                  : 'Goes away with its data on ' + when(shown.expiresAt)
+              }}
             </span>
           }
           <a
@@ -254,7 +254,7 @@ export class NewInstancePage {
   protected readonly hourOptions = computed(() => lifetimes(this.mostHours(), this.usualHours()));
   protected readonly hoursHint = computed(() =>
     this.chosenHours() === null && this.saidHours() === this.hours()
-      ? 'What this stack says.'
+      ? 'As this stack says'
       : undefined,
   );
   protected readonly breadcrumb = computed(() => {
@@ -301,7 +301,8 @@ export class NewInstancePage {
     const plan = await ask(wanted, access);
     const most = plan.limits.maxHours;
     const locked = !!closedBecause(plan) && Object.keys(access).length > 0;
-    return wanted > most || locked ? ask(Math.min(wanted, most), locked ? {} : access) : plan;
+    if (wanted <= most && !locked) return plan;
+    return ask(Math.min(wanted, most), locked ? {} : access);
   }
 
   protected goesToCluster(clusterId: string): void {
@@ -342,7 +343,7 @@ export class NewInstancePage {
       } else {
         this.toast.showInfo({
           title: `${made.name} was there already`,
-          message: 'It was asked for before, so nothing new was made.',
+          message: 'Nothing new was made.',
         });
       }
       await this.router.navigate(instanceLink(made.id), {

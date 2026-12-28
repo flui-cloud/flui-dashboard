@@ -200,7 +200,9 @@ export class InstancePageStore {
     if (!instance) return;
     const agreed = await this.confirm.confirm({
       title: `Put ${instance.name} to sleep?`,
-      body: 'Everything in it stops, and its data and addresses stay. It wakes when somebody who may open it visits one of its addresses, or from this page. It still goes away at its end.',
+      body: instance.addresses?.length
+        ? 'Its data and addresses stay. A visit wakes it up. It still goes away at its end.'
+        : 'Its data stays. Somebody has to wake it up here. It still goes away at its end.',
       confirmLabel: 'Put to sleep',
     });
     if (!agreed) return;
@@ -237,7 +239,7 @@ export class InstancePageStore {
     if (!instance) return;
     const agreed = await this.confirm.confirm({
       title: `Stop waiting for the removal of ${instance.name}?`,
-      body: 'What is still there stays and keeps using the cluster, until somebody removes it by hand. The instance no longer counts in the limits.',
+      body: 'What is left keeps using the cluster until somebody removes it by hand.',
       confirmLabel: 'Stop waiting',
       destructive: true,
     });
@@ -286,7 +288,7 @@ export class InstancePageStore {
   ): Promise<void> {
     const agreed = await this.confirm.confirm({
       title,
-      body: `${lost}\nThe stack it came from does not change.`,
+      body: `${lost}\nThe stack does not change.`,
       confirmLabel,
       destructive: true,
     });

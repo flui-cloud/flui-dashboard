@@ -16,8 +16,6 @@ import {
 import { previewErrorText, wouldRemoveMore } from './previews-view';
 import { Previews, PreviewsPlan, PreviewsService, SavedPreviews } from './previews.service';
 
-const LOOK_AGAIN = 'Nothing was saved. Look at it again, then save.';
-
 /** Where GitHub did not say which are closed, only the notes tell which may go. */
 const goneText = ({ removesNow, notes }: PreviewsPlan): string =>
   JSON.stringify(
@@ -31,6 +29,7 @@ const goneText = ({ removesNow, notes }: PreviewsPlan): string =>
               gone.instanceId,
               gone.backedUp,
               gone.notBackedUpBecause,
+              gone.stays,
             ].join(' '),
           )
           .sort((a, b) => (a < b ? -1 : Number(a > b))),
@@ -57,7 +56,7 @@ export class PreviewsDraftStore {
   readonly touches = computed(() => !!this.draft() && touchesRepositories(this.draft()!));
   readonly on = computed(() => !!this.draft() && isOn(this.draft()!));
   readonly asksForAYes = computed(() => this.on() || this.touches());
-  /** Since the plan was read, saving came to remove others: why nothing was saved. The plan is the new one. */
+  /** Since the plan was read, saving came to remove others: what the API said of it, if it was asked. The plan is the new one. */
   readonly removesOthers = signal<string | null>(null);
   /** Also when GitHub could not say which. An older API leaves it out. */
   readonly removesNow = computed(() => {
@@ -141,7 +140,7 @@ export class PreviewsDraftStore {
       const request = requestOf(this.draft()!);
       const agreed = this.plan()!.removesNow;
       const now = await this.previews.plan(this.stack!, request);
-      if (goneText(now) !== goneText(this.plan()!)) return this.askAgain(now, LOOK_AGAIN);
+      if (goneText(now) !== goneText(this.plan()!)) return this.askAgain(now);
       try {
         this.saved.set(
           await this.previews.save(this.stack!, {
@@ -160,7 +159,7 @@ export class PreviewsDraftStore {
     return !!this.saved();
   }
 
-  private askAgain(now: PreviewsPlan, why: string): void {
+  private askAgain(now: PreviewsPlan, why = ''): void {
     this.agreedToLose.set(false);
     this.removesOthers.set(why);
     this.plan.set(now);

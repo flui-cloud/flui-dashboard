@@ -12,11 +12,12 @@ import type { AddressKey } from '../data/copies.service';
 import { addressKeysErrorText } from '../data/copy-errors';
 import type { InstancePageStore } from '../data/instance-page.store';
 import { moment } from '../data/instance-view';
+import { Said } from './said';
 
 /** A key is copied, never written on screen, and is forgotten with the dialog. */
 @Component({
   selector: 'app-address-keys-dialog',
-  imports: [FlAlert, FlButton, FlDialog, FlEmptyState, FlErrorState, FlLoadingState],
+  imports: [FlAlert, FlButton, FlDialog, FlEmptyState, FlErrorState, FlLoadingState, Said],
   template: `
     <fl-dialog title="Open it from a script or a test">
       @if (masked()) {
@@ -34,14 +35,9 @@ import { moment } from '../data/instance-view';
       } @else if (!keys()) {
         <fl-loading-state [rows]="2" />
       } @else {
-        <p>
-          Send the cookie with each request. It opens the address as you would: keep it like a
-          password.
-        </p>
+        <p>Send the cookie with each request. Keep it like a password.</p>
         @if (store.asleep()) {
-          <fl-alert title="It is asleep" data-testid="keys-asleep"
-            >A script with this key does not wake it. Wake it up first.</fl-alert
-          >
+          <fl-alert title="It is asleep, and a script does not wake it" data-testid="keys-asleep" />
         }
         <ul class="flex flex-col divide-y divide-fl-border-subtle">
           @for (key of keys(); track key.url) {
@@ -63,7 +59,9 @@ import { moment } from '../data/instance-view';
                   >
                 }
               } @else {
-                <span class="text-fl-body-sm text-fl-ink-muted">{{ key.reason }}</span>
+                @if (key.reason; as why) {
+                  <app-said class="text-fl-body-sm text-fl-ink-muted" [text]="why" />
+                }
               }
             </li>
           } @empty {

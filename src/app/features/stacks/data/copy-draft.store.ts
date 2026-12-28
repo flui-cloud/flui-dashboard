@@ -118,7 +118,7 @@ export class CopyDraftStore {
       name,
       takesValue: true,
       required: false,
-      reason: 'Left blank, the copy uses the value of the original.',
+      reason: 'Blank: the value of the original',
     };
     if (this.asks().some((known) => askKey(known) === askKey(ask))) return;
     this.asks.update((all) => [...all, ask]);

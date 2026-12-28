@@ -13,15 +13,12 @@ export function releaseHeld({ state, stackId, origin, versions }: InstanceDetail
   return state === 'ready' || state === 'asleep' ? null : 'Once it is ready';
 }
 
-/** The first warning names the ones left behind: it does not hold when all of them go together. */
-export function warningsAmong(
-  { preview }: ComponentRelease,
-  chosen: readonly ComponentRelease[],
-): readonly string[] {
-  const { alsoToRelease = [], warnings } = preview;
+/** What was tried together with those chosen, and does not go with them. */
+export function leftOutOf(chosen: readonly ComponentRelease[]): string[] {
   const together = new Set(chosen.map((release) => release.preview.to.id));
-  const all = alsoToRelease.every(({ applicationId }) => together.has(applicationId));
-  return alsoToRelease.length && all ? warnings.slice(1) : warnings;
+  const others = chosen.flatMap(({ preview }) => preview.alsoToRelease ?? []);
+  const left = others.filter(({ applicationId }) => !together.has(applicationId));
+  return [...new Set(left.map(({ name }) => name))];
 }
 
 export interface ReleaseOutcome {
@@ -39,14 +36,12 @@ export async function releaseEach(
   const done: ReleaseOutcome[] = [];
   let stopped = false;
   for (const one of releases) {
-    let error: string | null = stopped
-      ? 'Not asked for, as the one before it did not start.'
-      : null;
+    let error: string | null = stopped ? 'Not tried: the one before it did not start.' : null;
     if (!stopped) {
       try {
         await release(one);
-      } catch (thrown) {
-        error = wording(thrown);
+      } catch (error_) {
+        error = wording(error_);
         stopped = true;
       }
     }

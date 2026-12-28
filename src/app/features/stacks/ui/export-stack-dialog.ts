@@ -8,6 +8,7 @@ import { FlButton } from '../../../ui/primitives/button';
 import { saveBlob } from '../../components/database-console/object-store-format';
 import { stackErrorText } from '../data/stack-errors';
 import { StacksService } from '../data/stacks.service';
+import { Notes } from './notes';
 
 export interface ExportStackOptions {
   readonly id: string;
@@ -17,7 +18,7 @@ export interface ExportStackOptions {
 
 @Component({
   selector: 'app-export-stack-dialog',
-  imports: [FlAlert, FlButton, FlDialog, FlLoadingState],
+  imports: [FlAlert, FlButton, FlDialog, FlLoadingState, Notes],
   template: `
     <fl-dialog [title]="'Export ' + data.name">
       @if (masked()) {
@@ -29,15 +30,8 @@ export interface ExportStackOptions {
       } @else if (!file()) {
         <fl-loading-state [rows]="2" />
       } @else {
-        <p>The file says where each application comes from. Values of variables are never in it.</p>
-        @if (file()!.notes.length) {
-          <p class="mt-3 font-medium">Not in the file</p>
-          <ul class="mt-1 flex list-disc flex-col gap-1 pl-5" data-testid="export-notes">
-            @for (note of file()!.notes; track note) {
-              <li>{{ note }}</li>
-            }
-          </ul>
-        }
+        <p>Where each application comes from, without values or data.</p>
+        <app-notes label="Not in the file" [notes]="file()!.notes" data-testid="export-notes" />
       }
       <ng-container dialogFooter>
         <button flButton="ghost" type="button" (click)="ref.close()">Close</button>

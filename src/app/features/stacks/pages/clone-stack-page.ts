@@ -53,11 +53,7 @@ import { STOP_AND_COPY } from '../ui/stop-original';
   template: `
     <div class="fl-page">
       <fl-page-header title="Make a permanent copy" [breadcrumb]="breadcrumb()">
-        <span headerMeta>
-          A stack of its own,
-          {{ withData() ? 'with data of the original' : 'without the data of the original' }}. It
-          stays until you delete it.
-        </span>
+        <span headerMeta>A stack of its own. It stays until you delete it.</span>
       </fl-page-header>
 
       @if (source.state() !== 'ready' || !source.mayCopy() || draft.masked()) {
@@ -120,10 +116,7 @@ import { STOP_AND_COPY } from '../ui/stop-original';
         />
 
         @if (source.versioned().length) {
-          <fl-panel title="Versions" [flush]="true">
-            <p class="px-4 pt-3 pb-1 text-fl-body-sm text-fl-ink-muted">
-              Only versions already built can be used.
-            </p>
+          <fl-panel title="Versions already built" [flush]="true">
             <app-copy-versions-editor
               [components]="source.versioned()"
               [choices]="draft.versions()"
@@ -143,18 +136,18 @@ import { STOP_AND_COPY } from '../ui/stop-original';
           </fl-alert>
         } @else if (plan(); as shown) {
           @if (realPlan(); as real) {
-            <app-real-data-plan [plan]="real" [disabled]="creating()" (changed)="draft.replan()" />
+            <app-real-data-plan
+              [plan]="real"
+              [permanent]="true"
+              [disabled]="creating()"
+              (changed)="draft.replan()"
+            />
           }
           <app-copy-plan [plan]="shown" />
           @if (realPlan(); as real) {
             @if (shown.possible) {
               <fl-panel title="Confirm the copy of real data">
-                <app-real-data-confirm
-                  [plan]="real"
-                  [permanent]="true"
-                  [reachesOriginal]="shown.reachesOriginal"
-                  [disabled]="creating()"
-                />
+                <app-real-data-confirm [plan]="real" [disabled]="creating()" />
               </fl-panel>
             }
           }

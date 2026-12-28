@@ -5,8 +5,8 @@ import {
   askAgain,
   isUntouched,
   needsAHand,
-  placeText,
   previewErrorText,
+  previewRules,
   pullRequestUrl,
   repositoriesOf,
 } from './previews-view';
@@ -80,12 +80,28 @@ describe('the previews in words', () => {
     expect(askAgain(testPullRequest({ state: 'building', instanceId: null }))).toBeNull();
   });
 
-  it('says how long and where', () => {
-    const settings = testPreviews({ hours: 48, clusterId: 'c2' });
-    expect(placeText(settings, () => 'second')).toBe('Each lasts 2 days and runs on second.');
-    expect(placeText(OFF, () => undefined)).toBe(
-      'Each lasts as long as any temporary instance and runs on the cluster of the stack.',
-    );
+  it('says what is done, a line each, and marks what loses data', () => {
+    const what = (over: Parameters<typeof testPreviews>[0]) =>
+      previewRules(testPreviews(over), () => 'second').map(
+        (r) => `${r.when}: ${r.what}${r.loses ? '!' : ''}`,
+      );
+    expect(
+      what({ hours: 48, clusterId: 'c2', removeAfterHours: 24, onForcePush: 'recreate' }),
+    ).toEqual([
+      'Opened: New instance',
+      'New commit: Updated',
+      'History rewritten: Its data is lost!',
+      'Closed: Removed after 1 day, with its data!',
+      'Lasts: 2 days, then removed',
+      'Runs on: second',
+    ]);
+    const backed = what({ lastBackup: true });
+    expect(backed).toContain('Closed: Removed');
+    expect(backed).toContain('Before removal: Database backup where possible, kept 30 days');
+    expect(previewRules(OFF, () => undefined).map((r) => r.what)).toEqual([
+      'As other instances',
+      'Cluster of the stack',
+    ]);
   });
 
   it('links to the pull request on GitHub', () => {

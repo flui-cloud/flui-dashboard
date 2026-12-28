@@ -36,7 +36,7 @@ import {
       <fl-field
         label="Moment"
         [for]="'moment-' + choice().component"
-        hint="Your time. Flui starts from the last backup before it. Empty: as the backup is."
+        hint="Your time. Empty: as the backup is."
       >
         <span class="fl-input">
           <input

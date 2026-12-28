@@ -3,18 +3,20 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MaskModeService } from '../../../core/services/mask-mode.service';
-import { answered, testRealPlan } from '../testing/copy-fixture';
+import { answered, testNoted, testRealPlan } from '../testing/copy-fixture';
 import { RealDataDialog } from './real-data-dialog';
 
 describe('copying the data of the original into a copy that is there', () => {
   let fixture: ComponentFixture<RealDataDialog>;
   const take = jasmine.createSpy('take');
   const ref = { close: jasmine.createSpy('close') };
+  let plan: ReturnType<typeof testRealPlan>;
   const element = () => fixture.nativeElement as HTMLElement;
   const button = () =>
     element().querySelector<HTMLButtonElement>('[data-testid="take-real-data"]')!;
 
   beforeEach(async () => {
+    plan = testRealPlan();
     take.calls.reset();
     ref.close.calls.reset();
     TestBed.configureTestingModule({
@@ -28,7 +30,7 @@ describe('copying the data of the original into a copy that is there', () => {
             lost: 'What it has is thrown away.',
             confirmLabel: 'Copy the data',
             permanent: false,
-            plan: async () => testRealPlan(),
+            plan: async () => plan,
             take,
           },
         },
@@ -47,6 +49,25 @@ describe('copying the data of the original into a copy that is there', () => {
     button().click();
     button().click();
     expect(take).toHaveBeenCalledTimes(1);
+  });
+
+  it('says that what is in it is lost only when something is, or when an API does not tell', async () => {
+    const said = async (now: typeof plan) => {
+      plan = now;
+      const again = TestBed.createComponent(RealDataDialog);
+      await answered(again);
+      const root = again.nativeElement as HTMLElement;
+      const label = root.querySelector('label[for="real-data-confirm"]')!.textContent!;
+      return [
+        root.textContent!.includes('What it has is thrown away. Nothing is written'),
+        label.includes('lose what is in this copy now'),
+      ];
+    };
+    expect(await said(testRealPlan())).toEqual([false, false]);
+    expect(await said(testRealPlan(testNoted(['data_replaced', 'Gone.'])))).toEqual([true, true]);
+    const older = testRealPlan();
+    delete (older as Partial<typeof older>).noted;
+    expect(await said(older)).toEqual([true, true]);
   });
 
   it('does not say that nothing changed when Flui did not answer', async () => {

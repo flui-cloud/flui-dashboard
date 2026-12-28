@@ -6,6 +6,7 @@ import { CopiesService, Instance } from '../data/copies.service';
 import { StackAccess } from '../data/stack-access';
 import { StackPageStore } from '../data/stack-page.store';
 import { answered, testInstance, testRealData } from '../testing/copy-fixture';
+import { inView } from '../testing/in-view';
 import { testStack } from '../testing/stack-fixture';
 import { StackInstancesTab } from './stack-instances-tab';
 
@@ -112,6 +113,17 @@ describe('the temporary instances of a stack', () => {
     expect(text()).toContain('Its pull request is closed');
   });
 
+  it('stays a table to who hears it, each value with its name, also as cards', async () => {
+    const addresses = [{ component: 'web', url: 'https://try.example.com' }];
+    await render(async () => [testInstance({ addresses })]);
+    const table = (fixture.nativeElement as HTMLElement).querySelector('table')!;
+    expect(table.getAttribute('role')).toBe('table');
+    const cells = [...table.querySelectorAll('td')];
+    expect(cells.map((cell) => cell.getAttribute('role'))).toEqual(['cell', 'cell', 'cell']);
+    expect(cells.map((cell) => cell.dataset['label'])).toEqual(['Status', 'Goes away', 'Address']);
+    expect(table.querySelector('tbody th')!.getAttribute('role')).toBe('rowheader');
+  });
+
   it('says beside the addresses that anybody can open them', async () => {
     const addresses = [{ component: 'web', url: 'https://try.example.com' }];
     await render(async () => [testInstance({ addresses })]);
@@ -120,7 +132,8 @@ describe('the temporary instances of a stack', () => {
     const usedByAnybody = ['"mail" of the original'];
     await render(async () => [testInstance({ addresses, signIn: false, usedByAnybody })]);
     expect(byId('open-to-anybody')!.textContent).toContain('without signing in');
-    expect(byId('open-to-anybody')!.textContent).toContain('uses "mail" of the original');
+    expect(byId('open-to-anybody')!.textContent).toContain('and use "mail" of the original');
+    expect(inView(byId('open-to-anybody')!)).toBe('Open to anybody');
     TestBed.resetTestingModule();
     await render(async () => [
       testInstance({ state: 'preparing', addresses: null, signIn: false }),

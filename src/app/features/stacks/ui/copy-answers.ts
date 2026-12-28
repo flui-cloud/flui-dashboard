@@ -1,4 +1,5 @@
 import { Component, inject } from '@angular/core';
+import { FlDetails } from '../../../ui/patterns/details';
 import { FlField } from '../../../ui/patterns/field';
 import { FlPanel } from '../../../ui/patterns/panel';
 import { Answer, Ask, askKey } from '../data/copy-draft';
@@ -7,7 +8,7 @@ import { CopyDraftStore } from '../data/copy-draft.store';
 /** The values and the choices only a person can give. A value is never shown. */
 @Component({
   selector: 'app-copy-answers',
-  imports: [FlField, FlPanel],
+  imports: [FlDetails, FlField, FlPanel],
   template: `
     @if (draft.asks().length) {
       <fl-panel title="Values for the copy" [count]="draft.asks().length">
@@ -17,7 +18,7 @@ import { CopyDraftStore } from '../data/copy-draft.store';
             <fl-field
               [label]="ask.component + ': ' + ask.name"
               [for]="'copy-value-' + i"
-              [hint]="ask.reason"
+              [hint]="ask.kind === 'needed' ? undefined : ask.reason"
               data-testid="copy-ask"
             >
               @if (ask.kind === 'outside') {
@@ -48,6 +49,13 @@ import { CopyDraftStore } from '../data/copy-draft.store';
                     (change)="write(ask, $event)"
                   />
                 </div>
+              }
+              @if (ask.kind === 'needed') {
+                <fl-details
+                  label="Not copied from the original"
+                  [about]="ask.name"
+                  [items]="[ask.reason]"
+                />
               }
             </fl-field>
           }

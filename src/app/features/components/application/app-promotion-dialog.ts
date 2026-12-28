@@ -41,7 +41,6 @@ export interface PromotionQuestion {
           Names are hidden, so nothing can be promoted. Turn it off to do it.
         </fl-alert>
       } @else {
-        <p>Another application runs this exact image, without building it again.</p>
         <fl-field label="Release it on" for="promotion-destination">
           <span class="fl-select-wrap">
             <select
@@ -58,9 +57,7 @@ export interface PromotionQuestion {
           </span>
         </fl-field>
         @if (!options().length) {
-          <p class="text-fl-body-sm text-fl-ink-muted">
-            There is no other application of this kind yet.
-          </p>
+          <p class="text-fl-body-sm text-fl-ink-muted">No other application of this kind yet</p>
         }
         @if (interrupted(); as message) {
           <fl-alert tone="warning" title="Nothing changed" data-testid="promotion-interrupted">

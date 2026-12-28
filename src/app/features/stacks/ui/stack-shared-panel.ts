@@ -18,18 +18,18 @@ import type { SharedView } from '../data/stack-view';
         />
       } @else {
         <div class="fl-table-wrap">
-          <table flTable>
-            <thead>
-              <tr>
-                <th scope="col">Name</th>
-                <th scope="col">What it is</th>
+          <table flTable class="fl-table--cards" role="table">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th scope="col" role="columnheader">Name</th>
+                <th scope="col" role="columnheader">What it is</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               @for (d of shared(); track d.name) {
-                <tr data-testid="stack-shared">
-                  <th scope="row">{{ d.name }}</th>
-                  <td class="whitespace-normal">
+                <tr role="row" data-testid="stack-shared">
+                  <th scope="row" role="rowheader">{{ d.name }}</th>
+                  <td role="cell" data-label="What it is" class="whitespace-normal">
                     @if (d.open; as open) {
                       <a class="fl-link" [routerLink]="open.commands" [queryParams]="open.query">{{
                         open.label

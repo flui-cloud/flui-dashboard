@@ -3,6 +3,7 @@ import { Component, computed, inject, resource, signal } from '@angular/core';
 import { MaskModeService } from '../../../core/services/mask-mode.service';
 import { FlDialog } from '../../../ui/overlays/dialog-frame';
 import { FlAlert } from '../../../ui/patterns/alert';
+import { FlDetails } from '../../../ui/patterns/details';
 import { FlButton } from '../../../ui/primitives/button';
 import { VersionChoices, isHalfSaid, versionsOf } from '../data/copy-draft';
 import { Problem, problemOf } from '../data/copy-errors';
@@ -14,7 +15,7 @@ import { WaitingBackups } from './waiting-backups';
 
 @Component({
   selector: 'app-change-versions-dialog',
-  imports: [CopyVersionsEditor, FlAlert, FlButton, FlDialog, WaitingBackups],
+  imports: [CopyVersionsEditor, FlAlert, FlButton, FlDialog, WaitingBackups, FlDetails],
   template: `
     <fl-dialog title="Change versions" [wide]="true">
       @if (masked()) {
@@ -22,11 +23,7 @@ import { WaitingBackups } from './waiting-backups';
           Names are hidden, so versions cannot be changed. Turn it off to do it.
         </fl-alert>
       } @else {
-        <p>
-          The components you change start again{{
-            newBackups?.length ? '' : ' on the data they have'
-          }}. Only versions already built can be used.
-        </p>
+        <p>What you change starts again. Only versions already built can be used.</p>
         <app-waiting-backups doing="Changing versions" [backups]="newBackups" />
         <app-copy-versions-editor
           class="-mx-4 block"
@@ -67,13 +64,12 @@ import { WaitingBackups } from './waiting-backups';
               data-testid="stops-to-save"
             >
               <p>{{ stops }}</p>
-              @if (data.notKept.length) {
-                <ul class="mt-2 flex list-disc flex-col gap-1 pl-4" data-testid="not-kept">
-                  @for (line of data.notKept; track $index) {
-                    <li>{{ line }}</li>
-                  }
-                </ul>
-              }
+              <fl-details
+                label="Not saved"
+                about="of its data"
+                [items]="data.notKept"
+                data-testid="not-kept"
+              />
             </fl-alert>
           }
         }

@@ -11,6 +11,7 @@ import { ForkPreviewsDto } from './forkPreviewsDto';
 import { PreviewComponentDto } from './previewComponentDto';
 import { PreviewPullRequestDto } from './previewPullRequestDto';
 import { PreviewRemovedNowDto } from './previewRemovedNowDto';
+import { PreviewNoteDto } from './previewNoteDto';
 import { PreviewWorkflowDoneDto } from './previewWorkflowDoneDto';
 
 
@@ -83,6 +84,10 @@ export interface SavedStackPreviewsDto {
      * What to know about the instances there are now, such as those saving this removed at once because their pull request is closed already.
      */
     notes: Array<string>;
+    /**
+     * `notes` in the same order, each with a code.
+     */
+    noted: Array<PreviewNoteDto>;
     /**
      * The instances that go away once this is saved, because their pull request is closed already or, when last backups are turned off, because their end has come and nothing else kept them. The data goes with them, but for the databases of those with `backedUp`. Empty when none does. Null when GitHub did not say which: `notes` tells it.
      */

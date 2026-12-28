@@ -11,6 +11,7 @@ import { IamService } from '../../service/iam.service';
 import { Previews, PreviewsService } from '../data/previews.service';
 import { StackAccess } from '../data/stack-access';
 import { StackPageStore } from '../data/stack-page.store';
+import { inView } from '../testing/in-view';
 import { answered } from '../testing/copy-fixture';
 import { OFF, testPreviews, testPullRequest } from '../testing/previews-fixture';
 import { testStack } from '../testing/stack-fixture';
@@ -88,22 +89,25 @@ describe('the previews of a stack', () => {
         ],
       }),
     );
-    expect(byId('preview-place')!.textContent).toContain('removed 1 day after');
-    expect(byId('preview-place')!.textContent).toContain('data is thrown away');
+    expect(byId('preview-rules')!.textContent).toContain('Removed after 1 day');
+    expect(byId('preview-rules')!.textContent).toContain('Its data is lost');
     expect(byId('preview-goes')!.textContent).toContain('Goes away in 5 hours');
   });
 
   it('says which go without a backup, only while backups are on', async () => {
     await render(async () => testPreviews({ lastBackup: true }));
-    expect(byId('preview-place')!.textContent).toContain('one that never became ready');
+    expect(text()).toContain('one that never became ready');
+    expect(inView(element())).toContain('Some go without a backup');
+    expect(inView(element())).not.toContain('one that never became ready');
     TestBed.resetTestingModule();
     await render(async () => testPreviews());
-    expect(byId('preview-place')!.textContent).not.toContain('without a backup');
+    expect(text()).not.toContain('without a backup');
   });
 
   it('gives the reasons when no component can be set up', async () => {
     await render(async () => ({ ...OFF, components: [OFF.components[1]] }));
     expect(text()).toContain('It comes from the catalog.');
+    expect(inView(element())).not.toContain('It comes from the catalog.');
     expect(text()).toContain('Not possible');
   });
 
@@ -137,8 +141,11 @@ describe('the previews of a stack', () => {
     expect(rows).toHaveSize(2);
     expect(rows[0].querySelector('a')?.href).toBe('https://github.com/acme/api/pull/12');
     expect(rows[0].textContent).toContain('4f1c2e9');
-    expect(rows[0].textContent).toContain('Open the instance');
+    expect(
+      rows[0].querySelector('[aria-label="Open the instance of acme/api #12"]'),
+    ).not.toBeNull();
     expect(rows[1].textContent).toContain('The build failed.');
+    expect(inView(rows[1])).not.toContain('The build failed.');
     expect(rows[1].querySelector('button')?.textContent).toContain('Try again');
     expect(text()).toContain('Show closed');
   });
@@ -146,12 +153,12 @@ describe('the previews of a stack', () => {
   it('previews one by its number even with everything off, once a repository is set up', async () => {
     await render(async () => ({ ...OFF, components: testPreviews().components }));
     expect(byId('ask-preview')).not.toBeNull();
-    expect(text()).toContain('You can preview one by its number.');
+    expect(text()).toContain('Preview one by its number.');
   });
 
   it('says that nothing is previewed while the workflow is still to be merged', async () => {
     await render(async () => testPreviews({ components: OFF.components }));
-    expect(text()).toContain('until a repository of this stack is set up');
+    expect(text()).toContain('Set up a repository of this stack first');
     expect(byId('ask-preview')).toBeNull();
   });
 
@@ -198,7 +205,7 @@ describe('the previews of a stack', () => {
 
     it('are off, and only an administrator can allow them', async () => {
       await render(async () => testPreviews(), { clusters: CLUSTERS });
-      expect(byId('fork-previews')?.textContent).toContain('Off.');
+      expect(byId('fork-previews')?.textContent).toContain('Off');
       expect(byId('forks-need-admin')).not.toBeNull();
       expect(byId('allow-forks')).toBeNull();
       expect(byId('stop-forks')).toBeNull();
@@ -263,7 +270,7 @@ describe('the previews of a stack', () => {
       byId('stop-forks')!.click();
       await answered(fixture);
       const there = document.querySelector('.cdk-overlay-container [data-testid="forks-there"]');
-      expect(there?.textContent).toContain('until they end or somebody removes them');
+      expect(there?.textContent).toContain('until they end');
       expect(there?.textContent).not.toContain('closed');
     });
 
@@ -283,7 +290,7 @@ describe('the previews of a stack', () => {
       await answered(fixture);
       expect(previews.stopForks).toHaveBeenCalledOnceWith({ projectId: 'p1', id: 's1' }, 'push');
       expect(document.querySelector(`.cdk-overlay-container a[href="${PR}"]`)).not.toBeNull();
-      expect(byId('fork-previews')?.textContent).toContain('Off.');
+      expect(byId('fork-previews')?.textContent).toContain('Off');
     });
   });
 });

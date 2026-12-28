@@ -24,9 +24,6 @@ import { PreviewsSaved } from './previews-saved';
       </fl-dialog>
     } @else {
       <fl-dialog title="Stop pull requests from forks?" [wide]="true">
-        <p>
-          None is built or gets an instance from now on, until an administrator allows them again.
-        </p>
         <p data-testid="forks-there">{{ there }}</p>
         <p>Their workflow is taken out of the repositories:</p>
         <app-delivery-choice [(delivery)]="delivery" />
@@ -58,9 +55,9 @@ export class StopForksDialog {
   protected readonly working = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly saved = signal<SavedForks | null>(null);
-  protected readonly there = `The instances there are now stay until ${
-    this.store.now()?.remove ? 'their pull request is closed, ' : ''
-  }they end or somebody removes them.`;
+  protected readonly there = this.store.now()?.remove
+    ? 'No new one is built. Those there now stay until their pull request is closed or they end.'
+    : 'No new one is built. Those there now stay until they end.';
 
   protected async stop(): Promise<void> {
     this.working.set(true);

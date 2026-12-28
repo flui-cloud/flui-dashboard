@@ -60,9 +60,7 @@ import { LimitFields } from './limit-fields';
               />
               Only on clusters that can stop volumes at this size
             </label>
-            <p class="mt-1 text-fl-body-sm text-fl-ink-muted">
-              Elsewhere a volume can grow past the size it asked for.
-            </p>
+            <p class="mt-1 text-fl-body-sm text-fl-ink-muted">Elsewhere a volume can outgrow it.</p>
           </div>
           @if (openAddresses() !== undefined) {
             <div>
@@ -192,9 +190,12 @@ export class InstanceLimitsSettings {
   }
 
   protected async useDefaults(): Promise<void> {
+    const closes = this.saved()?.openAddresses
+      ? ['No new instance can be opened without signing in.', OPEN_ONES_STAY]
+      : [];
     const agreed = await this.confirm.confirm({
       title: 'Go back to the default limits?',
-      body: `All the limits on this page are replaced. ${this.there()}${this.saved()?.openAddresses ? ` No new instance can be opened without signing in. ${OPEN_ONES_STAY}` : ''}`,
+      body: ['All the limits on this page are replaced.', this.there(), ...closes].join(' '),
       confirmLabel: 'Use the defaults',
     });
     if (agreed) await this.send(() => this.service.useDefaults());

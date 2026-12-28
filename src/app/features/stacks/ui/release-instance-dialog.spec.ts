@@ -5,6 +5,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MaskModeService } from '../../../core/services/mask-mode.service';
 import { InstanceReleasesService, ReleasePreview } from '../data/instance-releases.service';
 import { answered, testInstance } from '../testing/copy-fixture';
+import { inView } from '../testing/in-view';
 import { ReleaseInstanceDialog } from './release-instance-dialog';
 
 const digest = (letter: string) => `sha256:${letter.repeat(64)}`;
@@ -26,8 +27,12 @@ const preview = (
   refusals: [],
   confirmation: null,
   warnings: [LEFT_BEHIND, 'It has no variable X.'],
+  noted: [
+    { code: 'OTHERS_NOT_RELEASED', message: LEFT_BEHIND },
+    { code: 'VARIABLES_MISSING', message: 'It has no variable X.' },
+  ],
   keeps: ['variables'],
-  differences: { variablesOnlyOnSource: [], variablesOnlyHere: [], settings: [] },
+  differences: { variablesOnlyOnSource: ['X'], variablesOnlyHere: [], settings: [] },
   alsoToRelease: [{ fromApplicationId: `new-${other}`, applicationId: other, name: other }],
   ...over,
 });
@@ -40,6 +45,7 @@ describe('releasing what was tried in a temporary instance', () => {
   const text = () => (element().textContent ?? '').replace(/\s+/g, ' ');
   const go = () => element().querySelector<HTMLButtonElement>('[data-testid="release-instance"]')!;
   const rows = () => element().querySelectorAll('[data-testid="component-release"]');
+  const left = () => element().querySelector('[data-testid="release-left-out"]');
   const press = async (target: HTMLElement) => {
     target.click();
     await answered(fixture);
@@ -76,8 +82,9 @@ describe('releasing what was tried in a temporary instance', () => {
   it('takes together every component that differs, one after the other', async () => {
     await render(tried());
     expect(rows()).toHaveSize(2);
-    expect(text()).toContain('or not for you to see: extra');
+    expect(text()).toContain('or not visible to you: extra');
     expect(text()).not.toContain(LEFT_BEHIND);
+    expect(left()).toBeNull();
     expect(text()).toContain('It has no variable X.');
     await press(go());
     expect(asked()).toEqual(['api', 'web']);
@@ -87,7 +94,10 @@ describe('releasing what was tried in a temporary instance', () => {
   it('warns about what stays behind when only some are taken', async () => {
     await render(tried());
     await press(rows()[1].querySelector('input')!);
-    expect(text()).toContain(LEFT_BEHIND);
+    expect(inView(left()!)).toBe('Tried together, left out: web');
+    expect(inView(element())).toContain('api goes without 1 variable of new-api');
+    expect(inView(element())).not.toContain('It has no variable X.');
+    expect(inView(element())).not.toContain(LEFT_BEHIND);
     await press(go());
     expect(asked()).toEqual(['api']);
   });
@@ -116,7 +126,7 @@ describe('releasing what was tried in a temporary instance', () => {
     expect(element().querySelector('[data-testid="release-outcome"]')).not.toBeNull();
     expect(text()).toContain('Release started');
     expect(text()).toContain('web is being deleted.');
-    expect(text()).toContain('only part of what was tried together');
+    expect(text()).toContain('Only part of it was released');
     expect(close).not.toHaveBeenCalled();
   });
 
@@ -124,6 +134,7 @@ describe('releasing what was tried in a temporary instance', () => {
     const confirmation = { code: 'BUILD_VALUES_UNKNOWN', message: 'It may hold addresses.' };
     await render({ ...tried(), api: preview('api', 'new-api', 'web', { confirmation }) });
     expect(go().disabled).toBeTrue();
+    expect(inView(element())).toContain('even if the image may hold addresses or keys of new-api');
     await press(element().querySelector<HTMLElement>('[data-testid="promotion-accept"]')!);
     await press(go());
     expect(asked()).toEqual(['api', 'web']);

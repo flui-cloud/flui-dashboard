@@ -1,5 +1,6 @@
 import { Component, computed, inject, output } from '@angular/core';
 import { FlAlert } from '../../../ui/patterns/alert';
+import { FlDetails } from '../../../ui/patterns/details';
 import { FlPanel } from '../../../ui/patterns/panel';
 import { FlButton } from '../../../ui/primitives/button';
 import { FlStatus } from '../../../ui/primitives/status';
@@ -10,6 +11,7 @@ import { CopyProgress } from './copy-progress';
 import { InstanceDataChoices } from './instance-data-choices';
 import { InstanceLastBackup } from './instance-last-backup';
 import { InstanceDialogs } from './instance-dialogs';
+import { Said } from './said';
 import { WaitingBackups } from './waiting-backups';
 
 /** How far an instance is, why it stopped and what can be done about it. */
@@ -24,6 +26,8 @@ import { WaitingBackups } from './waiting-backups';
     FlStatus,
     InstanceLastBackup,
     WaitingBackups,
+    Said,
+    FlDetails,
   ],
   template: `
     @let instance = store.instance()!;
@@ -35,7 +39,7 @@ import { WaitingBackups } from './waiting-backups';
         [trouble]="instance.attempt?.trouble ?? null"
         [note]="
           instance.waitingForRoom
-            ? 'There is no room for it yet. It starts by itself once a server has room.'
+            ? 'No room yet. It starts by itself once a server has room.'
             : null
         "
       />
@@ -46,18 +50,14 @@ import { WaitingBackups } from './waiting-backups';
     @if (instance.state === 'asleep') {
       @if (instance.lastError) {
         <fl-alert tone="warning" title="It is still asleep" data-testid="instance-not-woken">
-          {{ instance.lastError }}
+          <app-said [text]="instance.lastError" />
         </fl-alert>
       }
       <fl-alert [title]="sleeps()" data-testid="instance-asleep">
-        {{
-          instance.asleep?.stopped === false
-            ? 'Its applications are stopping.'
-            : 'Nothing of it runs.'
-        }}
+        {{ instance.asleep?.stopped === false ? 'Its applications are stopping.' : '' }}
         Its data is kept.
         @if (instance.addresses?.length) {
-          Visiting one of its addresses wakes it up.
+          Visiting it wakes it up.
         }
         @if (store.mayWake()) {
           <button
@@ -76,7 +76,9 @@ import { WaitingBackups } from './waiting-backups';
     }
     @if (instance.state === 'failed') {
       <fl-alert tone="error" title="It could not be prepared" data-testid="instance-failed">
-        {{ reason() }}
+        @if (reason(); as why) {
+          <app-said [text]="why" />
+        }
         @if (store.emptied() && store.takesRealData() && !store.mayCopyData()) {
           <span class="mt-1 block" data-testid="copy-needs-role">{{ needsRole }}</span>
         }
@@ -125,7 +127,7 @@ import { WaitingBackups } from './waiting-backups';
     }
     @if (instance.state === 'needs_check') {
       <fl-alert tone="warning" title="Its data needs a check" data-testid="instance-needs-check">
-        {{ reason() || 'A release may have left its data half changed.' }}
+        <app-said [text]="reason() || 'A release may have left its data half changed.'" />
       </fl-alert>
       @if (store.mayRetry()) {
         <app-instance-data-choices />
@@ -137,7 +139,9 @@ import { WaitingBackups } from './waiting-backups';
         title="Something of it could not be removed"
         data-testid="instance-blocked"
       >
-        {{ reason() || 'What is left is listed below.' }}
+        @if (reason(); as why) {
+          <app-said [text]="why" />
+        }
         @if (store.mayRemove()) {
           <button alertActions flButton size="sm" type="button" (click)="again.emit()">
             Try the removal again
@@ -158,9 +162,7 @@ import { WaitingBackups } from './waiting-backups';
       </fl-alert>
     }
     @if (instance.state === 'abandoned') {
-      <fl-alert title="Its removal was given up">
-        What is listed below still uses the cluster until somebody removes it.
-      </fl-alert>
+      <fl-alert title="Its removal was given up: what is left still uses the cluster" />
     }
     @if (instance.remains.length) {
       <fl-panel title="Still there" [count]="instance.remains.length" [flush]="true">
@@ -179,8 +181,8 @@ import { WaitingBackups } from './waiting-backups';
                   <fl-status tone="warning" label="Left to you" />
                 }
               </span>
-              @if (left.reason) {
-                <span class="text-fl-body-sm">{{ left.reason }}</span>
+              @if (left.reason; as why) {
+                <fl-details label="Why" [about]="left.name + ' is still there'" [items]="[why]" />
               }
             </li>
           }

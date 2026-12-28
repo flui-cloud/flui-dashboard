@@ -14,6 +14,8 @@ import type { Placed } from './copies.service';
 
 export type Previews = StackPreviewsDto;
 export type PreviewsPlan = StackPreviewsPlanDto;
+export type GoneNow = NonNullable<PreviewsPlan['removesNow']>[number];
+export type PreviewNote = PreviewsPlan['noted'][number];
 export type SavedPreviews = SavedStackPreviewsDto;
 export type PreviewsRequest = SetStackPreviewsDto;
 export type ForksPlan = ForkPreviewsPlanDto;

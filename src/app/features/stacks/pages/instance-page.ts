@@ -4,10 +4,10 @@ import { provideIcons } from '@ng-icons/core';
 import { lucideRefreshCw } from '@ng-icons/lucide';
 import { MaskModeService } from '../../../core/services/mask-mode.service';
 import { FlActionsMenu, MenuAction } from '../../../ui/overlays/actions-menu';
+import { FlDetails } from '../../../ui/patterns/details';
 import { FlPageHeader } from '../../../ui/patterns/page-header';
 import { FlPanel } from '../../../ui/patterns/panel';
 import { FlEmptyState, FlErrorState, FlLoadingState } from '../../../ui/patterns/states';
-import { FlTable } from '../../../ui/patterns/table';
 import { FlButton } from '../../../ui/primitives/button';
 import { FlIcon } from '../../../ui/primitives/icon';
 import { FlStatus } from '../../../ui/primitives/status';
@@ -16,7 +16,7 @@ import type { Instance } from '../data/copies.service';
 import { releaseHeld } from '../data/instance-release';
 import { saysSomething } from '../data/instance-data-view';
 import { InstancePageStore } from '../data/instance-page.store';
-import { openToAnybody } from '../data/instance-network';
+import { networkLabel, openToAnybody } from '../data/instance-network';
 import {
   REOPENING_KEEPS_IT,
   goesAt,
@@ -55,11 +55,11 @@ import { ListedNetwork } from '../ui/listed-network';
     FlPageHeader,
     FlPanel,
     FlStatus,
-    FlTable,
     FlTag,
     InstanceData,
     InstanceState,
     ListedNetwork,
+    FlDetails,
   ],
   providers: [InstancePageStore, InstanceDialogs, provideIcons({ lucideRefreshCw })],
   template: `
@@ -188,53 +188,55 @@ import { ListedNetwork } from '../ui/listed-network';
                 </ul>
               }
               @if (open(); as said) {
-                <p class="px-4 py-2.5 text-fl-body-sm" data-testid="open-to-anybody">
-                  {{ said }}
+                <p class="px-4 py-2.5">
+                  <fl-status
+                    class="fl-status--wrap"
+                    tone="warning"
+                    [label]="said"
+                    data-testid="open-to-anybody"
+                  />
                 </p>
               }
             </fl-panel>
           }
           @if (instance.state !== 'removed' && instance.network; as network) {
             <fl-panel title="Network">
-              <p class="text-fl-body" data-testid="network-means">{{ network.means }}</p>
+              <p class="text-fl-body">It can reach: {{ reach(network) }}</p>
               <app-listed-network class="mt-2 block" [network]="network" />
+              <fl-details
+                label="What this means"
+                about="for the network"
+                [items]="[network.means]"
+                data-testid="network-means"
+              />
             </fl-panel>
           }
 
           @if (components().length) {
             <fl-panel title="Components" [count]="components().length" [flush]="true">
-              <div class="fl-table-wrap">
-                <table flTable>
-                  <thead>
-                    <tr>
-                      <th scope="col">Component</th>
-                      <th scope="col">Version</th>
-                      <th scope="col">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    @for (component of components(); track component.id) {
-                      <tr data-testid="instance-component">
-                        <th scope="row">
-                          <a
-                            class="fl-link"
-                            [routerLink]="component.open.commands"
-                            [queryParams]="component.open.query"
-                            >{{ component.name }}</a
-                          >
-                        </th>
-                        <td class="whitespace-normal">{{ component.version }}</td>
-                        <td>
-                          <fl-status
-                            [tone]="component.status.tone"
-                            [label]="component.status.label"
-                          />
-                        </td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
-              </div>
+              <ul class="divide-y divide-fl-border-subtle text-fl-body">
+                @for (component of components(); track component.id) {
+                  <li
+                    class="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5"
+                    data-testid="instance-component"
+                  >
+                    <a
+                      class="fl-link font-medium"
+                      [routerLink]="component.open.commands"
+                      [queryParams]="component.open.query"
+                      >{{ component.name }}</a
+                    >
+                    <span class="text-fl-body-sm break-all text-fl-ink-muted">{{
+                      component.version
+                    }}</span>
+                    <fl-status
+                      class="ml-auto"
+                      [tone]="component.status.tone"
+                      [label]="component.status.label"
+                    />
+                  </li>
+                }
+              </ul>
             </fl-panel>
           }
 
@@ -251,6 +253,7 @@ export class InstancePage {
   protected readonly dialogs = inject(InstanceDialogs);
   private readonly masked = inject(MaskModeService).enabled;
 
+  protected readonly reach = networkLabel;
   protected readonly status = computed(() => stateView(this.store.instance()!));
   protected readonly open = computed(() => {
     const instance = this.store.instance()!;
@@ -290,7 +293,7 @@ export class InstancePage {
         id: c.applicationId,
         name: c.name,
         open: applicationLink(c.applicationId, c.name, `/apps/stack-instances/${id}`),
-        version: other ? versionOf(other) : 'As in the stack when it was copied',
+        version: other ? versionOf(other) : 'As in the stack',
         status: statusView(c.status),
       };
     });
@@ -378,4 +381,4 @@ export class InstancePage {
 }
 
 const versionOf = ({ from, ref, commit }: Instance['versions'][number]): string =>
-  `${versionText(from, ref)}${commit && from !== 'commit' ? ` (${shortCommit(commit)})` : ''}`;
+  versionText(from, ref) + (commit && from !== 'commit' ? ` (${shortCommit(commit)})` : '');

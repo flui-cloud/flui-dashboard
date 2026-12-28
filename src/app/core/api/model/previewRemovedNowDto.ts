@@ -24,12 +24,16 @@ export interface PreviewRemovedNowDto {
      */
     name: string | null;
     /**
-     * Its PostgreSQL and MariaDB databases are backed up first, and it goes once they are stored.
+     * Its PostgreSQL and MariaDB databases are backed up first, and it goes once they are stored. Null when you may not read the instance.
      */
-    backedUp: boolean;
+    backedUp: boolean | null;
     /**
      * Why they are not, and whether it then goes at once or stays until somebody chooses. Null when they are, when `lastBackup` is off, and when you may not read the instance.
      */
     notBackedUpBecause: string | null;
+    /**
+     * It cannot be backed up, so it is not removed until somebody chooses. False when it goes. Null when Flui could not tell, and when you may not read the instance.
+     */
+    stays: boolean | null;
 }
 

@@ -7,6 +7,7 @@
  * https://openapi-generator.tech
  * Do not edit the class manually.
  */
+import { CopyNoteDto } from './copyNoteDto';
 
 
 export interface StopOriginalDto { 
@@ -31,5 +32,9 @@ export interface StopOriginalDto {
      * What a person has to know before they say yes to it.
      */
     notes: Array<string>;
+    /**
+     * `notes` in the same order, each with a code.
+     */
+    noted: Array<CopyNoteDto>;
 }
 

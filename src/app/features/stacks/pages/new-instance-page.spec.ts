@@ -20,9 +20,11 @@ import {
   testClonePlan,
   testInstance,
   testInstancePlan,
+  testNoted,
   testRealPlan,
   testStop,
 } from '../testing/copy-fixture';
+import { inView } from '../testing/in-view';
 import { testStack } from '../testing/stack-fixture';
 import { CloneStackPage } from './clone-stack-page';
 import { CopyVersionsEditor } from '../ui/copy-versions-editor';
@@ -143,7 +145,7 @@ describe('making a copy of a stack', () => {
       const expiresAt = '2027-01-04T10:00:00Z';
       copies.planInstance.and.resolveTo(testInstancePlan({ expiresAt }));
       await render(NewInstancePage);
-      expect(text()).toContain(`It goes away on ${moment(expiresAt)}`);
+      expect(text()).toContain(`Goes away with its data on ${moment(expiresAt)}`);
       button('create-instance').click();
       await answered(fixture);
       expect(copies.createInstance.calls.mostRecent().args[1].expiresAt).toBe(expiresAt);
@@ -176,13 +178,15 @@ describe('making a copy of a stack', () => {
 
       it('is left to the API until somebody chooses, and is said as the API says it', async () => {
         const network = {
-          mode: 'open' as const,
-          means: 'It can reach everything.',
+          mode: 'listed' as const,
+          addresses: [],
+          means: 'It can reach these.',
           closedBecause: null,
         };
         copies.planInstance.and.resolveTo(testInstancePlan({ network }));
         await render(NewInstancePage);
-        expect(text()).toContain('It can reach everything.');
+        expect(text()).toContain('It can reach these.');
+        expect(text()).toContain('As usual: only some addresses');
         expect(button('without-sign-in')).toBeNull();
         expect(planned()).toEqual({ expiresAt: jasmine.any(String) });
         const request = await created();
@@ -224,10 +228,28 @@ describe('making a copy of a stack', () => {
         button('without-sign-in').click();
         await answered(fixture);
         expect(planned().signIn).toBeFalse();
-        expect(button('open-to-anybody').textContent).toContain('without signing in');
+        expect(button('note-used_by_anybody').textContent).toContain('without signing in');
         button('without-sign-in').click();
         await answered(fixture);
         expect(planned().signIn).toBeTrue();
+      });
+
+      it('says that the internet takes in production, as usual or chosen, and names what is usual', async () => {
+        copies.planInstance.and.callFake(async (_, { network }) =>
+          testInstancePlan({
+            network: { mode: 'open', means: 'At length.', closedBecause: null, ...network },
+          }),
+        );
+        await render(NewInstancePage);
+        const said = 'Production services with a public address included';
+        const usual = () => element().querySelector('#network-mode option')!.textContent!.trim();
+        expect(usual()).toBe('As usual: the internet');
+        expect(inView(element())).toContain(said);
+        await pick('#network-mode', 'closed');
+        expect(inView(element())).not.toContain(said);
+        expect(usual()).toBe('As usual: the internet');
+        await pick('#network-mode', 'open');
+        expect(inView(element())).toContain(said);
       });
 
       it('keeps what was clicked whatever is planned without a choice by then', async () => {
@@ -251,16 +273,16 @@ describe('making a copy of a stack', () => {
       });
 
       it('says once, beside the addresses, what anybody would use through it', async () => {
-        const said =
-          'Anybody who opens it uses "mail" of the original and "db" of the original through it.';
         const usedByAnybody = ['"mail" of the original', '"db" of the original'];
         copies.planInstance.and.resolveTo(
-          testInstancePlan({ signIn: false, usedByAnybody, notes: [said, 'Something else.'] }),
+          testInstancePlan({ signIn: false, usedByAnybody, notes: ['Something else.'] }),
         );
         await render(NewInstancePage);
-        expect(button('open-to-anybody').textContent).toContain(said);
-        expect(button('copy-notes').textContent).not.toContain(said);
+        expect(inView(button('note-used_by_anybody'))).toBe(
+          'Anybody with its address can open it without signing in, and use "mail" of the original and "db" of the original through it',
+        );
         expect(button('copy-notes').textContent).toContain('Something else.');
+        expect(inView(element())).not.toContain('Something else.');
       });
 
       it('is closed and cannot be chosen with data of the original', async () => {
@@ -275,12 +297,12 @@ describe('making a copy of a stack', () => {
         const [, request] = copies.planInstanceWithData.calls.mostRecent().args;
         expect('network' in request).toBeFalse();
         expect(button('network-locked').disabled).toBeTrue();
-        expect(text()).toContain('Always closed with data of the original.');
+        expect(text()).toContain('Always closed with data of the original');
       });
 
       for (const [why, said] of [
         ['fork', 'it runs code of another repository'],
-        ['key', 'it is given a key of the original'],
+        ['key', 'it gets a key of the original'],
       ] as const) {
         it(`is closed at once, with the reason, for a ${why}`, async () => {
           copies.planInstance.and.resolveTo(testInstancePlan({ network: closed(why) }));
@@ -433,7 +455,7 @@ describe('making a copy of a stack', () => {
         });
         await render(NewInstancePage);
         expect(element().querySelector<HTMLSelectElement>('#instance-hours')!.value).toBe('48');
-        expect(text()).toContain('What this stack says.');
+        expect(text()).toContain('As this stack says');
         expect(planned()).toEqual({ expiresAt: jasmine.any(String) });
       });
 
@@ -459,7 +481,7 @@ describe('making a copy of a stack', () => {
         await render(NewInstancePage);
         const select = element().querySelector<HTMLSelectElement>('#instance-hours')!;
         expect(select.value).toBe(`${most}`);
-        expect(text()).not.toContain('What this stack says');
+        expect(text()).not.toContain('As this stack says');
         expect(button('create-instance').disabled).toBeFalse();
         button('create-instance').click();
         await answered(fixture);
@@ -548,7 +570,7 @@ describe('making a copy of a stack', () => {
       const refused = [{ component: 'photos', field: null, reason: 'It cannot be copied.' }];
       copies.planInstance.and.resolveTo(testInstancePlan({ possible: false, refused }));
       await render(NewInstancePage);
-      expect(text()).toContain('photos: It cannot be copied.');
+      expect(inView(button('copy-blocked'))).toContain('photos: It cannot be copied.');
       expect(button('create-instance').disabled).toBeTrue();
     });
 
@@ -595,7 +617,18 @@ describe('making a copy of a stack', () => {
       may = [];
       await render(NewInstancePage);
       expect(button('data-real')).toBeNull();
-      expect(button('no-real-data').textContent).toContain('a role that allows copying the data');
+      expect(button('no-real-data').textContent).toContain('a role that allows copying data');
+    });
+
+    it('shows what the stack shares as out of reach once it holds real data', async () => {
+      const shares = [{ name: 'mail', uses: 'mail:587' }] as InstancePlan['shares'];
+      const told = testNoted(['shares_with_original', 'Together.']);
+      copies.planInstance.and.resolveTo(testInstancePlan({ shares, ...told }));
+      await ask({}, { shares, ...told });
+      expect(inView(button('copy-shares'))).toBe('mail Not reachable from this copy mail:587');
+      button('data-empty').click();
+      await answered(fixture);
+      expect(inView(button('copy-shares'))).toContain('it can change its data');
     });
 
     it('starts empty until somebody asks for the data', async () => {
@@ -659,7 +692,7 @@ describe('making a copy of a stack', () => {
       await ask({ dataKeys: [key] });
       const keys = button('data-key');
       expect(keys.querySelectorAll('input')).toHaveSize(3);
-      expect(keys.textContent).toContain('can no longer be read in the copy');
+      expect(keys.textContent).toContain('can no longer be read');
       expect(keys.textContent).toContain('can read what this key protects');
       keys.querySelector<HTMLInputElement>('input[value="original"]')!.click();
       await answered(fixture);
@@ -724,6 +757,10 @@ describe('making a copy of a stack', () => {
       button('stop-yes').click();
       await answered(fixture);
       const facts = button('stop-facts').textContent!;
+      expect(inView(button('stop-facts'))).toBe(
+        'web, api will not answer for about 4 minutes ' +
+          'After 15 minutes the copy is thrown away and the original starts again How it goes',
+      );
       expect(facts).toContain('web, api will not answer for about 4 minutes');
       expect(facts).toContain('It begins only once everything else is ready.');
       expect(button('create-instance').textContent).toContain('Stop the original and copy');
@@ -741,6 +778,35 @@ describe('making a copy of a stack', () => {
       expect(button('create-instance').textContent).toContain('Create instance');
     });
 
+    describe('stopping the original', () => {
+      const seen = async (over: Parameters<typeof testStop>[0]) => {
+        await ask({ stop: testStop(over) });
+        button('stop-yes').click();
+        await answered(fixture);
+        return inView(button('stop-facts'));
+      };
+
+      it('says how long it may take and what that takes away', async () => {
+        const told = testNoted(
+          ['original_stopped', 'It is stopped.'],
+          ['may_last_longer', 'Two things.'],
+          ['place_not_kept', 'Its place.'],
+          ['jobs_skipped', 'A job.'],
+        );
+        expect(await seen({ mostMinutes: 20, ...told })).toBe(
+          'web, api will not answer for about 4 minutes ' +
+            'After 20 minutes the copy is thrown away and the original starts again ' +
+            'Starting again can take up to an hour, or until Flui is back ' +
+            'If something takes its place on the servers, it waits for room ' +
+            'Scheduled jobs due meanwhile are skipped How it goes (4)',
+        );
+      });
+
+      it('says how long it may take also with an API that gives its notes no code', async () => {
+        expect(await seen({ noted: undefined })).toContain('Starting again can take up to an hour');
+      });
+    });
+
     it('says why the original cannot be stopped, and offers nothing', async () => {
       await ask({ stop: testStop({ possible: false, reason: 'No files are copied.', notes: [] }) });
       expect(button('stop-reason').textContent).toContain('No files are copied.');
@@ -754,7 +820,10 @@ describe('making a copy of a stack', () => {
         choices: [held('events', 'nats', 'messages'), held('vault', 'openbao', 'secrets')],
         databases: [],
       });
-      expect(button('accept-messages').parentElement!.textContent).toContain('send email');
+      expect(button('accept-messages').parentElement!.textContent).toContain(
+        'may send emails and charge people again',
+      );
+      expect(text()).toContain('It does again the work that waits in them');
       expect(button('accept-secrets').parentElement!.textContent).toContain('can read them');
       await type('Shop');
       button('accept-messages').click();
@@ -797,7 +866,7 @@ describe('making a copy of a stack', () => {
     it('is not made while its data is refused, and says why', async () => {
       const refused = [{ component: 'db', field: null, reason: 'Its volume is too small.' }];
       await ask({ refused }, { possible: false });
-      expect(text()).toContain('db: Its volume is too small.');
+      expect(inView(button('copy-blocked'))).toContain('db: Its volume is too small.');
       expect(element().querySelector('#real-data-confirm')).toBeNull();
       expect(button('create-instance').disabled).toBeTrue();
     });
@@ -813,17 +882,20 @@ describe('making a copy of a stack', () => {
   });
 
   describe('a permanent one', () => {
-    it('says that the two reach each other in one project, in the words of the API', async () => {
+    it('says that the two reach each other in one project, and the words of the API to who asks', async () => {
       const note = 'Nothing separates the networks of the copy and of the original.';
       copies.planClone.and.callFake(async (_, { projectId }) =>
         testClonePlan({
           reachesOriginal: projectId === 'p1',
-          notes: projectId === 'p1' ? [note] : [],
+          ...(projectId === 'p1' ? testNoted(['can_reach_original', note]) : {}),
         }),
       );
       await render(CloneStackPage);
-      expect(text()).toContain('can reach each other');
-      expect(text()).toContain(note);
+      expect(inView(button('note-can_reach_original'))).toBe(
+        'The copy and the original can reach each other',
+      );
+      expect(button('copy-dangers').textContent).toContain(note);
+      expect(inView(element())).not.toContain(note);
       await pick('#clone-project', 'p2');
       expect(text()).not.toContain('can reach each other');
     });
@@ -835,7 +907,7 @@ describe('making a copy of a stack', () => {
       await render(CloneStackPage);
       button('data-real').click();
       await answered(fixture);
-      expect(button('not-apart').textContent).toContain('it can send email');
+      expect(inView(button('note-acts_outside'))).toContain('It can send email');
       expect(button('create-clone').disabled).toBeTrue();
       const input = element().querySelector<HTMLInputElement>('#real-data-confirm')!;
       input.value = 'Shop';
@@ -866,10 +938,65 @@ describe('making a copy of a stack', () => {
         await render(CloneStackPage);
         button('data-real').click();
         await answered(fixture);
-        const said = button('not-apart').textContent!;
-        expect(said.includes('Nothing separates its network')).toBe(reachesOriginal !== false);
-        expect(said).toContain('take payments');
+        const seen = inView(element());
+        const can = reachesOriginal ? 'can' : 'may';
+        expect(seen.split(`The copy and the original ${can} reach each other`)).toHaveSize(
+          reachesOriginal === false ? 1 : 2,
+        );
+        expect(seen.split('take payments with this data')).toHaveSize(2);
       }
+    });
+
+    it('has only the title of the dangers read out, not the list again at each new plan', async () => {
+      copies.planClone.and.resolveTo(testClonePlan(testNoted(['image_by_name', 'By name.'])));
+      await render(CloneStackPage);
+      const spoken = button('copy-dangers').querySelectorAll('[role="status"], [role="alert"]');
+      expect([...spoken].map((one) => one.textContent!.trim())).toEqual([
+        'To know before you make it',
+      ]);
+    });
+
+    it('says in view what is open to the internet, what stays empty and what is left to do', async () => {
+      const [web] = testClonePlan().creates;
+      copies.planClone.and.resolveTo(
+        testClonePlan({
+          creates: [{ ...web, name: 'web', opensToInternet: true }],
+          afterAddress: [{ component: 'web', variable: 'PUBLIC_URL' }] as never,
+          ...testNoted(
+            ['public_address', 'At a new address.'],
+            ['init_steps_not_run', 'Not run, at length.'],
+          ),
+        }),
+      );
+      await render(CloneStackPage);
+      const seen = inView(element());
+      expect(seen).toContain('Will be open to the internet: web');
+      expect(seen).toContain('Empty until you fill them in (1)');
+      expect(seen).not.toContain('Filled in with its address');
+      expect(seen).toContain('Steps under init of flui.yaml do not run in it');
+      expect(seen).not.toContain('at length');
+    });
+
+    it('with real data says once what to do before anybody uses it, and whose accounts it has', async () => {
+      copies.planCloneWithData.and.resolveTo({
+        ...testClonePlan(),
+        realData: testRealPlan(
+          testNoted(
+            ['accounts_of_original', 'With the accounts.'],
+            ['signs_in_to_original', 'Put this in URL.'],
+          ),
+        ),
+      });
+      await render(CloneStackPage);
+      button('data-real').click();
+      await answered(fixture);
+      const seen = inView(button('data-dangers'));
+      expect(seen).toContain(
+        'Set its own address before anybody uses it, or they sign in to the original',
+      );
+      expect(seen).toContain('People sign in with the accounts of the original');
+      expect(seen).not.toContain('Put this in URL.');
+      expect(button('data-dangers').textContent).toContain('Put this in URL.');
     });
 
     it('says that it may be there when Flui did not answer, and that the name is taken since', async () => {

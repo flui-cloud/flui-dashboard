@@ -46,7 +46,7 @@ describe('asking for the preview of a pull request', () => {
     TestBed.resetTestingModule();
     stack = () => testStack({ instanceDefaults: { signIn: false } });
     render(['acme/api']);
-    expect(said()).toContain('Anybody who has its address can open it');
+    expect(said()).toContain('Anybody with its address can open it');
     expect(said()).toContain('One that shares applications with the stack');
   });
 

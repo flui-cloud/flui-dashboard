@@ -52,6 +52,12 @@
   font-size: 13px;
   cursor: pointer;
 }
+.fl-check > input {
+  flex: none;
+}
+.fl-check.items-start > input {
+  margin-top: 3px;
+}
 .fl-fieldset {
   margin: 0;
   padding: 0;

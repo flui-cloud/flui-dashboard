@@ -6,15 +6,18 @@ import { FlAlert } from '../../../ui/patterns/alert';
 import { FlErrorState, FlLoadingState } from '../../../ui/patterns/states';
 import { FlButton } from '../../../ui/primitives/button';
 import { Problem, isOutdated, planErrorText, problemOf } from '../data/copy-errors';
+import { losesItsData } from '../data/copy-notes';
 import type { RealDataPlan } from '../data/real-data';
 import { RealDataChoices, RealDataConfirmation, RealDataDraft } from '../data/real-data-draft';
 import { RealDataConfirm } from './real-data-confirm';
 import { RealDataPlanView } from './real-data-plan';
+import { Said } from './said';
 import { STOP_AND_COPY } from './stop-original';
 
 /** A copy that is there already, and what is lost of it when the data of the original is copied into it. */
 export interface RealDataTarget {
   readonly title: string;
+  /** Said only when something is. */
   readonly lost: string;
   readonly confirmLabel: string;
   readonly permanent: boolean;
@@ -35,11 +38,12 @@ export interface RealDataTarget {
     FlLoadingState,
     RealDataConfirm,
     RealDataPlanView,
+    Said,
   ],
   providers: [RealDataDraft],
   template: `
     <fl-dialog [title]="copy.title" [wide]="true">
-      <p>{{ copy.lost }} Nothing is written in the original.</p>
+      <p>{{ loses() ? copy.lost : '' }} Nothing is written in the original.</p>
       @if (masked()) {
         <fl-alert title="Mask mode is on">
           Names are hidden, so this cannot be confirmed. Turn it off to go on.
@@ -57,29 +61,24 @@ export interface RealDataTarget {
         @let shown = plan()!;
         @if (shown.refused.length) {
           <fl-alert tone="error" title="Its data cannot be copied" data-testid="real-refused">
-            <ul class="flex list-disc flex-col gap-1 pl-4 [overflow-wrap:anywhere]">
-              @for (refused of shown.refused; track $index) {
-                <li>
-                  {{ refused.component }}{{ refused.field ? ', ' + refused.field : '' }}:
-                  {{ refused.reason }}
-                </li>
-              }
-            </ul>
+            @for (refused of shown.refused; track $index) {
+              <app-said
+                [of]="refused.component + (refused.field ? ', ' + refused.field : '')"
+                [text]="refused.reason"
+              />
+            }
           </fl-alert>
         }
         <app-real-data-plan
           [plan]="shown"
           [there]="true"
+          [permanent]="copy.permanent"
+          [reachesOriginal]="copy.permanent ? copy.reachesOriginal : false"
           [disabled]="working()"
           (changed)="found.reload()"
         />
         @if (!shown.refused.length) {
-          <app-real-data-confirm
-            [plan]="shown"
-            [permanent]="copy.permanent"
-            [reachesOriginal]="copy.reachesOriginal"
-            [disabled]="working()"
-          />
+          <app-real-data-confirm [plan]="shown" [there]="true" [disabled]="working()" />
         }
       }
       @if (problem(); as wrong) {
@@ -115,6 +114,7 @@ export class RealDataDialog {
       ),
   });
   protected readonly plan = computed(() => (this.found.hasValue() ? this.found.value() : null));
+  protected readonly loses = computed(() => !!this.plan() && losesItsData(this.plan()!));
   protected readonly confirmed = computed(
     () => !this.masked() && this.draft.confirmation(this.plan()),
   );

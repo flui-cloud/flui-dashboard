@@ -12,6 +12,7 @@ import { StackAccess } from '../data/stack-access';
 import { StacksService } from '../data/stacks.service';
 import { answered } from '../testing/copy-fixture';
 import { testPreviews } from '../testing/previews-fixture';
+import { inView } from '../testing/in-view';
 import { testStack } from '../testing/stack-fixture';
 import { ForkPreviewsPage } from './fork-previews-page';
 
@@ -139,20 +140,42 @@ describe('allowing pull requests from forks', () => {
     expect(byId('save-forks').disabled).toBeTrue();
   });
 
-  it('shows all there is to read, unfolded, before anything can be allowed', async () => {
+  it('shows the danger at once, and the rest to who asks', async () => {
     await render();
     await choose('c2');
     for (const [id, lines] of [
       ['forks-protects', PLAN.protects],
       ['forks-exposes', PLAN.doesNotProtect],
-      ['forks-found', PLAN.found],
     ] as const) {
       for (const line of lines) expect(byId(id).textContent).toContain(line);
-      expect(byId(id).closest('details')).toBeNull();
-      expect(byId(id).className).toBe(byId('forks-protects').className);
+      for (const line of lines) expect(inView(element())).not.toContain(line);
     }
+    expect(inView(byId('forks-danger'))).toBe(
+      'Anybody who opens a pull request runs their own code on second ' +
+        'Whoever gets out of an instance reaches everything on second, keys included. ' +
+        'What Flui does not protect from (2)',
+    );
+    expect(inView(byId('forks-found'))).toBe('The application billing runs there.');
+    expect(byId('forks-moved')).toBeNull();
+    expect(inView(element())).toContain('in my name, knowing it could reach the rest');
     expect(byId('save-forks').disabled).toBeTrue();
     expect(text()).not.toMatch(/\b(safe|isolated)\b/i);
+  });
+
+  it('tells what stays on the cluster they run on now from what is found on the new one', async () => {
+    const found = [
+      'It keeps a key. Whoever gets it can use it.',
+      'They run elsewhere now. They end.',
+    ];
+    previews.planForks.and.resolveTo({ ...PLAN, found });
+    previews.read.and.resolveTo(testPreviews({ forks: { ...FORKS, clusterId: 'c7' } }));
+    await render();
+    await choose('c2');
+    expect(inView(byId('forks-found'))).toBe('It keeps a key. Details');
+    expect(inView(byId('forks-moved'))).toBe('They run elsewhere now. Details');
+    expect(byId('forks-found').querySelector('details')!.textContent).not.toContain(
+      'keeps a key.\n',
+    );
   });
 
   it('allows them on that cluster once it is agreed', async () => {

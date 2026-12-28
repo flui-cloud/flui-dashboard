@@ -68,6 +68,7 @@ export const testGone = (number: number, over: Partial<Gone> = {}): Gone => ({
   name: `Shop (${number})`,
   backedUp: false,
   notBackedUpBecause: null,
+  stays: false,
   ...over,
 });
 
@@ -76,8 +77,13 @@ export const testOlderGone = (number: number): Gone => {
   const older: Partial<Gone> = testGone(number);
   delete older.backedUp;
   delete older.notBackedUpBecause;
+  delete older.stays;
   return older as Gone;
 };
+
+/** Notes of which nothing has to be seen at once. */
+const quiet = (notes: string[] = []): PreviewsPlan['noted'] =>
+  notes.map((message) => ({ code: 'in_your_name', message }));
 
 export const testPreviewsPlan = (over: Partial<PreviewsPlan> = {}): PreviewsPlan => ({
   create: true,
@@ -99,6 +105,7 @@ export const testPreviewsPlan = (over: Partial<PreviewsPlan> = {}): PreviewsPlan
   needed: [],
   removesNow: [],
   notes: [],
+  noted: quiet(over.notes),
   ...over,
 });
 
@@ -107,5 +114,6 @@ export const testSaved = (over: Partial<SavedPreviews> = {}): SavedPreviews => (
   changed: [],
   removesNow: [],
   notes: [],
+  noted: quiet(over.notes),
   ...over,
 });

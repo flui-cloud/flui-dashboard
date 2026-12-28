@@ -10,6 +10,7 @@
 import { PromotionAppDto } from './promotionAppDto';
 import { PromotionDifferencesDto } from './promotionDifferencesDto';
 import { PromotionNoticeDto } from './promotionNoticeDto';
+import { PromotionWarningDto } from './promotionWarningDto';
 import { AlsoToReleaseDto } from './alsoToReleaseDto';
 
 
@@ -26,6 +27,10 @@ export interface PromotionPreviewDto {
      */
     confirmation: PromotionNoticeDto | null;
     warnings: Array<string>;
+    /**
+     * The warnings again, each with what it is about.
+     */
+    noted: Array<PromotionWarningDto>;
     /**
      * What the destination keeps as it is now.
      */

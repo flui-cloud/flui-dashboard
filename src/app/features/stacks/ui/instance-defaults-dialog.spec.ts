@@ -6,6 +6,7 @@ import { CopiesService } from '../data/copies.service';
 import type { InstanceDefaults } from '../data/stacks.service';
 import { answered, testInstancePlan } from '../testing/copy-fixture';
 import { testStack } from '../testing/stack-fixture';
+import { inView } from '../testing/in-view';
 import { InstanceDefaultsDialog } from './instance-defaults-dialog';
 
 describe('what the instances of a stack start with', () => {
@@ -121,11 +122,10 @@ describe('what the instances of a stack start with', () => {
     expect(byId('default-without-sign-in')).toBeNull();
     TestBed.resetTestingModule();
     await render({ signIn: false });
-    const except = 'Not those that share applications with this stack';
+    const except = 'One that shares applications with this stack asks for a sign-in';
     expect(fixture.nativeElement.textContent).toContain(except);
+    expect(inView(fixture.nativeElement)).not.toContain(except);
     byId('default-without-sign-in').click();
-    fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).not.toContain(except);
     await press();
     expect(save).toHaveBeenCalledOnceWith({});
     TestBed.resetTestingModule();

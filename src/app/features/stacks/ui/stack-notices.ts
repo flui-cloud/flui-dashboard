@@ -2,17 +2,18 @@ import { Component, computed, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FlAlert } from '../../../ui/patterns/alert';
 import type { NoticeView } from '../data/stack-view';
+import { Said } from './said';
 
 const SHOWN = 2;
 
 @Component({
   selector: 'app-stack-notices',
-  imports: [FlAlert, RouterLink],
+  imports: [FlAlert, RouterLink, Said],
   template: `
     <fl-alert tone="warning" [title]="title()" data-testid="stack-notices">
       <ul class="flex flex-col gap-1">
         @for (notice of shown(); track $index) {
-          <li>{{ notice.message }}</li>
+          <li><app-said [text]="notice.message" /></li>
         }
       </ul>
       <ng-container alertActions>

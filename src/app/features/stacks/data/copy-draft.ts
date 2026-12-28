@@ -88,9 +88,7 @@ export function asksOf(plan: Pick<CopyPlan, 'needed' | 'toConfirm'>): Ask[] {
         name: c.variable ?? c.field,
         takesValue: !!c.variable,
         required: c.required,
-        reason: c.required
-          ? 'It points outside the stack. Say what the copy uses.'
-          : 'It points outside the stack. Left out until you say what the copy uses.',
+        reason: 'Leads outside the stack',
       };
     }),
     ...plan.needed.map((n): Ask => {

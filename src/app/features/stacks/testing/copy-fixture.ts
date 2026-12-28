@@ -35,6 +35,18 @@ export const testSettings = (over: Partial<InstanceSettings> = {}): InstanceSett
   ...over,
 });
 
+/** Notes that only explain. */
+const quiet = (notes: string[] = []): InstancePlan['noted'] =>
+  notes.map((message) => ({ code: 'left_out', message }));
+
+/** Notes of an answer, each with what it is about. */
+export const testNoted = (
+  ...noted: [InstancePlan['noted'][number]['code'], string][]
+): Pick<InstancePlan, 'notes' | 'noted'> => ({
+  notes: noted.map(([, message]) => message),
+  noted: noted.map(([code, message]) => ({ code, message })),
+});
+
 const PLAN = {
   possible: true,
   takenAt: '2026-12-27T10:00:00Z',
@@ -51,6 +63,7 @@ const PLAN = {
       startsWith: null,
       scheduledJobs: [],
       addresses: [],
+      opensToInternet: false,
     },
   ],
   shares: [],
@@ -62,6 +75,7 @@ const PLAN = {
   refused: [],
   taken: [],
   notes: [],
+  noted: [],
   closedNetwork: false,
   clusterId: 'c1',
   need: { cpuMillicores: 500, memoryMi: 512, storageMi: 0 },
@@ -79,6 +93,7 @@ export const testInstancePlan = (over: Partial<InstancePlan> = {}): InstancePlan
   network: { mode: 'open', means: 'It can reach the internet.', closedBecause: null },
   signIn: true,
   usedByAnybody: [],
+  noted: quiet(over.notes),
   ...over,
 });
 
@@ -101,6 +116,7 @@ export const testStop = (over: Partial<StopOriginalDto> = {}): StopOriginalDto =
   applications: ['web', 'api'],
   reason: null,
   notes: ['It begins only once everything else is ready.'],
+  noted: quiet(over.notes ?? ['It begins only once everything else is ready.']),
   ...over,
 });
 
@@ -127,6 +143,7 @@ export const testRealPlan = (over: Partial<RealDataPlan> = {}): RealDataPlan => 
   stop: null,
   refused: [],
   notes: ['The data is read from the running original in one go.'],
+  noted: quiet(over.notes ?? ['The data is read from the running original in one go.']),
   confirm: 'Shop',
   ...over,
 });
@@ -148,6 +165,7 @@ export const testClonePlan = (over: Partial<ClonePlan> = {}): ClonePlan => ({
   kind: 'clone',
   projectId: 'p1',
   reachesOriginal: false,
+  noted: quiet(over.notes),
   ...over,
 });
 

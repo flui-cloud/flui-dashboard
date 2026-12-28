@@ -1,25 +1,27 @@
 import { Component, computed, effect, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FlAlert } from '../../../ui/patterns/alert';
+import { FlDetails } from '../../../ui/patterns/details';
 import { FlPanel } from '../../../ui/patterns/panel';
 import { FlEmptyState, FlErrorState, FlLoadingState } from '../../../ui/patterns/states';
 import { FlButton } from '../../../ui/primitives/button';
 import { FlStatus } from '../../../ui/primitives/status';
-import { ClusterService } from '../../service/cluster.service';
 import { ActingName } from '../data/acting-name';
-import { SWITCHES, detailsOf } from '../data/previews-draft';
-import { NEVER_BACKED_UP, placeText, workflowState } from '../data/previews-view';
+import { NEVER_BACKED_UP, workflowState } from '../data/previews-view';
 import { PreviewsStore } from '../data/previews.store';
 import { editPreviewsLink, stackQuery } from '../data/stack-links';
 import { ForkPreviewsPanel } from './fork-previews-panel';
 import { PreviewRequestDialogs } from './preview-request-dialog';
 import { PreviewRequests } from './preview-requests';
+import { PreviewRules } from './preview-rules';
+import { Said } from './said';
 
 @Component({
   selector: 'app-stack-previews-tab',
   imports: [
     FlAlert,
     FlButton,
+    FlDetails,
     FlEmptyState,
     FlErrorState,
     FlLoadingState,
@@ -27,7 +29,9 @@ import { PreviewRequests } from './preview-requests';
     FlStatus,
     ForkPreviewsPanel,
     PreviewRequests,
+    PreviewRules,
     RouterLink,
+    Said,
   ],
   providers: [PreviewsStore, PreviewRequestDialogs],
   template: `
@@ -62,14 +66,14 @@ import { PreviewRequests } from './preview-requests';
         @let stack = store.stack()!;
         @if (now.problem; as problem) {
           <fl-alert tone="error" title="The previews need attention" data-testid="previews-problem">
-            {{ problem }}
+            <app-said [text]="problem" />
           </fl-alert>
         }
         @if (store.untouched()) {
           <fl-panel>
             <fl-empty-state
               title="Previews are off"
-              body="Flui can make a temporary copy of this stack for each pull request, without its data, and remove it when the pull request is closed."
+              body="Get a temporary copy of this stack for each pull request."
             >
               @if (store.mayChange()) {
                 <a
@@ -84,7 +88,7 @@ import { PreviewRequests } from './preview-requests';
           </fl-panel>
         } @else {
           <app-preview-requests />
-          <fl-panel title="What Flui does by itself">
+          <fl-panel title="For each pull request">
             @if (store.mayChange()) {
               <a
                 panelActions
@@ -96,20 +100,22 @@ import { PreviewRequests } from './preview-requests';
                 >Change</a
               >
             }
-            <ul class="flex flex-col gap-1.5 text-fl-body" data-testid="preview-switches">
-              @for (item of switches(); track item.key) {
-                <li class="flex flex-wrap items-center justify-between gap-x-4">
-                  <span>{{ item.label }}</span>
-                  <fl-status
-                    [tone]="item.on ? 'success' : 'neutral'"
-                    [label]="item.on ? 'On' : 'Off'"
-                  />
-                </li>
+            @if (store.on()) {
+              <app-preview-rules [settings]="now" data-testid="preview-rules" />
+              @if (now.lastBackup) {
+                <fl-details
+                  class="mt-3"
+                  label="Some go without a backup"
+                  about="when they are removed"
+                  [items]="[neverBackedUp]"
+                />
               }
-            </ul>
-            <p class="mt-3 text-fl-body-sm text-fl-ink-muted" data-testid="preview-place">
-              {{ place() }} {{ details() }} {{ acting() }}
-            </p>
+              @if (acting(); as whose) {
+                <p class="mt-3 text-fl-body-sm text-fl-ink-muted">{{ whose }}</p>
+              }
+            } @else {
+              <fl-status tone="neutral" label="Nothing by itself" />
+            }
           </fl-panel>
         }
         @if (!store.untouched() && now.forks !== undefined) {
@@ -131,7 +137,7 @@ import { PreviewRequests } from './preview-requests';
                       }}</span>
                     }
                     @if (item.reason) {
-                      <span class="text-fl-body-sm text-fl-ink-muted">{{ item.reason }}</span>
+                      <fl-details label="Why" [about]="item.component" [items]="[item.reason]" />
                     }
                   </span>
                   <fl-status [tone]="workflow(item).tone" [label]="workflow(item).label" />
@@ -147,22 +153,9 @@ import { PreviewRequests } from './preview-requests';
 })
 export class StackPreviewsTab {
   protected readonly store = inject(PreviewsStore);
-  private readonly clusters = inject(ClusterService);
   private readonly acts = inject(ActingName);
 
-  protected readonly switches = computed(() =>
-    SWITCHES.map(({ key, label }) => ({ key, label, on: !!this.store.now()?.[key] })),
-  );
-  protected readonly details = computed(() => {
-    const now = this.store.now()!;
-    return `${detailsOf(now)} ${now.lastBackup ? NEVER_BACKED_UP : ''}`.trim();
-  });
-  protected readonly place = computed(() =>
-    placeText(
-      this.store.now()!,
-      (id) => this.clusters.clusters().find((cluster) => cluster.id === id)?.name,
-    ),
-  );
+  protected readonly neverBackedUp = NEVER_BACKED_UP;
   protected readonly acting = computed(() => {
     const { actsAs } = this.store.now()!;
     return actsAs && this.store.on() ? `Done ${this.acts.of(actsAs)}.` : '';

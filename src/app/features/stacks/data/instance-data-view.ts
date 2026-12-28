@@ -72,20 +72,28 @@ export const stepsAlone = (steps: StackInstanceDataDto['steps']): StackInstanceD
   notKept: [],
 });
 
-export const keepsNothing =
-  'Everything written in this instance is lost. Its data is prepared again from the beginning.';
+export const keepsNothing = 'Everything written in this instance is lost.';
 
 const aboutMinutes = (minutes: number): string => `about ${counted(minutes, 'minute')}`;
 
 /** Said before anything stops: for how long, as far as it is known. */
 export const stopsToSave = ({ saveMinutes }: StackInstanceDataDto): string =>
   saveMinutes === null
-    ? 'How long it takes is not measured yet. Flui measures it before anything stops, and refuses above an hour.'
+    ? 'For how long? Flui measures it before anything stops, and refuses above an hour.'
     : `For ${aboutMinutes(saveMinutes)}, as last measured.`;
 
-export const goesBack = ({ savedAt, restoreMinutes, notKept }: StackInstanceDataDto): string =>
-  [
-    `All its data goes back to how it was on ${moment(savedAt!)}, and its components to the versions that ran then. What was written since is lost.`,
-    `All of it stops meanwhile${restoreMinutes === null ? '' : `, for ${aboutMinutes(restoreMinutes)}`}.`,
-    ...notKept.map((line) => `• ${line}`),
-  ].join('\n');
+export const backTo = ({ savedAt }: StackInstanceDataDto): string =>
+  `What was written since ${moment(savedAt!)} is lost.`;
+
+/** What goes with it, for who asks. */
+export function backToMeans({ restoreMinutes, notKept }: StackInstanceDataDto): string[] {
+  const time = restoreMinutes === null ? '' : `, for ${aboutMinutes(restoreMinutes)}`;
+  return [
+    'Its components go back to the versions that ran then.',
+    `All of it stops meanwhile${time}.`,
+    ...notKept,
+  ];
+}
+
+export const goesBack = (data: StackInstanceDataDto): string =>
+  [backTo(data), ...backToMeans(data).map((line) => `• ${line}`)].join('\n');

@@ -36,9 +36,7 @@ import { PreviewsSaved } from '../ui/previews-saved';
   providers: [CopiedStackStore, ForkPreviewsStore],
   template: `
     <div class="fl-page">
-      <fl-page-header title="Pull requests from forks" [breadcrumb]="breadcrumb()">
-        <span headerMeta>Whoever can open a pull request would run code of their own here.</span>
-      </fl-page-header>
+      <fl-page-header title="Pull requests from forks" [breadcrumb]="breadcrumb()" />
 
       @if (!known()) {
         <fl-panel><fl-loading-state [rows]="6" /></fl-panel>
@@ -53,10 +51,7 @@ import { PreviewsSaved } from '../ui/previews-saved';
         </fl-panel>
       } @else if (store.masked()) {
         <fl-panel>
-          <fl-empty-state
-            title="Mask mode is on"
-            body="Names are hidden, so what is said here cannot be judged. Turn it off to go on."
-          />
+          <fl-empty-state title="Mask mode is on" body="Names are hidden. Turn it off to go on." />
         </fl-panel>
       } @else if (store.saved(); as saved) {
         <app-previews-saved [saved]="saved" />
@@ -82,7 +77,7 @@ import { PreviewsSaved } from '../ui/previews-saved';
             <fl-field
               label="The only cluster they run on"
               for="fork-cluster"
-              hint="Never the cluster of the stack, nor the one Flui runs on."
+              hint="Neither that of the stack, nor the one Flui runs on"
             >
               <span class="fl-select-wrap md:max-w-md">
                 <select
@@ -103,7 +98,7 @@ import { PreviewsSaved } from '../ui/previews-saved';
           } @else {
             <fl-empty-state
               title="There is no other cluster"
-              body="They never run on the cluster of the stack, nor on the one Flui runs on. Add another cluster first."
+              body="Add one: they never run on that of the stack, nor on the one Flui runs on."
             />
           }
         </fl-panel>
@@ -111,7 +106,7 @@ import { PreviewsSaved } from '../ui/previews-saved';
         @if (store.planning()) {
           <fl-panel><fl-loading-state [rows]="6" /></fl-panel>
         } @else if (store.plan(); as plan) {
-          <app-fork-previews-plan [plan]="plan" />
+          <app-fork-previews-plan [plan]="plan" [moves]="moves()" />
           @if (!plan.blocked.length) {
             @if (plan.adds.length) {
               <app-delivery-choice [(delivery)]="store.delivery" />
@@ -124,8 +119,8 @@ import { PreviewsSaved } from '../ui/previews-saved';
                 data-testid="agree-forks"
               />
               <span
-                >I have read what Flui does not protect from. Run code from forks on
-                {{ plan.clusterName ?? 'this cluster' }}, in my name.</span
+                >Run their code on {{ plan.clusterName ?? 'this cluster' }}, in my name, knowing it
+                could reach the rest</span
               >
             </label>
           }
@@ -136,7 +131,7 @@ import { PreviewsSaved } from '../ui/previews-saved';
             title="Somebody changed this while the page was open"
             data-testid="forks-overtaken"
           >
-            Nothing was saved. Load what is there now, then decide again.
+            Nothing was saved.
             <button alertActions flButton size="sm" type="button" (click)="load()">
               Load it again
             </button>
@@ -176,6 +171,10 @@ export class ForkPreviewsPage {
   protected readonly clusters = computed(() =>
     forkClusters(this.source.clusters(), this.source.stack()?.clusterId),
   );
+  protected readonly moves = computed(() => {
+    const now = this.store.read()?.forks?.clusterId;
+    return !!now && now !== this.store.plan()?.clusterId;
+  });
   protected readonly failed = computed(() => this.source.errorText() ?? this.store.error());
   private readonly stackId = this.route.snapshot.paramMap.get('id') ?? '';
   protected readonly back = computed(() => previewsLink(this.stackId));

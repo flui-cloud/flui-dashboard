@@ -6,6 +6,10 @@
   font-weight: 500;
   white-space: nowrap;
 }
+.fl-status--wrap {
+  align-items: flex-start;
+  white-space: normal;
+}
 .fl-status svg {
   width: 14px;
   height: 14px;

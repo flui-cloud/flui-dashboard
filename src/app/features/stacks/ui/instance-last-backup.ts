@@ -1,5 +1,6 @@
 import { Component, computed, inject } from '@angular/core';
 import { FlAlert } from '../../../ui/patterns/alert';
+import { FlDetails } from '../../../ui/patterns/details';
 import { FlPanel } from '../../../ui/patterns/panel';
 import { FlButton } from '../../../ui/primitives/button';
 import { FlStatus } from '../../../ui/primitives/status';
@@ -9,20 +10,23 @@ import { InstanceDialogs } from './instance-dialogs';
 /** The last backup a removal waits for: how far it is, or what somebody has to choose. */
 @Component({
   selector: 'app-instance-last-backup',
-  imports: [FlAlert, FlButton, FlPanel, FlStatus],
+  imports: [FlAlert, FlButton, FlDetails, FlPanel, FlStatus],
   template: `
     @let backup = store.instance()!.lastBackup!;
     @switch (backup.state) {
       @case ('waking') {
-        <fl-alert title="It wakes up for its last backup" data-testid="last-backup-waking">
-          Its end came while it was asleep. It goes away once its databases are backed up.
-        </fl-alert>
+        <fl-alert
+          title="It wakes up for its last backup, then goes away"
+          data-testid="last-backup-waking"
+        />
       }
       @case ('going') {
-        <fl-alert title="Its databases are being backed up" data-testid="last-backup-going">
-          Everything in it goes once they are stored.
-          @if (backup.reason) {
-            <span class="mt-1 block">The last try did not work: {{ backup.reason }}</span>
+        <fl-alert
+          title="Its databases are being backed up, then it goes away"
+          data-testid="last-backup-going"
+        >
+          @if (backup.reason; as why) {
+            <fl-details label="The last try did not work" [items]="[why]" />
           }
           @if (store.mayAnswerLastBackup()) {
             <button alertActions flButton size="sm" type="button" (click)="without()">
@@ -37,7 +41,12 @@ import { InstanceDialogs } from './instance-dialogs';
           title="Its last backup could not be made"
           data-testid="last-backup-blocked"
         >
-          <span class="font-medium">Nothing was removed.</span> {{ backup.reason }}
+          Nothing was removed.
+          <fl-details
+            label="Why"
+            about="the last backup could not be made"
+            [items]="backup.reason ? [backup.reason] : []"
+          />
           @if (store.mayAnswerLastBackup()) {
             <button
               alertActions

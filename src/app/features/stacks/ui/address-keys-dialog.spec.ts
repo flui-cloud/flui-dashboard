@@ -67,7 +67,7 @@ describe('the keys of the addresses of an instance', () => {
     TestBed.resetTestingModule();
     asleep.set(true);
     await render();
-    expect(text()).toContain('A script with this key does not wake it.');
+    expect(text()).toContain('a script does not wake it');
   });
 
   it('copies a key without writing it, and says why there is none', async () => {

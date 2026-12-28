@@ -74,8 +74,7 @@ describe('changing the versions of an instance', () => {
     const takenAt = new Date(Date.now() - 2 * 3_600_000).toISOString();
     await render({ newBackups: [{ component: 'db', artifactId: 'b1', takenAt }] }, false);
     expect(element().textContent).toContain('Changing versions loads the backup of db');
-    expect(element().textContent).toContain('(2 h ago), for the earlier request');
-    expect(element().textContent).not.toContain('on the data they have');
+    expect(element().textContent).toContain('(2 h ago), not a newer one');
   });
 
   it('does not offer it when there is nothing to save', async () => {

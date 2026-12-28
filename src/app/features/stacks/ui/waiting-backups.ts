@@ -21,7 +21,7 @@ export class WaitingBackups {
   protected readonly said = computed(() =>
     (this.backups() ?? []).map(({ component, artifactId, takenAt }) => ({
       artifactId,
-      text: `${this.doing()} loads the backup of ${component} taken on ${exactly(takenAt)} (${formatRelativeTime(takenAt)}), for the earlier request. It takes no newer one.`,
+      text: `${this.doing()} loads the backup of ${component} taken on ${exactly(takenAt)} (${formatRelativeTime(takenAt)}), not a newer one.`,
     })),
   );
 }
