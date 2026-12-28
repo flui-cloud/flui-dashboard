@@ -1,5 +1,7 @@
+import { signal } from '@angular/core';
+import { InboxStore } from '../../../core/services/inbox.store';
 import { TestBed, fakeAsync, tick } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import {
   AgentCommand,
   AgentProposal,
@@ -43,7 +45,11 @@ describe('the requests on this device', () => {
     ]);
     cycle.listProposals.and.returnValue(of([]));
     TestBed.configureTestingModule({
-      providers: [AgentRequestsStore, { provide: AgentCycleService, useValue: cycle }],
+      providers: [
+        AgentRequestsStore,
+        { provide: InboxStore, useValue: { latest: signal([]) } },
+        { provide: AgentCycleService, useValue: cycle },
+      ],
     });
     store = TestBed.inject(AgentRequestsStore);
   });
@@ -57,6 +63,16 @@ describe('the requests on this device', () => {
     expect(cycle.proposal).toHaveBeenCalledOnceWith('p-1');
     expect(cycle.decide).not.toHaveBeenCalled();
     expect(store.waiting().length).toBe(1);
+  });
+
+  it('does not let an older reading replace a newer one', () => {
+    const slow = new Subject<AgentProposal[]>();
+    cycle.listProposals.and.returnValue(slow);
+    store.load();
+    cycle.listProposals.and.returnValue(of([]));
+    store.load();
+    slow.next([request({ status: PROPOSAL_STATUS.PENDING, decidedAt: null })]);
+    expect(store.waiting()).toEqual([]);
   });
 
   it('reads a request being carried out again until it is over', fakeAsync(() => {

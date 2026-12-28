@@ -4,9 +4,12 @@ html:has(.fl-shell--phone) body {
   overflow: hidden;
   overscroll-behavior: none;
 }
-.fl-shell--phone {
+/* The body and not the frame, which would then cover or hide behind what sits beside it. */
+html:has(.fl-shell--phone) body {
   position: fixed;
-  inset: 0 0 auto;
+  inset: 0;
+}
+.fl-shell--phone {
   background: var(--fa-paper);
   color: var(--fa-ink);
   font-size: 17px;

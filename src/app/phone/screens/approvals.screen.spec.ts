@@ -108,6 +108,28 @@ describe('the approvals of the phone', () => {
     jasmine.clock().uninstall();
   });
 
+  it('draws a request that arrives while the page is open, and drops one answered elsewhere', async () => {
+    latest.set([]);
+    build([]);
+    await settle();
+    expect(all('request').length).toBe(0);
+    const heard = {
+      id: 'i1',
+      state: 'waiting',
+      title: 'Restart api',
+      link: '/agents/requests/api',
+    };
+    cycle.listProposals.and.returnValue(of([request('api')]));
+    latest.set([heard as unknown as InboxItemDto]);
+    await settle();
+    expect(all('request').length).toBe(1);
+    expect(all('waiting').length).toBe(0);
+    cycle.listProposals.and.returnValue(of([]));
+    latest.set([]);
+    await settle();
+    expect(all('request').length).toBe(0);
+  });
+
   it('does not let a second tap answer the request that took its place', async () => {
     build([request('one'), request('two')]);
     expect(all('allow-once').every((b) => b.disabled)).toBeTrue();

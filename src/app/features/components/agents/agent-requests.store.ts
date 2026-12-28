@@ -1,4 +1,5 @@
-import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
+import { computed, DestroyRef, effect, inject, Injectable, signal, untracked } from '@angular/core';
+import { InboxStore } from '../../../core/services/inbox.store';
 import {
   AgentProposal,
   RequestAnswer,
@@ -20,6 +21,7 @@ export class AgentRequestsStore {
   private readonly cycle = inject(AgentCycleService);
   private readonly proposals = signal<AgentProposal[]>([]);
   private timer: ReturnType<typeof setTimeout> | null = null;
+  private round = 0;
 
   readonly followedId = signal<string | null>(null);
   readonly loading = signal(true);
@@ -46,7 +48,24 @@ export class AgentRequestsStore {
     recentlyAnswered(this.proposals()).filter((p) => p !== this.answered()),
   );
 
+  /** The Inbox hears of a request at once, and of an answer given on another device. */
+  private readonly inbox = inject(InboxStore);
+  private readonly heardOf = computed(() =>
+    this.inbox
+      .latest()
+      .filter((item) => item.state === 'waiting')
+      .map((item) => item.id)
+      .join(),
+  );
+
   constructor() {
+    let known = this.heardOf();
+    effect(() => {
+      const now = this.heardOf();
+      if (now === known) return;
+      known = now;
+      untracked(() => this.load());
+    });
     const seen = () => {
       if (document.visibilityState === 'visible') this.load();
     };
@@ -65,8 +84,10 @@ export class AgentRequestsStore {
   }
 
   load(): void {
+    const round = ++this.round;
     this.cycle.listProposals().subscribe({
       next: (list) => {
+        if (round !== this.round) return;
         this.proposals.set(list);
         this.loading.set(false);
         this.loadError.set(null);
@@ -74,6 +95,7 @@ export class AgentRequestsStore {
         this.keepLooking();
       },
       error: (err: unknown) => {
+        if (round !== this.round) return;
         this.loading.set(false);
         this.loadError.set(messageOf(err, 'What your agents are asking for could not be read.'));
       },

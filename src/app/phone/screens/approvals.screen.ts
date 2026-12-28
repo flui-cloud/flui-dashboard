@@ -342,7 +342,7 @@ export class ApprovalsScreen implements OnInit {
   }
 
   protected answer(answer: RequestAnswer): void {
-    if (this.held()) return;
+    if (this.requests.busy() !== null) return;
     this.requests.answer(answer, () => {
       void this.inbox.load();
       const { queryParamMap } = this.route.snapshot;
