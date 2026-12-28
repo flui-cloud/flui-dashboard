@@ -45,6 +45,8 @@ export interface PendingAction {
   tier: 'write' | 'destructive';
   label?: string;
   groupKey?: string;
+  /** Arguments the label already tells in words. */
+  told?: string[];
   request?: ChatActionRequest;
 }
 

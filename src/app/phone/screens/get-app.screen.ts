@@ -94,10 +94,7 @@ const FROM_THE_MENU: readonly Step[] = [
 })
 export class GetAppScreen {
   protected readonly install = inject(AppInstallService);
-  private readonly layout = inject(LayoutService);
-  private readonly touch = globalThis.matchMedia('(pointer: coarse)').matches;
-  /** A tablet is as wide as a computer, and the app goes on it all the same. */
-  protected readonly inHand = computed(() => this.layout.narrow() || this.touch);
+  protected readonly inHand = inject(LayoutService).inHand;
   protected readonly steps = computed(() => (this.install.byHand() ? BY_HAND : FROM_THE_MENU));
 
   constructor() {

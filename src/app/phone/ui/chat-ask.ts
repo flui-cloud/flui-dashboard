@@ -15,7 +15,6 @@ import { FlIcon } from '../../ui/primitives/icon';
 
 /** The answer comes up where the composer was: a tap meant for it must not answer. */
 export const ARMED_AFTER_MS = 600;
-const ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 /** What the assistant wants to do, asked from the bottom of the screen. */
 @Component({
@@ -145,8 +144,8 @@ export class ChatAsk extends AssistantConfirmCardComponent {
         id: action.toolCallId,
         title: titleOf(said || action.label || this.fallbackLabel(action.name, action.arguments)),
         args,
-        /** What the title leaves out; an id tells a person nothing. */
-        plain: said ? [] : args.filter(([, value]) => !ID.test(value)),
+        /** What the title leaves out. */
+        plain: said ? [] : args.filter(([key]) => !action.told?.includes(key)),
         nameToType: action.request?.nameToType,
         priced: !!action.request?.estimateNote,
         path: pathOf(action.request?.decideUrl),

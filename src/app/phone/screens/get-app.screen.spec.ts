@@ -16,7 +16,7 @@ describe('the page that puts Flui on a home screen', () => {
       imports: [GetAppScreen],
       providers: [
         provideRouter([]),
-        { provide: LayoutService, useValue: { narrow: signal(true) } },
+        { provide: LayoutService, useValue: { inHand: signal(true) } },
         {
           provide: AppInstallService,
           useValue: { canAsk, byHand, installed, openedAsApp, ask },

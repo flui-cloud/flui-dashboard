@@ -20,6 +20,11 @@ export class LayoutService implements OnDestroy {
   readonly narrow = this._narrow.asReadonly();
   readonly phone = computed(() => this._narrow() && !this.full());
 
+  /** A tablet is as wide as a computer, and the app goes on it all the same. */
+  readonly inHand = computed(
+    () => this._narrow() || globalThis.matchMedia('(pointer: coarse)').matches,
+  );
+
   constructor() {
     this.query.addEventListener('change', this.onChange);
   }

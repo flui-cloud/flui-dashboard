@@ -354,7 +354,7 @@ export class ShellLayoutComponent {
 
   protected async openSearch(): Promise<void> {
     const link = await this.palette.pick(this.nav.paletteEntries(), this.injector);
-    if (link === PHONE_LINK && !this.layout.narrow()) await this.phoneCode.open();
+    if (link === PHONE_LINK && !this.layout.inHand()) await this.phoneCode.open();
     else if (link) void this.router.navigateByUrl(link);
   }
 }
