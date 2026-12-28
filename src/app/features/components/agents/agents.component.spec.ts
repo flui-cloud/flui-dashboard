@@ -1,4 +1,5 @@
 import { signal } from '@angular/core';
+import { InboxItemDto } from '../../../core/api/model/inboxItemDto';
 import { InboxStore } from '../../../core/services/inbox.store';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideHttpClient, withXhr } from '@angular/common/http';
@@ -16,6 +17,8 @@ import {
 } from '../../model/agent-activity.models';
 import { AgentConcession, AgentProposal, PROPOSAL_STATUS } from '../../model/agent-cycle.models';
 import { AgentCycleService } from '../../service/agent-cycle.service';
+import { ConfirmService } from '../../../ui/overlays/confirm';
+import { COOLING_MS } from './agent-requests.store';
 import { AgentsComponent } from './agents.component';
 import { CLOSE_TAB, RETURN_TO_AGENT_DELAY_MS } from './return-to-agent';
 
@@ -81,6 +84,7 @@ describe('the agents section', () => {
   let cycle: jasmine.SpyObj<AgentCycleService>;
   let keys: jasmine.SpyObj<ApiAuthService>;
   let closeTab: jasmine.Spy<() => boolean>;
+  const latest = signal<InboxItemDto[]>([]);
 
   const build = async (
     opts: {
@@ -153,7 +157,7 @@ describe('the agents section', () => {
       providers: [
         provideHttpClient(withXhr()),
         provideHttpClientTesting(),
-        { provide: InboxStore, useValue: { latest: signal([]) } },
+        { provide: InboxStore, useValue: { latest } },
         { provide: AgentCycleService, useValue: cycle },
         { provide: ApiAuthService, useValue: keys },
         { provide: CLOSE_TAB, useValue: closeTab },
@@ -192,6 +196,12 @@ describe('the agents section', () => {
   const findAll = (testid: string): HTMLElement[] =>
     Array.from(fixture.nativeElement.querySelectorAll(`[data-testid="${testid}"]`));
 
+  const cool = () => {
+    tick(COOLING_MS);
+    fixture.detectChanges();
+  };
+
+  beforeEach(() => latest.set([]));
   afterEach(() => TestBed.resetTestingModule());
 
   describe('the ceiling, stated first', () => {
@@ -250,21 +260,86 @@ describe('the agents section', () => {
       expect(find('no-requests')?.textContent).toContain('Nothing is waiting');
     });
 
-    it('answers a request and reads both lists again', async () => {
-      await build({ proposals: [live()] });
+    it('answers a request and reads both lists again', fakeAsync(() => {
+      void build({ proposals: [live()] });
+      tick();
+      cool();
       expect(cycle.listProposals).toHaveBeenCalledTimes(1);
       find('allow-once')?.click();
       expect(cycle.decide).toHaveBeenCalledWith('p-live', 'once', undefined);
       expect(cycle.listProposals).toHaveBeenCalledTimes(2);
       expect(cycle.listConcessions).toHaveBeenCalledTimes(2);
-    });
+    }));
 
-    it('reports a refused answer without pretending it went through', async () => {
-      await build({ proposals: [live()] });
+    it('reports a refused answer without pretending it went through', fakeAsync(() => {
+      void build({ proposals: [live()] });
+      tick();
+      cool();
       cycle.decide.and.returnValue(throwError(() => ({ error: { message: 'already answered' } })));
       find('deny')?.click();
       fixture.detectChanges();
       expect(find('decide-error')?.textContent).toContain('already answered');
+    }));
+
+    describe('and one more that arrives while the page is open', () => {
+      const other = live({ id: 'p-new', sentence: 'delete app a-9' });
+      const arrive = () => {
+        cycle.listProposals.and.returnValue(of([other, live()]));
+        latest.set([{ id: 'i-1', state: 'waiting', title: 'New' } as unknown as InboxItemDto]);
+        fixture.detectChanges();
+        fixture.detectChanges();
+        expect(findAll('request')).toHaveSize(2);
+      };
+      const open = () => {
+        void build({ proposals: [live()] });
+        document.body.append(fixture.nativeElement);
+        tick();
+        cool();
+      };
+      const answers = () => ['allow-once', 'allow-always', 'deny'].flatMap(findAll);
+
+      it('answers nothing under a click meant for what was there', fakeAsync(() => {
+        open();
+        arrive();
+        answers().forEach((button) => button.click());
+        tick();
+        expect(cycle.decide).not.toHaveBeenCalled();
+        expect(answers().every((b) => b.getAttribute('aria-disabled') === 'true')).toBeTrue();
+        cool();
+        expect(answers().some((b) => b.hasAttribute('aria-disabled'))).toBeFalse();
+        findAll('allow-once')[1].click();
+        expect(cycle.decide).toHaveBeenCalledOnceWith('p-live', 'once', undefined);
+      }));
+
+      it('leaves the focus where it was', fakeAsync(() => {
+        open();
+        const mine = findAll('allow-once')[0];
+        mine.focus();
+        arrive();
+        expect(document.activeElement).toBe(mine);
+        expect((mine as HTMLButtonElement).disabled).toBeFalse();
+        cool();
+        expect(document.activeElement).toBe(mine);
+      }));
+
+      it('sends the answer that was being confirmed when it came', fakeAsync(() => {
+        let yes!: (answer: boolean) => void;
+        spyOn(ConfirmService.prototype, 'confirm').and.returnValue(
+          new Promise<boolean>((resolve) => (yes = resolve)),
+        );
+        void build({ proposals: [live({ confirmByName: true, nameToType: 'my-api' })] });
+        tick();
+        cool();
+        find('allow-once')?.click();
+        cycle.listProposals.and.returnValue(
+          of([other, live({ confirmByName: true, nameToType: 'my-api' })]),
+        );
+        latest.set([{ id: 'i-1', state: 'waiting', title: 'New' } as unknown as InboxItemDto]);
+        fixture.detectChanges();
+        yes(true);
+        tick();
+        expect(cycle.decide).toHaveBeenCalledOnceWith('p-live', 'once', 'my-api');
+      }));
     });
 
     it('names the credential that asked', async () => {
@@ -302,6 +377,7 @@ describe('the agents section', () => {
     it('sends the person back to the agent and closes the tab once answered', fakeAsync(() => {
       void build({ proposalId: 'p-second', from: 'agent', proposals: [live(), second] });
       tick();
+      cool();
       find('allow-once')?.click();
       fixture.detectChanges();
       expect(find('return-to-agent')?.textContent).toContain('closes by itself');
@@ -313,6 +389,7 @@ describe('the agents section', () => {
     it('says the tab can be closed when the browser keeps it open', fakeAsync(() => {
       void build({ proposalId: 'p-second', from: 'agent', proposals: [second], tabCloses: false });
       tick();
+      cool();
       find('deny')?.click();
       tick(RETURN_TO_AGENT_DELAY_MS);
       fixture.detectChanges();
@@ -322,6 +399,7 @@ describe('the agents section', () => {
     it('stays open when the person answered another request on the page', fakeAsync(() => {
       void build({ proposalId: 'p-second', from: 'agent', proposals: [second, live()] });
       tick();
+      cool();
       findAll('allow-once')[1].click();
       tick(RETURN_TO_AGENT_DELAY_MS);
       fixture.detectChanges();
@@ -332,6 +410,7 @@ describe('the agents section', () => {
     it('stays open when the person came from the dashboard', fakeAsync(() => {
       void build({ proposalId: 'p-second', proposals: [second] });
       tick();
+      cool();
       find('allow-once')?.click();
       tick(RETURN_TO_AGENT_DELAY_MS);
       fixture.detectChanges();
@@ -342,6 +421,7 @@ describe('the agents section', () => {
     it('stays open when an answer was refused', fakeAsync(() => {
       void build({ proposalId: 'p-second', from: 'agent', proposals: [second] });
       tick();
+      cool();
       cycle.decide.and.returnValue(throwError(() => ({ error: { message: 'already answered' } })));
       find('allow-once')?.click();
       tick(RETURN_TO_AGENT_DELAY_MS);

@@ -50,6 +50,7 @@ import { AgentRequestOutcomeComponent } from './agent-request-outcome.component'
             [proposal]="proposal"
             [agentName]="nameOf(proposal.keyId)"
             [busy]="deciding() === proposal.id"
+            [held]="held()"
             (decide)="decide.emit($event)"
           />
         } @empty {
@@ -85,6 +86,7 @@ export class AgentRequestsPanel {
   readonly recent = input<AgentProposal[]>([]);
   readonly note = input('');
   readonly deciding = input<string | null>(null);
+  readonly held = input(false);
   readonly decideError = input<string | null>(null);
   readonly keyNames = input<Record<string, string>>({});
 

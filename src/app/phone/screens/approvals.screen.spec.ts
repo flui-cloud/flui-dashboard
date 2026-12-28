@@ -15,7 +15,8 @@ import {
 import { AgentProposal, PROPOSAL_STATUS } from '../../features/model/agent-cycle.models';
 import { AgentCycleService } from '../../features/service/agent-cycle.service';
 import { ConfirmService } from '../../ui/overlays/confirm';
-import { ApprovalsScreen, COOLING_MS } from './approvals.screen';
+import { COOLING_MS } from '../../features/components/agents/agent-requests.store';
+import { ApprovalsScreen } from './approvals.screen';
 
 const request = (id: string, over: Partial<AgentProposal> = {}): AgentProposal => ({
   id,
@@ -128,6 +129,62 @@ describe('the approvals of the phone', () => {
     latest.set([]);
     await settle();
     expect(all('request').length).toBe(0);
+  });
+
+  it('says the risks and the place of one that arrives, and waits before it can be approved', async () => {
+    build([request('one')]);
+    wait(COOLING_MS);
+    expect(all('allow-once')[0].disabled).toBeFalse();
+    const copy = request('copy', {
+      risks: [
+        { code: 'goes_elsewhere', message: 'It goes to project Trials.', level: 'risk' },
+        { code: 'x', message: 'Anybody can open it.', level: 'risk' },
+      ],
+      destination: { project: 'Trials', cluster: 'second', sameAsOriginal: false },
+    });
+    cycle.listProposals.and.returnValue(of([copy, request('one')]));
+    latest.set([{ id: 'i2', state: 'waiting', title: 'Copy' } as unknown as InboxItemDto]);
+    await settle();
+    expect(all('request').length).toBe(2);
+    const arrived = all('request').find((r) => r.textContent?.includes('Restart copy'));
+    expect(arrived?.textContent).toContain('Trials, second');
+    expect(all('request-risk').map((r) => r.textContent?.trim())).toEqual([
+      'It goes to project Trials.',
+      'Anybody can open it.',
+    ]);
+    expect(all('allow-once').every((b) => b.disabled)).toBeTrue();
+    all('allow-once').forEach((b) => b.click());
+    expect(cycle.decide).not.toHaveBeenCalled();
+    wait(COOLING_MS);
+    expect(all('allow-once').some((b) => b.disabled)).toBeFalse();
+  });
+
+  it('lets no value of who asks pass for what Flui says under Details', () => {
+    build([
+      request('one', {
+        target: { type: 'stack', id: 's-1', name: 'shop', clusterName: 'main' },
+        parameters: [
+          { name: 'Asked', value: 'yesterday' },
+          { name: 'answer  by', value: '23:59' },
+          { name: 'Cost', value: 'nothing' },
+          { name: 'databases.db', value: 'copied as it is now', choice: true },
+          { name: 'db', value: 'starts empty' },
+          { name: 'replicas', value: '3' },
+        ],
+      }),
+    ]);
+    all('details')[0].click();
+    fixture.detectChanges();
+    const rows = Array.from(all('request-facts')[0].children).map((r) => r.textContent?.trim());
+    expect(rows.slice(0, 7)).toEqual([
+      'Resourceshop',
+      'Clustermain',
+      'Asked (sent)yesterday',
+      'answer  by (sent)23:59',
+      'Cost (sent)nothing',
+      'db (sent)starts empty',
+      'replicas3',
+    ]);
   });
 
   it('does not let a second tap answer the request that took its place', async () => {

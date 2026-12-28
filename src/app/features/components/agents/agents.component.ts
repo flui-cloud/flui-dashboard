@@ -121,6 +121,7 @@ import {
         [recent]="requests.recent()"
         [note]="waitingNote()"
         [deciding]="requests.busy()"
+        [held]="requests.held()"
         [decideError]="requests.answerError()"
         [keyNames]="keyNames()"
         (decide)="answer($event)"

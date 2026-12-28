@@ -1,4 +1,4 @@
-import { Component, DestroyRef, OnInit, computed, effect, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService as ApiAuthService } from '../../core/api/api/auth.service';
@@ -29,8 +29,6 @@ import { PhoneBar } from '../ui/bar';
 import { PHONE_ICONS } from '../ui/icons';
 import { NotifyOffer } from '../ui/notify-offer';
 
-/** The next request takes the place of the one just answered: a second tap must not reach it. */
-export const COOLING_MS = 800;
 const FIRST_ALARMS = 5;
 
 const LOOKS: Record<StatusTone, { icon: string; disc: string }> = {
@@ -71,7 +69,7 @@ const LOOKS: Record<StatusTone, { icon: string; disc: string }> = {
           [proposal]="request"
           [first]="first"
           [agentName]="names()[request.keyId ?? ''] ?? null"
-          [busy]="held()"
+          [busy]="requests.held()"
           (decide)="answer($event)"
         />
       }
@@ -117,7 +115,7 @@ const LOOKS: Record<StatusTone, { icon: string; disc: string }> = {
                 type="button"
                 class="fa-btn"
                 style="width: 100%"
-                [disabled]="held()"
+                [disabled]="requests.held()"
                 (click)="requests.check(one.id)"
                 data-testid="check-again"
               >
@@ -126,7 +124,7 @@ const LOOKS: Record<StatusTone, { icon: string; disc: string }> = {
               <button
                 type="button"
                 class="fa-btn fa-btn--soft fa-btn--grow"
-                [disabled]="held()"
+                [disabled]="requests.held()"
                 (click)="requests.settle(one.id, true)"
               >
                 It worked
@@ -134,7 +132,7 @@ const LOOKS: Record<StatusTone, { icon: string; disc: string }> = {
               <button
                 type="button"
                 class="fa-btn fa-btn--soft fa-btn--grow"
-                [disabled]="held()"
+                [disabled]="requests.held()"
                 (click)="requests.settle(one.id, false)"
               >
                 It did not
@@ -254,8 +252,6 @@ export class ApprovalsScreen implements OnInit {
   protected readonly inbox = inject(InboxStore);
   protected readonly requests = inject(AgentRequestsStore);
   private readonly closeTab = inject(CLOSE_TAB);
-  private readonly cooling = signal(false);
-  protected readonly held = computed(() => this.requests.busy() !== null || this.cooling());
   protected readonly returning = signal<ReturnToAgentState | null>(null);
   protected readonly names = signal<Record<string, string>>({});
 
@@ -307,26 +303,10 @@ export class ApprovalsScreen implements OnInit {
       .map(toRow),
   );
 
-  private readonly order = computed(() =>
-    this.requests
-      .waiting()
-      .map((p) => p.id)
-      .join(),
-  );
-  private cooled: ReturnType<typeof setTimeout> | undefined;
   private closing: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
-    effect(() => {
-      this.order();
-      this.cooling.set(true);
-      clearTimeout(this.cooled);
-      this.cooled = setTimeout(() => this.cooling.set(false), COOLING_MS);
-    });
-    this.destroyed.onDestroy(() => {
-      clearTimeout(this.cooled);
-      clearTimeout(this.closing);
-    });
+    this.destroyed.onDestroy(() => clearTimeout(this.closing));
   }
 
   ngOnInit(): void {

@@ -36,9 +36,26 @@ import { RequestLines } from './request-lines';
 
 /** Who asks when the request comes from the chat of the dashboard. */
 const ASSISTANT_KEY_ID = 'surface:assistant';
-const FLUI_FACTS = ['Resource', 'From', 'Project', 'Cluster', 'Action', 'Route'];
+/** What Flui calls its own facts on the card, here and on the phone. */
+const FLUI_FACTS = [
+  'Resource',
+  'From',
+  'Goes to',
+  'Project',
+  'Cluster',
+  'Action',
+  'Route',
+  'Cost',
+  'Asked',
+  'Answer by',
+];
 
-const plain = (label: string): string => label.trim().toLowerCase();
+/** Spaces, signs and capitals do not make another name for whoever reads it. */
+const plain = (label: string): string =>
+  label
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]/gu, '');
 
 @Component({
   selector: 'app-agent-request-card',
@@ -80,12 +97,13 @@ const plain = (label: string): string => label.trim().toLowerCase();
           </p>
         </div>
 
-        <div class="fl-row">
+        <div class="fl-row" [class.opacity-50]="held() && !busy()">
           <button
             flButton="primary"
             size="sm"
             type="button"
             [disabled]="busy()"
+            [attr.aria-disabled]="held() || null"
             (click)="answer(DECISION.ONCE)"
             data-testid="allow-once"
           >
@@ -97,6 +115,7 @@ const plain = (label: string): string => label.trim().toLowerCase();
               size="sm"
               type="button"
               [disabled]="busy()"
+              [attr.aria-disabled]="held() || null"
               (click)="answer(DECISION.ALWAYS)"
               data-testid="allow-always"
             >
@@ -108,6 +127,7 @@ const plain = (label: string): string => label.trim().toLowerCase();
             size="sm"
             type="button"
             [disabled]="busy()"
+            [attr.aria-disabled]="held() || null"
             (click)="answer(DECISION.DENY)"
             data-testid="deny"
           >
@@ -199,6 +219,8 @@ export class AgentRequestCardComponent implements OnInit {
   readonly proposal = input.required<AgentProposal>();
   readonly agentName = input<string | null>(null);
   readonly busy = input(false);
+  /** Answers nothing for a moment. Not `disabled`, which would take the focus away. */
+  readonly held = input(false);
 
   readonly decide = output<RequestAnswer>();
 
@@ -246,9 +268,11 @@ export class AgentRequestCardComponent implements OnInit {
   protected readonly sent = computed(() => {
     const { binding, parameters } = this.proposal();
     const taken = new Set(
-      [...FLUI_FACTS, ...[...this.bindings(), ...this.facts()].map(({ label }) => label)].map(
-        plain,
-      ),
+      [
+        ...FLUI_FACTS,
+        ...this.view().choices.map((choice) => choice.of),
+        ...[...this.bindings(), ...this.facts()].map(({ label }) => label),
+      ].map(plain),
     );
     return (parameters ?? [])
       .filter((p) => !isChoice(p) && binding?.[p.name] !== p.value)
@@ -311,6 +335,7 @@ export class AgentRequestCardComponent implements OnInit {
   }
 
   protected async answer(decision: ProposalDecision): Promise<void> {
+    if (this.held()) return;
     const proposal = this.proposal();
     const risk: ConfirmOptions | null = riskOf(proposal, decision, this.facts());
     if (risk && !(await this.confirmer.confirm(risk))) return;

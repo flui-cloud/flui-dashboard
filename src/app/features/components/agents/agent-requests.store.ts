@@ -10,6 +10,8 @@ import {
 import { AgentCycleService } from '../../service/agent-cycle.service';
 
 export const LOOK_AGAIN_MS = 2000;
+/** One request takes the place of another, answered or just arrived: a tap meant for that one must not reach it. */
+export const COOLING_MS = 800;
 
 /**
  * The requests of whoever is signed in, and the one a link pointed at. While
@@ -22,6 +24,8 @@ export class AgentRequestsStore {
   private readonly proposals = signal<AgentProposal[]>([]);
   private timer: ReturnType<typeof setTimeout> | null = null;
   private round = 0;
+  private cooled: ReturnType<typeof setTimeout> | undefined;
+  private readonly cooling = signal(false);
 
   readonly followedId = signal<string | null>(null);
   readonly loading = signal(true);
@@ -36,6 +40,14 @@ export class AgentRequestsStore {
     const found = live.find((p) => p.id === this.followedId());
     return found ? [found, ...live.filter((p) => p !== found)] : live;
   });
+
+  /** No request can be answered now. */
+  readonly held = computed(() => this.busy() !== null || this.cooling());
+  private readonly order = computed(() =>
+    this.waiting()
+      .map((p) => p.id)
+      .join(),
+  );
 
   /** The request a link pointed at, once it can no longer be answered. */
   readonly answered = computed(() => {
@@ -66,6 +78,12 @@ export class AgentRequestsStore {
       known = now;
       untracked(() => this.load());
     });
+    effect(() => {
+      this.order();
+      this.cooling.set(true);
+      clearTimeout(this.cooled);
+      this.cooled = setTimeout(() => this.cooling.set(false), COOLING_MS);
+    });
     const seen = () => {
       if (document.visibilityState === 'visible') this.load();
     };
@@ -73,6 +91,7 @@ export class AgentRequestsStore {
     inject(DestroyRef).onDestroy(() => {
       document.removeEventListener('visibilitychange', seen);
       this.stop();
+      clearTimeout(this.cooled);
     });
   }
 
