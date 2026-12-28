@@ -100,7 +100,7 @@ describe('TryComponent', () => {
     ]);
     oidc.isVisitorSession.and.returnValue(scenario?.visitor === true);
     oidc.loginAsVisitor.and.resolveTo();
-    oidc.login.and.resolveTo();
+    oidc.login.and.returnValue(of(void 0));
     turnstile = jasmine.createSpyObj<TurnstileService>('TurnstileService', ['token']);
     turnstile.token.and.resolveTo('cf-token');
     TestBed.configureTestingModule({

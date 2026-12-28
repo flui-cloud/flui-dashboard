@@ -42,7 +42,8 @@ export class TerminalService {
     this.dataCallback = onData;
 
     this.socket = io(this.appConfig.wsUrl, {
-      auth: { token: options?.authToken ?? this.wsAuth.getToken() ?? '' },
+      ...this.wsAuth.authOptions(),
+      ...(options?.authToken ? { auth: { token: options.authToken } } : {}),
       query: {
         tenantId: 'default',
       },
@@ -51,7 +52,7 @@ export class TerminalService {
       reconnectionAttempts: 3,
       reconnectionDelay: 1000,
     });
-    this.wsAuth.attach(this.socket);
+    this.wsAuth.attach(this.socket, { reopen: false });
 
     this.setupSocketListeners();
 
@@ -153,7 +154,7 @@ export class TerminalService {
   disconnect(): void {
     if (this.socket) {
       this.socket.emit('terminal:disconnect', {});
-      this.socket.disconnect();
+      this.wsAuth.close(this.socket);
       this.socket = null;
     }
     this._connectionState.set('disconnected');

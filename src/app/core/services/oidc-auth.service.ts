@@ -1,14 +1,15 @@
 import { Injectable, inject } from '@angular/core';
 import { OAuthService, AuthConfig } from 'angular-oauth2-oidc';
-import { Observable, from, throwError } from 'rxjs';
-import { map } from 'rxjs/operators';
+import { Observable, defer, from, throwError } from 'rxjs';
+import { map, tap } from 'rxjs/operators';
 import { AppConfigService } from './app-config.service';
 import { AuthService as ApiAuthService } from '../api/api/auth.service';
+import { PAGE_NAVIGATOR } from '../utils/page-navigator';
+import { WebSessionService } from './web-session.service';
 
-/** Which client started the flow, so the callback, refresh and logout use the same one. */
+/** The demo's client a visit started with, so the callback, refresh and logout use it. */
 export const OIDC_CLIENT_KEY = 'flui:oidc-client';
 
-const MEMBER_SCOPE = 'openid profile email';
 const VISITOR_SCOPE = 'openid profile email offline_access';
 
 function rememberedVisitorClient(): string | null {
@@ -27,10 +28,14 @@ function rememberVisitorClient(clientId: string | null): void {
       sessionStorage.setItem(OIDC_CLIENT_KEY, JSON.stringify({ visitorClientId: clientId }));
     else sessionStorage.removeItem(OIDC_CLIENT_KEY);
   } catch {
-    // Without storage the callback falls back to the normal client.
+    // Without storage the callback cannot tell a visit from a sign-in.
   }
 }
 
+/**
+ * A demo visit runs its own flow with the identity provider and holds its
+ * token. Signing in goes through the API, which keeps the session.
+ */
 @Injectable({
   providedIn: 'root',
 })
@@ -38,24 +43,27 @@ export class OidcAuthService {
   private readonly oauthService = inject(OAuthService);
   private readonly cfg = inject(AppConfigService);
   private readonly apiAuth = inject(ApiAuthService);
+  private readonly webSession = inject(WebSessionService);
+  private readonly navigateAway = inject(PAGE_NAVIGATOR);
 
-  configure(): void {
-    const config = this.cfg.get();
-    const visitorClientId = rememberedVisitorClient();
+  private configure(visitorClientId: string): void {
     const authConfig: AuthConfig = {
-      issuer: config.oidcIssuer,
-      clientId: visitorClientId ?? config.oidcClientId,
+      issuer: this.cfg.get().oidcIssuer,
+      clientId: visitorClientId,
       redirectUri: globalThis.window.location.origin + '/auth/callback',
       postLogoutRedirectUri: globalThis.window.location.origin + '/login?loggedOut=true',
       responseType: 'code',
-      scope: visitorClientId ? VISITOR_SCOPE : MEMBER_SCOPE,
+      scope: VISITOR_SCOPE,
       useSilentRefresh: false,
     };
     this.oauthService.configure(authConfig);
   }
 
+  /** Picks a visit up again after a reload or the provider's redirect. */
   async init(): Promise<void> {
-    this.configure();
+    const visitorClientId = rememberedVisitorClient();
+    if (!visitorClientId) return;
+    this.configure(visitorClientId);
     await this.oauthService.loadDiscoveryDocumentAndTryLogin();
   }
 
@@ -63,41 +71,36 @@ export class OidcAuthService {
     return rememberedVisitorClient() !== null;
   }
 
-  /** Always signs in with the normal client, dropping a visitor's session first. */
-  async login(): Promise<void> {
-    if (this.isVisitorSession()) {
-      this.oauthService.logOut(true);
-    }
-    await this.startFlow(null);
+  /** Leaves for the identity provider, dropping a visitor's session first. */
+  login(options: { returnTo?: string; switchAccount?: boolean } = {}): Observable<void> {
+    return defer(() => {
+      if (this.isVisitorSession()) this.forgetVisit();
+      return this.webSession.start(options);
+    }).pipe(
+      tap(({ url }) => this.navigateAway(url)),
+      map(() => void 0),
+    );
   }
 
   async loginAsVisitor(visitorClientId: string, nonce: string): Promise<void> {
-    await this.startFlow(visitorClientId, { login_hint: nonce });
-  }
-
-  private async startFlow(
-    visitorClientId: string | null,
-    params?: Record<string, string>,
-  ): Promise<void> {
-    const switching = visitorClientId !== rememberedVisitorClient();
     rememberVisitorClient(visitorClientId);
-    if (switching) {
-      // configure() clears the endpoints the discovery document filled in.
-      this.configure();
-      await this.oauthService.loadDiscoveryDocument();
-    }
-    this.oauthService.initCodeFlow(undefined, params);
+    this.configure(visitorClientId);
+    await this.oauthService.loadDiscoveryDocument();
+    this.oauthService.initCodeFlow(undefined, { login_hint: nonce });
   }
 
   /** Forgets an ended visit here, so neither its tokens nor its cookie are sent again. */
-  async dropVisit(): Promise<void> {
-    rememberVisitorClient(null);
-    this.oauthService.logOut(true);
+  dropVisit(): void {
+    this.forgetVisit();
     this.apiAuth.authControllerOidcLogout().subscribe({ error: () => undefined });
-    this.configure();
-    await this.oauthService.loadDiscoveryDocument();
   }
 
+  private forgetVisit(): void {
+    rememberVisitorClient(null);
+    this.oauthService.logOut(true);
+  }
+
+  /** Ends a visit, at the provider as well. */
   logout(): void {
     rememberVisitorClient(null);
     this.apiAuth.authControllerOidcLogout().subscribe({
@@ -125,9 +128,5 @@ export class OidcAuthService {
     return from(this.oauthService.refreshToken()).pipe(
       map(() => this.oauthService.getAccessToken()),
     );
-  }
-
-  redirectToLogin(): void {
-    void this.login();
   }
 }

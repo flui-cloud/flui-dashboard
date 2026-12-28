@@ -7,11 +7,11 @@ import { of, throwError } from 'rxjs';
 import {
   LINK_FAILED,
   LINK_KEY,
-  PAGE_NAVIGATOR,
   RESUME_KEY,
   SIGN_IN_FAILED,
   VisitorSignInService,
 } from './visitor-sign-in.service';
+import { PAGE_NAVIGATOR } from '../utils/page-navigator';
 import { OidcAuthService } from './oidc-auth.service';
 import { SandboxService } from './sandbox.service';
 import { AuthService } from './auth.service';
@@ -40,7 +40,7 @@ describe('VisitorSignInService', () => {
       'renewToken',
       'isVisitorSession',
     ]);
-    oidc.login.and.resolveTo();
+    oidc.login.and.returnValue(of(void 0));
     oidc.renewToken.and.returnValue(of('t'));
     oidc.isVisitorSession.and.returnValue(opts.visitorSession ?? false);
     auth = jasmine.createSpyObj<AuthService>('AuthService', [

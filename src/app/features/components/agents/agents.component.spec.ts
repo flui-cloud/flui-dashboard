@@ -22,7 +22,6 @@ const live = (over: Partial<AgentProposal> = {}): AgentProposal => ({
   keyId: 'k-1',
   action: 'POST /infrastructure/clusters/:id/workers',
   binding: { id: 'c-1' },
-  argsDigest: 'd',
   sentence: 'add nodes to cluster c-1',
   offersAlways: true,
   estimateRef: null,
@@ -106,6 +105,7 @@ describe('the agents section', () => {
       'runningUnder',
       'revoke',
       'decide',
+      'proposal',
       'estimate',
       'activity',
       'activityIdentities',
@@ -173,6 +173,7 @@ describe('the agents section', () => {
               paramMap: convertToParamMap(opts.proposalId ? { proposalId: opts.proposalId } : {}),
               queryParamMap: convertToParamMap(opts.from ? { from: opts.from } : {}),
             },
+            paramMap: of(convertToParamMap(opts.proposalId ? { proposalId: opts.proposalId } : {})),
           },
         },
       ],
@@ -250,7 +251,7 @@ describe('the agents section', () => {
       await build({ proposals: [live()] });
       expect(cycle.listProposals).toHaveBeenCalledTimes(1);
       find('allow-once')?.click();
-      expect(cycle.decide).toHaveBeenCalledWith('p-live', 'once');
+      expect(cycle.decide).toHaveBeenCalledWith('p-live', 'once', undefined);
       expect(cycle.listProposals).toHaveBeenCalledTimes(2);
       expect(cycle.listConcessions).toHaveBeenCalledTimes(2);
     });
@@ -288,7 +289,7 @@ describe('the agents section', () => {
         proposalId: 'p-done',
         proposals: [live({ id: 'p-done', status: PROPOSAL_STATUS.DENIED })],
       });
-      expect(find('already-answered')?.textContent).toContain('DENIED');
+      expect(find('already-answered')?.textContent).toContain('Denied');
     });
   });
 

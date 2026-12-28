@@ -114,7 +114,7 @@ describe('application monitoring tab', () => {
           provide: ActivatedRoute,
           useValue: { parent: { snapshot: { paramMap: convertToParamMap({ id: 'app-1' }) } } },
         },
-        { provide: UserEventsService, useValue: { onAlert: () => () => undefined } },
+        { provide: UserEventsService, useValue: { onInboxChanged: () => () => undefined } },
         { provide: ApplicationMonitoringService, useValue: monitoring },
         { provide: AppHealthChecksService, useValue: health },
         { provide: AppCapacityAdviceService, useValue: capacity },

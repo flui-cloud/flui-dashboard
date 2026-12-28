@@ -1,0 +1,59 @@
+:root {
+  --fl-tabbar-height: 0px;
+}
+.fl-notice {
+  bottom: calc(var(--fl-tabbar-height) + var(--fl-space-4));
+}
+.fl-toasts {
+  bottom: calc(var(--fl-tabbar-height) + var(--fl-space-5));
+}
+.fl-topbar {
+  padding-top: max(var(--fl-space-2), env(safe-area-inset-top));
+}
+.fl-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fl-rows > li + li {
+  border-top: 1px solid var(--fl-border-subtle);
+}
+.fl-row-link {
+  display: flex;
+  align-items: center;
+  gap: var(--fl-space-3);
+  width: 100%;
+  min-height: 48px;
+  box-sizing: border-box;
+  padding: 8px var(--fl-space-4);
+  border: 0;
+  background: transparent;
+  color: var(--fl-ink);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.fl-row-link:hover {
+  background: var(--fl-surface-hover);
+}
+.fl-row-link__text {
+  flex: 1;
+  min-width: 0;
+}
+.fl-row-link__note {
+  color: var(--fl-ink-muted);
+  font-size: 12.5px;
+}
+.fl-row-link > fl-icon {
+  color: var(--fl-ink-muted);
+}
+/* Below 16px a phone zooms into the field and stays zoomed. */
+@media (max-width: 960px) and (pointer: coarse) {
+  input:not([type='checkbox'], [type='radio']),
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}

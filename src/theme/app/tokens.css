@@ -1,0 +1,27 @@
+/* The app on a phone has a look of its own; the dashboard keeps the one in ../console. */
+:root {
+  --fa-ink: #0f1724;
+  --fa-muted: #5a6476;
+  --fa-line: #e6eaf1;
+  --fa-outline: #d5dbe6;
+  --fa-paper: #ffffff;
+  --fa-ground: #f3f5f9;
+  --fa-accent: #2451c9;
+  --fa-accent-press: #1a3fa3;
+  --fa-accent-soft: #eaf0fd;
+  --fa-accent-fill: #bfd0f7;
+  --fa-band: #e3e9f5;
+  --fa-good: #3f8a63;
+  --fa-good-soft: #e6f2ea;
+  --fa-warn: #9a5600;
+  --fa-warn-soft: #fbf0df;
+  --fa-bad: #b42318;
+  --fa-bad-soft: #fdecea;
+  --fa-night: #0f1724;
+  --fa-night-key: #1d2839;
+  --fa-night-pick: #24344f;
+  --fa-night-ink: #f1f4f8;
+  --fa-night-muted: #a7b1c0;
+  --fa-tabs: 0px;
+  --fa-below: env(safe-area-inset-bottom);
+}

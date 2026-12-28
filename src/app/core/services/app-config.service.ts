@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Observable, of } from 'rxjs';
-import { tap, map, catchError, switchMap, timeout } from 'rxjs/operators';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Observable, of, throwError, timer } from 'rxjs';
+import { tap, map, catchError, retry, switchMap, timeout } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { AppConfig, CertificateMode } from '../model/app-config.model';
 
@@ -54,6 +54,13 @@ export class AppConfigService {
 
   load(): Observable<void> {
     return this.http.get<RawConfig>('/assets/config.json').pipe(
+      // Without an answer the defaults would send this page to the wrong API for good.
+      retry({
+        delay: (e: unknown, times) =>
+          e instanceof HttpErrorResponse && e.status === 0
+            ? timer(Math.min(times * 1000, 5000))
+            : throwError(() => e),
+      }),
       catchError(() => of({} as RawConfig)),
       tap((raw) => {
         if (raw.apiBaseUrl) {

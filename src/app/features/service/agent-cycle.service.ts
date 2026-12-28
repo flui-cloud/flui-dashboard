@@ -39,10 +39,26 @@ export class AgentCycleService {
     return this.http.get<AgentProposal>(`${this.base}/proposals/${encodeURIComponent(id)}`);
   }
 
-  decide(id: string, decision: ProposalDecision): Observable<DecideResult> {
+  decide(id: string, decision: ProposalDecision, confirmName?: string): Observable<DecideResult> {
     return this.http.post<DecideResult>(`${this.base}/proposals/${encodeURIComponent(id)}/decide`, {
       decision,
+      ...(confirmName ? { confirmName } : {}),
     });
+  }
+
+  /** Reads the real state again; it never sends the change again. */
+  check(id: string): Observable<AgentProposal> {
+    return this.http.post<AgentProposal>(
+      `${this.base}/proposals/${encodeURIComponent(id)}/check`,
+      {},
+    );
+  }
+
+  settle(id: string, happened: boolean): Observable<AgentProposal> {
+    return this.http.post<AgentProposal>(
+      `${this.base}/proposals/${encodeURIComponent(id)}/settle`,
+      { happened },
+    );
   }
 
   listConcessions(): Observable<AgentConcession[]> {

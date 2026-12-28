@@ -3,6 +3,7 @@ import { Observable, of, throwError } from 'rxjs';
 import { tap, map, catchError } from 'rxjs/operators';
 import { AuthService as ApiAuthService } from '../api/api/auth.service';
 
+/** The token of the demo that runs on a person's computer. Signing in does not come here. */
 @Injectable({
   providedIn: 'root',
 })
@@ -12,14 +13,7 @@ export class LocalAuthService {
 
   private readonly apiAuth = inject(ApiAuthService);
 
-  login(email: string, password: string): Observable<void> {
-    return this.apiAuth.authControllerLogin({ email, password }).pipe(
-      tap((r) => this.adopt(r)),
-      map(() => void 0),
-    );
-  }
-
-  /** Keeps a session this browser was given, however it was opened. */
+  /** Keeps the session of the demo that runs on a person's computer. */
   adopt(session: { access_token: string; refresh_token?: string }): void {
     localStorage.setItem(this.TOKEN_KEY, session.access_token);
     if (session.refresh_token) {
@@ -41,21 +35,17 @@ export class LocalAuthService {
   logoutApi(): Observable<void> {
     const refreshToken = this.getRefreshToken();
     if (!refreshToken) {
-      this.clearTokens();
+      this.forget();
       return of(void 0);
     }
     return this.apiAuth.authControllerLogout({ refresh_token: refreshToken }).pipe(
       map(() => void 0),
       catchError(() => of(void 0)),
-      tap(() => this.clearTokens()),
+      tap(() => this.forget()),
     );
   }
 
-  logout(): void {
-    this.clearTokens();
-  }
-
-  private clearTokens(): void {
+  forget(): void {
     localStorage.removeItem(this.TOKEN_KEY);
     localStorage.removeItem(this.REFRESH_TOKEN_KEY);
   }

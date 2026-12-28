@@ -1,14 +1,19 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { of } from 'rxjs';
 import { AuthConfig, OAuthService } from 'angular-oauth2-oidc';
 import { OIDC_CLIENT_KEY, OidcAuthService } from './oidc-auth.service';
 import { AppConfigService } from './app-config.service';
+import { WebSessionService } from './web-session.service';
+import { PAGE_NAVIGATOR } from '../utils/page-navigator';
 import { Configuration } from '../api/configuration';
 
-describe('OidcAuthService and its two clients', () => {
+describe('OidcAuthService', () => {
   let oauth: jasmine.SpyObj<OAuthService>;
   let service: OidcAuthService;
+  let webSession: jasmine.SpyObj<WebSessionService>;
+  let went: string[];
 
   const lastConfig = (): AuthConfig => oauth.configure.calls.mostRecent().args[0];
 
@@ -23,11 +28,16 @@ describe('OidcAuthService and its two clients', () => {
     ]);
     oauth.loadDiscoveryDocument.and.resolveTo({} as never);
     oauth.loadDiscoveryDocumentAndTryLogin.and.resolveTo(true);
+    went = [];
+    webSession = jasmine.createSpyObj<WebSessionService>('WebSessionService', ['start']);
+    webSession.start.and.returnValue(of({ url: 'https://id.test/authorize?state=s' }));
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: OAuthService, useValue: oauth },
+        { provide: WebSessionService, useValue: webSession },
+        { provide: PAGE_NAVIGATOR, useValue: (url: string) => went.push(url) },
         {
           provide: Configuration,
           useValue: new Configuration({ basePath: 'https://api.test', withCredentials: true }),
@@ -63,35 +73,29 @@ describe('OidcAuthService and its two clients', () => {
     expect(oauth.loadDiscoveryDocumentAndTryLogin).toHaveBeenCalled();
   });
 
-  it('drops the visitor session and goes back to the normal client on sign-in', async () => {
+  it('does nothing at start for a browser without a visit', async () => {
+    await service.init();
+    expect(oauth.configure).not.toHaveBeenCalled();
+    expect(oauth.loadDiscoveryDocumentAndTryLogin).not.toHaveBeenCalled();
+  });
+
+  it('signs in through the API, dropping the visit first', async () => {
     await service.loginAsVisitor('try-web', 'nonce-1');
     oauth.initCodeFlow.calls.reset();
 
-    await service.login();
+    service.login({ returnTo: '/apps' }).subscribe();
 
     expect(oauth.logOut.calls.mostRecent().args[0] as unknown).toBe(true);
-    expect(lastConfig().clientId).toBe('web');
-    expect(lastConfig().scope).not.toContain('offline_access');
-    expect(oauth.initCodeFlow).toHaveBeenCalledWith(undefined, undefined);
     expect(service.isVisitorSession()).toBeFalse();
+    expect(webSession.start).toHaveBeenCalledWith({ returnTo: '/apps' });
+    expect(went).toEqual(['https://id.test/authorize?state=s']);
+    expect(oauth.initCodeFlow).not.toHaveBeenCalled();
   });
 
-  it('signs a member in without reloading what is already configured', async () => {
-    service.configure();
-    oauth.configure.calls.reset();
-
-    await service.login();
-
-    expect(oauth.logOut).not.toHaveBeenCalled();
-    expect(oauth.configure).not.toHaveBeenCalled();
-    expect(oauth.initCodeFlow).toHaveBeenCalled();
-  });
-
-  it('forgets an ended visit, its cookie included, and is ready for the normal client', async () => {
+  it('forgets an ended visit, its cookie included', async () => {
     await service.loginAsVisitor('try-web', 'nonce-1');
-    oauth.loadDiscoveryDocument.calls.reset();
 
-    await service.dropVisit();
+    service.dropVisit();
 
     expect(oauth.logOut.calls.mostRecent().args[0] as unknown).toBe(true);
     const req = TestBed.inject(HttpTestingController).expectOne(
@@ -100,12 +104,6 @@ describe('OidcAuthService and its two clients', () => {
     expect(req.request.withCredentials).toBeTrue();
     req.flush({ success: true });
     expect(service.isVisitorSession()).toBeFalse();
-    expect(lastConfig().clientId).toBe('web');
-    expect(oauth.loadDiscoveryDocument).toHaveBeenCalled();
-
-    oauth.initCodeFlow.calls.reset();
-    await service.login();
-    expect(oauth.initCodeFlow).toHaveBeenCalledWith(undefined, undefined);
   });
 
   it('clears the session cookie at the API, not at the dashboard, before signing out', () => {

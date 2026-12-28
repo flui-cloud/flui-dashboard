@@ -20,6 +20,15 @@ export function riskOf(
     };
   }
   if (decision !== PROPOSAL_DECISION.ONCE) return null;
+  if (proposal.confirmByName) {
+    return {
+      title: 'Allow this request?',
+      body: proposal.consequence?.trim() || 'This cannot be undone.',
+      confirmLabel: 'Allow once',
+      destructive: true,
+      typeToConfirm: proposal.nameToType,
+    };
+  }
   const costs = facts.filter((fact) => fact.money).map((fact) => fact.value);
   if (!proposal.consequence && costs.length === 0) return null;
   const parts = [proposal.consequence?.trim(), costs.length ? `Cost: ${costs.join(', ')}.` : null];

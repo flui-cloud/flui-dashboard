@@ -1,5 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { Router, UrlTree } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { OidcAuthService } from './oidc-auth.service';
 import { SandboxService } from './sandbox.service';
 import { VisitEnd } from './sandbox-fence';
@@ -26,15 +27,12 @@ export class VisitEndService {
     if (this.ending) return;
     this.ending = true;
     this.sandbox.forget();
+    this.oidc.dropVisit();
     const next =
       kind === 'merged'
-        ? this.oidc.dropVisit().then(() => this.oidc.login())
-        : this.oidc
-            .dropVisit()
-            .then(() =>
-              this.router.navigate(['/try'], { queryParams: { ended: '1' }, replaceUrl: true }),
-            );
-    void next
+        ? firstValueFrom(this.oidc.login())
+        : this.router.navigate(['/try'], { queryParams: { ended: '1' }, replaceUrl: true });
+    void Promise.resolve<unknown>(next)
       .catch(() => undefined)
       .finally(() => {
         this.ending = false;

@@ -1,16 +1,27 @@
 import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { provideIcons } from '@ng-icons/core';
 import { lucideBell, lucideCheck } from '@ng-icons/lucide';
 import { AppNotification, NotificationService } from '../../../core/services/notification.service';
+import { InboxStore } from '../../../core/services/inbox.store';
+import { InboxItemComponent } from '../../../features/components/inbox/inbox-item.component';
 import { FlEmptyState } from '../../../ui/patterns/states';
 import { FlButton } from '../../../ui/primitives/button';
 import { FlIcon } from '../../../ui/primitives/icon';
 import { NotificationItemComponent } from './notification-item.component';
 
+const SHOWN = 10;
+
 @Component({
   selector: 'app-notification-panel',
-  imports: [FlEmptyState, FlButton, FlIcon, NotificationItemComponent],
+  imports: [
+    RouterLink,
+    FlEmptyState,
+    FlButton,
+    FlIcon,
+    InboxItemComponent,
+    NotificationItemComponent,
+  ],
   providers: [provideIcons({ lucideBell, lucideCheck })],
   host: { '(document:click)': 'onDocumentClick()', '(document:keydown.escape)': 'onEscape()' },
   template: `
@@ -24,7 +35,7 @@ import { NotificationItemComponent } from './notification-item.component';
         (click)="togglePanel($event)"
       >
         <fl-icon name="lucideBell" />
-        @if (notifService.unreadCount() > 0) {
+        @if (unread() > 0) {
           <span class="fl-topbar__dot"></span>
         }
       </button>
@@ -38,56 +49,52 @@ import { NotificationItemComponent } from './notification-item.component';
         >
           <div class="fl-popover__header">
             <span class="fl-popover__title">Notifications</span>
-            <div class="fl-row gap-1">
-              @if (notifService.unreadCount() > 0) {
-                <button
-                  flButton="ghost"
-                  size="sm"
-                  type="button"
-                  (click)="notifService.markAllRead()"
-                >
-                  <fl-icon name="lucideCheck" />
-                  Mark all read
-                </button>
-              }
-              @if (notifService.notifications().length > 0) {
-                <button flButton="ghost" size="sm" type="button" (click)="notifService.clear()">
-                  Clear all
-                </button>
-              }
-            </div>
-          </div>
-
-          <div class="fl-popover__body">
-            @if (notifService.notifications().length === 0) {
-              <fl-empty-state
-                icon="lucideBell"
-                title="No notifications"
-                body="Events from deployments and clusters appear here."
-                [compact]="true"
-              />
-            } @else {
-              @for (notif of notifService.notifications(); track notif.id) {
-                <app-notification-item
-                  [notification]="notif"
-                  [expanded]="expandedId() === notif.id"
-                  (clicked)="onItemClicked(notif)"
-                  (deleted)="notifService.remove(notif.id)"
-                  (expandToggled)="toggleExpanded(notif.id)"
-                  (linkClicked)="onLinkClicked(notif)"
-                  (actionTriggered)="onActionTriggered(notif)"
-                />
-              }
+            @if (unread() > 0) {
+              <button flButton="ghost" size="sm" type="button" (click)="markAllRead()">
+                <fl-icon name="lucideCheck" />
+                Mark all read
+              </button>
             }
           </div>
 
-          @if (notifService.notifications().length > 0) {
+          <div class="fl-popover__body">
+            @if (inbox.stale() && inbox.readAt()) {
+              <p class="m-0 px-4 py-2 text-fl-caption text-fl-ink-secondary" role="status">
+                Flui cannot be reached. This may be out of date.
+              </p>
+            }
+            @for (item of news(); track item.id) {
+              <app-inbox-item [item]="item" [compact]="true" (opened)="isOpen.set(false)" />
+            }
+            @for (notif of notifService.notifications(); track notif.id) {
+              <app-notification-item
+                [notification]="notif"
+                [expanded]="expandedId() === notif.id"
+                (clicked)="onItemClicked(notif)"
+                (deleted)="notifService.remove(notif.id)"
+                (expandToggled)="toggleExpanded(notif.id)"
+                (linkClicked)="onLinkClicked(notif)"
+                (actionTriggered)="onActionTriggered(notif)"
+              />
+            }
+            @if (news().length === 0 && notifService.notifications().length === 0) {
+              <fl-empty-state
+                icon="lucideBell"
+                title="Nothing new"
+                body="What happens to your apps appears here."
+                [compact]="true"
+              />
+            }
+          </div>
+
+          @if (inbox.available()) {
             <div class="fl-popover__footer">
-              {{ notifService.notifications().length }} notification{{
-                notifService.notifications().length !== 1 ? 's' : ''
-              }}
-              @if (notifService.unreadCount() > 0) {
-                · {{ notifService.unreadCount() }} unread
+              <a class="fl-link" routerLink="/inbox" (click)="isOpen.set(false)">Open Inbox</a>
+              @if (inbox.waiting(); as waiting) {
+                ·
+                <a class="fl-link" routerLink="/inbox/waiting" (click)="isOpen.set(false)"
+                  >{{ waiting }} waiting for you</a
+                >
               }
             </div>
           }
@@ -98,16 +105,25 @@ import { NotificationItemComponent } from './notification-item.component';
 })
 export class NotificationPanelComponent {
   protected notifService = inject(NotificationService);
+  protected readonly inbox = inject(InboxStore);
   private readonly router = inject(Router);
 
   private readonly trigger = viewChild.required<ElementRef<HTMLButtonElement>>('trigger');
   protected isOpen = signal(false);
   protected expandedId = signal<string | null>(null);
 
+  protected readonly news = computed(() => this.inbox.latest().slice(0, SHOWN));
+  protected readonly unread = computed(() => this.inbox.unread() + this.notifService.unreadCount());
+
   protected readonly triggerLabel = computed(() => {
-    const count = this.notifService.unreadCount();
+    const count = this.unread();
     return count > 0 ? `Notifications, ${count} unread` : 'Notifications';
   });
+
+  protected markAllRead(): void {
+    void this.inbox.markRead();
+    this.notifService.markAllRead();
+  }
 
   onDocumentClick(): void {
     if (this.isOpen()) {

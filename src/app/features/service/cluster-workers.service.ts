@@ -392,6 +392,7 @@ export class ClusterWorkersService {
         body: 'New pods and HPA scale-ups will use the new node(s). Restart apps to redistribute existing pods.',
         link: this.nodesLink(env.clusterId),
         type: 'success',
+        inInbox: true,
         source: 'websocket',
         category: 'cluster-scaling',
       });
@@ -409,6 +410,7 @@ export class ClusterWorkersService {
           : 'Apps were moved off the node and the worker was removed from the provider.',
         link: this.nodesLink(env.clusterId),
         type: hasBlockingWarn ? 'warning' : 'success',
+        inInbox: !hasBlockingWarn,
         source: 'websocket',
         category: 'cluster-scaling',
       });
@@ -424,6 +426,7 @@ export class ClusterWorkersService {
       body: error,
       link: this.nodesLink(env.clusterId),
       type: 'error',
+      inInbox: true,
       source: 'websocket',
       category: 'cluster-scaling',
     });

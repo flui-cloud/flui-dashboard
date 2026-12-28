@@ -29,6 +29,10 @@ export interface AppRuntimeResponseDto {
      */
     restartPending?: RestartPendingDto | null;
     /**
+     * Set while autoscaling chooses the number of copies: a fixed number other than 0 is refused (409), because it would be undone within seconds. Stopping and starting still work.
+     */
+    fixedCountRefusal?: string | null;
+    /**
      * Set when some replicas wait for a node with room: that is a wait, not a failure, and it lasts as long as scaling takes.
      */
     waitingForRoom?: RoomWaitDto | null;

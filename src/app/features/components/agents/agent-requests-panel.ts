@@ -1,13 +1,21 @@
 import { Component, input, output } from '@angular/core';
-import { AgentProposal, ProposalDecision } from '../../model/agent-cycle.models';
+import { AgentProposal, RequestAnswer } from '../../model/agent-cycle.models';
 import { FlPanel } from '../../../ui/patterns/panel';
 import { FlAlert } from '../../../ui/patterns/alert';
 import { FlEmptyState, FlLoadingState } from '../../../ui/patterns/states';
 import { AgentRequestCardComponent } from './agent-request-card.component';
+import { AgentRequestOutcomeComponent } from './agent-request-outcome.component';
 
 @Component({
   selector: 'app-agent-requests-panel',
-  imports: [FlPanel, FlAlert, FlEmptyState, FlLoadingState, AgentRequestCardComponent],
+  imports: [
+    FlPanel,
+    FlAlert,
+    FlEmptyState,
+    FlLoadingState,
+    AgentRequestCardComponent,
+    AgentRequestOutcomeComponent,
+  ],
   host: { class: 'fl-stack' },
   template: `
     <fl-panel title="Waiting on you" [flush]="true">
@@ -26,14 +34,15 @@ import { AgentRequestCardComponent } from './agent-request-card.component';
       @if (loading()) {
         <fl-loading-state [rows]="2" data-testid="waiting-loading" />
       } @else {
-        @if (answeredStatus(); as status) {
-          <p
-            class="m-0 border-b border-fl-border-subtle px-4 py-3 text-fl-body-sm text-fl-ink-muted"
+        @if (answered(); as followed) {
+          <app-agent-request-outcome
+            class="border-b border-fl-border-subtle"
             data-testid="already-answered"
-          >
-            The request you followed here was already answered ({{ status }}). The agent finds out
-            by retrying the call it was stopped on.
-          </p>
+            [proposal]="followed"
+            [busy]="deciding() === followed.id"
+            (check)="check.emit($event)"
+            (settle)="settle.emit($event)"
+          />
         }
         @for (proposal of waiting(); track proposal.id) {
           <app-agent-request-card
@@ -53,18 +62,35 @@ import { AgentRequestCardComponent } from './agent-request-card.component';
         }
       }
     </fl-panel>
+
+    @if (recent().length) {
+      <fl-panel title="Recently answered" [flush]="true" data-testid="group-recent">
+        @for (proposal of recent(); track proposal.id) {
+          <app-agent-request-outcome
+            class="border-b border-fl-border-subtle last:border-b-0"
+            [proposal]="proposal"
+            [busy]="deciding() === proposal.id"
+            (check)="check.emit($event)"
+            (settle)="settle.emit($event)"
+          />
+        }
+      </fl-panel>
+    }
   `,
 })
 export class AgentRequestsPanel {
   readonly waiting = input<AgentProposal[]>([]);
   readonly loading = input(false);
-  readonly answeredStatus = input<string | null>(null);
+  readonly answered = input<AgentProposal | null>(null);
+  readonly recent = input<AgentProposal[]>([]);
   readonly note = input('');
   readonly deciding = input<string | null>(null);
   readonly decideError = input<string | null>(null);
   readonly keyNames = input<Record<string, string>>({});
 
-  readonly decide = output<{ id: string; decision: ProposalDecision }>();
+  readonly decide = output<RequestAnswer>();
+  readonly check = output<string>();
+  readonly settle = output<{ id: string; happened: boolean }>();
 
   protected nameOf(keyId: string | null | undefined): string | null {
     if (!keyId) return null;

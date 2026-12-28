@@ -7,9 +7,12 @@ import {
   ChangeDetectionStrategy,
 } from '@angular/core';
 
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { fromEvent, interval, merge } from 'rxjs';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../../core/services/auth.service';
+import { PAGE_NAVIGATOR } from '../../../../core/utils/page-navigator';
 import {
   REDIRECT_KEY,
   consumeLoginRedirect,
@@ -27,6 +30,8 @@ import { FlButton } from '../../../../ui/primitives/button';
 import { FlSpinner } from '../../../../ui/primitives/spinner';
 import { AuthCard } from '../auth-card';
 
+const TRY_AGAIN_MS = 10_000;
+
 @Component({
   selector: 'app-login',
   imports: [ReactiveFormsModule, RouterLink, AuthCard, FlAlert, FlField, FlButton, FlSpinner],
@@ -38,6 +43,20 @@ import { AuthCard } from '../auth-card';
           Try again in a few moments. If the problem continues, contact support.
         </fl-alert>
         <a flButton="primary" [block]="true" href="/">Back to the dashboard</a>
+      </app-auth-card>
+    } @else if (noAnswer()) {
+      <app-auth-card title="Flui is not answering">
+        <div class="flex flex-col gap-4" data-testid="no-answer">
+          <button
+            flButton="primary"
+            [block]="true"
+            type="button"
+            [disabled]="loading()"
+            (click)="tryAgain()"
+          >
+            Try again
+          </button>
+        </div>
       </app-auth-card>
     } @else if (visitorRefused(); as line) {
       <app-auth-card title="Flui demo">
@@ -126,6 +145,7 @@ export class LoginComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly fb = inject(FormBuilder);
+  private readonly navigateAway = inject(PAGE_NAVIGATOR);
   private readonly themeService = inject(ThemeService);
   protected readonly installUrl = INSTALL_FLUI_URL;
 
@@ -145,7 +165,16 @@ export class LoginComponent implements OnInit {
   loopHost = signal<string>('');
   visitorRefused = signal<string | null>(null);
   signedOut = signal(false);
+  noAnswer = signal(false);
   readonly year = new Date().getFullYear();
+
+  constructor() {
+    merge(interval(TRY_AGAIN_MS), fromEvent(globalThis, 'online'))
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => {
+        if (this.noAnswer() && !this.loading()) this.tryAgain();
+      });
+  }
 
   ngOnInit(): void {
     this.authMode.set(this.cfg.authMode);
@@ -155,9 +184,21 @@ export class LoginComponent implements OnInit {
       void this.router.navigate(['/try'], { queryParams: { redirect }, replaceUrl: true });
       return;
     }
+    if (redirect) sessionStorage.setItem(REDIRECT_KEY, redirect);
+    const query = this.route.snapshot.queryParamMap;
+    if (query.get('visitor') === 'refused') {
+      this.visitorRefused.set(visitorRefusalLine(query.get('reason')));
+      return;
+    }
+    if (this.cfg.authMode === 'oidc' && query.get('loggedOut') === 'true') {
+      this.signedOut.set(true);
+      return;
+    }
+    if (this.auth.state() === 'unknown') {
+      this.noAnswer.set(true);
+      return;
+    }
     if (redirect) {
-      sessionStorage.setItem(REDIRECT_KEY, redirect);
-
       const state = bumpLoopGuard(redirect);
       if (state.count > LOOP_GUARD_MAX_ATTEMPTS) {
         try {
@@ -172,25 +213,36 @@ export class LoginComponent implements OnInit {
       }
     }
 
-    const query = this.route.snapshot.queryParamMap;
-    if (query.get('visitor') === 'refused') {
-      this.visitorRefused.set(visitorRefusalLine(query.get('reason')));
-      return;
-    }
+    if (this.cfg.authMode === 'oidc') this.leaveToSignIn();
+  }
 
-    if (this.cfg.authMode === 'oidc') {
-      if (query.get('loggedOut') === 'true') {
-        this.signedOut.set(true);
-      } else {
-        this.auth.login();
-      }
-    }
+  /** Nobody is sent to sign in only because the network was away for a moment. */
+  tryAgain(): void {
+    this.loading.set(true);
+    this.auth.loadCurrentUser().subscribe(() => {
+      this.loading.set(false);
+      const state = this.auth.state();
+      if (state === 'unknown') return;
+      this.noAnswer.set(false);
+      if (state === 'in') this.goBack();
+      else if (this.cfg.authMode === 'oidc') this.leaveToSignIn();
+    });
+  }
+
+  private leaveToSignIn(): void {
+    this.auth.login().subscribe({ error: () => this.noAnswer.set(true) });
+  }
+
+  private goBack(): void {
+    const redirect = consumeLoginRedirect();
+    if (redirect && !redirect.startsWith('/')) this.navigateAway(redirect);
+    else void this.router.navigateByUrl(redirect ?? '/', { replaceUrl: true });
   }
 
   signIn(): void {
     this.visitorRefused.set(null);
     this.signedOut.set(false);
-    if (this.cfg.authMode === 'oidc') this.auth.login();
+    if (this.cfg.authMode === 'oidc') this.leaveToSignIn();
   }
 
   emailError(): string | null {
@@ -222,29 +274,26 @@ export class LoginComponent implements OnInit {
     this.loading.set(true);
 
     const { email, password } = this.form.getRawValue();
-    const result = this.auth.login(email, password);
-    if (result) {
-      result.subscribe({
-        next: () => {
-          this.auth.loadCurrentUser().subscribe(() => {
-            this.loading.set(false);
-            const redirect = consumeLoginRedirect();
-            if (redirect) {
-              globalThis.window.location.href = redirect;
-            } else {
-              this.router.navigate(['/']);
-            }
-          });
-        },
-        error: (err) => {
-          this.loading.set(false);
-          if (err?.status === 401) {
-            this.errorMessage.set('Invalid email or password.');
-          } else {
-            this.errorMessage.set('Login failed. Please try again.');
-          }
-        },
-      });
-    }
+    this.auth.login(email, password).subscribe({
+      next: () => {
+        this.loading.set(false);
+        if (this.auth.isUserAuthenticated()) this.goBack();
+        else {
+          this.errorMessage.set(
+            'Your browser did not keep the sign-in. Allow cookies for this site.',
+          );
+        }
+      },
+      error: (err) => {
+        this.loading.set(false);
+        if (err?.status === 401) {
+          this.errorMessage.set('Invalid email or password.');
+        } else if (err?.status === 429) {
+          this.errorMessage.set('Too many attempts. Wait a minute, then try again.');
+        } else {
+          this.errorMessage.set('Login failed. Please try again.');
+        }
+      },
+    });
   }
 }

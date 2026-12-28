@@ -11,7 +11,6 @@ const PROPOSAL: AgentProposal = {
   action: 'POST /infrastructure/clusters/:id/workers',
   routePath: '/infrastructure/clusters/c-1/workers',
   binding: { id: 'c-1' },
-  argsDigest: 'digest',
   sentence: 'add nodes to cluster c-1',
   offersAlways: true,
   estimateRef: '/infrastructure/clusters/c-1/capacity-plan',
@@ -114,6 +113,36 @@ describe('one request, and the answers on offer', () => {
     });
   });
 
+  describe('an action that removes something', () => {
+    it('asks for the name the server gave, and sends it with the answer', async () => {
+      await build({ confirmByName: true, nameToType: 'my-api', offersAlways: false });
+      const seen: object[] = [];
+      fixture.componentInstance.decide.subscribe((e) => seen.push(e));
+
+      find('allow-once')?.click();
+      await fixture.whenStable();
+
+      expect(confirm.calls.mostRecent().args[0]).toEqual(
+        jasmine.objectContaining({ typeToConfirm: 'my-api', destructive: true }),
+      );
+      expect(seen).toEqual([{ id: 'p-1', decision: 'once', confirmName: 'my-api' }]);
+    });
+  });
+
+  describe('what it acts on', () => {
+    it('names the resource, where it lives and every value of the call', async () => {
+      await build({
+        target: { type: 'application', id: 'a-1', name: 'my-api', clusterName: 'main' },
+        parameters: [{ name: 'replicas', value: '3' }],
+      });
+      expect(findAll('asked-fact').map((f) => f.textContent?.trim())).toEqual([
+        'Resourcemy-api',
+        'Clustermain',
+        'replicas3',
+      ]);
+    });
+  });
+
   describe('what "always" would concede', () => {
     it('states the exact sentence, verbatim', async () => {
       await build();
@@ -204,6 +233,11 @@ describe('one request, and the answers on offer', () => {
     it('leaves the product half in the product typeface', async () => {
       await build();
       expect(find('request-sentence')?.className).not.toContain('fl-mono');
+    });
+
+    it('says that the chat asks when the request comes from it', async () => {
+      await build({ requester: { keyId: 'surface:assistant' } });
+      expect(find('request-who')?.textContent).toContain('The assistant');
     });
 
     it('names the credential when the page resolved it, and never invents one', async () => {

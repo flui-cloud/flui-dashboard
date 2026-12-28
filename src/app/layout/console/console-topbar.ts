@@ -1,15 +1,17 @@
 import { CdkMenu, CdkMenuItem, CdkMenuItemCheckbox, CdkMenuTrigger } from '@angular/cdk/menu';
 import { Component, OnInit, computed, inject, input, output } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { provideIcons } from '@ng-icons/core';
 import { lucideCheck, lucideCircleHelp, lucideMenu, lucideTerminal } from '@ng-icons/lucide';
 import { AuthService } from '../../core/services/auth.service';
+import { LayoutService } from '../../core/services/layout.service';
 import { MaskModeService } from '../../core/services/mask-mode.service';
 import { SandboxService } from '../../core/services/sandbox.service';
 import { SystemAppsPreference } from '../../core/services/system-apps-preference.service';
 import { FLUI_CORE_REPO_URL } from '../../core/utils/install-flui';
 import { PlatformVersionService } from '../../features/service/platform-version.service';
 import { QuickSshService } from '../../features/service/quick-ssh.service';
+import { ToastService } from '../../shared/services/toast.service';
 import { FlTopbar } from '../../ui/frame/topbar';
 import { FlIcon } from '../../ui/primitives/icon';
 import { NotificationPanelComponent } from '../components/notifications/notification-panel.component';
@@ -41,12 +43,11 @@ import { userBadge } from './user-badge';
       >
         <fl-icon name="lucideMenu" />
       </button>
-
       <button
         type="button"
         class="fl-topbar__icon"
-        [attr.aria-label]="ssh.hasActiveSession() ? 'SSH, a session is open' : 'SSH'"
-        (click)="ssh.toggle()"
+        [attr.aria-label]="ssh.hasActiveSession() ? 'Terminals, a session is open' : 'Terminals'"
+        [cdkMenuTriggerFor]="terminals"
       >
         <fl-icon name="lucideTerminal" />
         @if (ssh.hasActiveSession()) {
@@ -67,6 +68,22 @@ import { userBadge } from './user-badge';
         <span class="fl-topbar__username">{{ badge().name }}</span>
       </button>
     </fl-topbar>
+
+    <ng-template #terminals>
+      <div class="fl-menu" cdkMenu>
+        @if (hasWorkspaces()) {
+          <a class="fl-menu__item" cdkMenuItem routerLink="/workspaces">Workspaces</a>
+        }
+        <button
+          type="button"
+          class="fl-menu__item"
+          cdkMenuItem
+          (cdkMenuItemTriggered)="ssh.toggle()"
+        >
+          Get into a server
+        </button>
+      </div>
+    </ng-template>
 
     <ng-template #help>
       <div class="fl-menu" cdkMenu>
@@ -130,6 +147,17 @@ import { userBadge } from './user-badge';
           Mask sensitive values
         </button>
         <div class="fl-menu__sep" role="separator"></div>
+        @if (layout.narrow()) {
+          <button
+            type="button"
+            class="fl-menu__item"
+            cdkMenuItem
+            data-testid="layout"
+            (cdkMenuItemTriggered)="layout.toggle()"
+          >
+            Mobile view
+          </button>
+        }
         <button type="button" class="fl-menu__item" cdkMenuItem (cdkMenuItemTriggered)="logout()">
           Log out
         </button>
@@ -140,10 +168,11 @@ import { userBadge } from './user-badge';
 export class ConsoleTopbar implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly sandbox = inject(SandboxService);
-  private readonly router = inject(Router);
+  private readonly toast = inject(ToastService);
   private readonly platformVersion = inject(PlatformVersionService);
   protected readonly ssh = inject(QuickSshService);
   protected readonly mask = inject(MaskModeService);
+  protected readonly layout = inject(LayoutService);
   protected readonly systemApps = inject(SystemAppsPreference);
 
   readonly navOpen = input(false);
@@ -155,6 +184,7 @@ export class ConsoleTopbar implements OnInit {
   protected readonly maskHint =
     "Substitutes IPs, emails and credentials in what the console shows. It cannot hide the browser's address bar.";
   protected readonly visitor = this.sandbox.visitor;
+  protected readonly hasWorkspaces = computed(() => this.sandbox.allows('GET', '/workspaces'));
   protected readonly badge = computed(() =>
     userBadge(this.auth.currentUser(), {
       masked: this.mask.enabled(),
@@ -180,6 +210,9 @@ export class ConsoleTopbar implements OnInit {
   }
 
   protected logout(): void {
-    this.auth.logout().subscribe({ complete: () => void this.router.navigate(['/login']) });
+    this.auth.logout().subscribe({
+      error: () =>
+        this.toast.showError('You are still signed in. Check your connection and log out again.'),
+    });
   }
 }

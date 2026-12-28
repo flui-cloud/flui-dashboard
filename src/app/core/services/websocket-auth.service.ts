@@ -1,104 +1,111 @@
 import { Injectable, inject } from '@angular/core';
-import { Router } from '@angular/router';
 import { Socket } from 'socket.io-client';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from './auth.service';
 import { LocalAuthService } from './local-auth.service';
 import { OidcAuthService } from './oidc-auth.service';
 import { AppConfigService } from './app-config.service';
-import { SandboxService } from './sandbox.service';
+import { SessionOverService } from './session-over.service';
 
-const AUTH_ERROR_MARKERS = [
-  'missing authentication token',
-  'invalid local jwt',
-  'invalid oidc jwt',
-  'invalid or revoked api key',
-  'user not provisioned',
-  'unauth',
-  'jwt expired',
-];
+const RETRY_FIRST_MS = 1000;
+const RETRY_MAX_MS = 60_000;
 
-const NOT_PROVISIONED_MARKER = 'user not provisioned';
-
+/**
+ * Keeps a live connection signed in. The API closes one when the session or
+ * the access behind it changes, and refuses it when neither is there: both
+ * times the page asks again who is signed in before it tries once more.
+ */
 @Injectable({ providedIn: 'root' })
 export class WebSocketAuthService {
   private readonly auth = inject(AuthService);
   private readonly local = inject(LocalAuthService);
   private readonly oidc = inject(OidcAuthService);
   private readonly cfg = inject(AppConfigService);
-  private readonly sandbox = inject(SandboxService);
-  private readonly router = inject(Router);
+  private readonly over = inject(SessionOverService);
 
-  private refreshInFlight: Promise<string | null> | null = null;
+  private readonly release = new WeakMap<Socket, () => void>();
+  private renewing: Promise<string | null> | null = null;
 
   getToken(): string | null {
     return this.auth.getToken();
   }
 
-  /**
-   * Build socket.io options carrying the current JWT in `auth.token`.
-   * Returns the same shape so callers can spread additional options.
-   */
+  /** The cookie is what signs a person in; only a visit has a token to send. */
   authOptions(): { auth: { token: string }; withCredentials: true } {
     return { auth: { token: this.getToken() ?? '' }, withCredentials: true };
   }
 
   /**
-   * Wire `connect_error` handling on a socket: refresh the token on auth
-   * failures and reconnect, or redirect to login when refresh is impossible.
-   * Returns a teardown function for tests; not strictly required at runtime.
+   * Call `close` on the socket when done with it, or a retry may open it again.
+   * `reopen: false` is for a connection that means nothing once interrupted.
    */
-  attach(socket: Socket): () => void {
-    const handler = async (err: Error) => {
-      const message = (err?.message ?? '').toLowerCase();
-      if (!AUTH_ERROR_MARKERS.some((m) => message.includes(m))) return;
+  attach(socket: Socket, options: { reopen: boolean } = { reopen: true }): void {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let wait = RETRY_FIRST_MS;
+    let closed = false;
 
-      if (message.includes(NOT_PROVISIONED_MARKER)) {
-        this.redirectToLogin();
-        return;
-      }
-
-      const newToken = await this.refreshToken();
-      if (!newToken) {
-        this.redirectToLogin();
-        return;
-      }
-      socket.auth = { token: newToken };
-      if (!socket.connected) socket.connect();
+    const again = () => {
+      if (closed || !options.reopen || timer) return;
+      timer = setTimeout(() => {
+        timer = null;
+        if (!closed && !socket.connected) socket.connect();
+      }, wait);
+      wait = Math.min(wait * 2, RETRY_MAX_MS);
     };
 
-    socket.on('connect_error', handler);
-    return () => socket.off('connect_error', handler);
-  }
+    const onConnect = () => {
+      wait = RETRY_FIRST_MS;
+    };
+    const onRefused = async () => {
+      // Still trying on its own: the network failed, not the sign-in.
+      if (socket.active) return;
+      if (this.getToken()) {
+        const token = await this.renew();
+        if (!token) return;
+        socket.auth = { token };
+        again();
+      } else if ((await this.over.confirm()) !== 'out') {
+        again();
+      }
+    };
+    const onDisconnect = (reason: string) => {
+      if (reason === 'io server disconnect') again();
+    };
 
-  private async refreshToken(): Promise<string | null> {
-    if (this.refreshInFlight) return this.refreshInFlight;
-    this.refreshInFlight = this.doRefresh().finally(() => {
-      this.refreshInFlight = null;
+    socket.on('connect', onConnect);
+    socket.on('connect_error', onRefused);
+    socket.on('disconnect', onDisconnect);
+    this.release.set(socket, () => {
+      closed = true;
+      if (timer) clearTimeout(timer);
+      socket.off('connect', onConnect);
+      socket.off('connect_error', onRefused);
+      socket.off('disconnect', onDisconnect);
     });
-    return this.refreshInFlight;
   }
 
-  private async doRefresh(): Promise<string | null> {
+  close(socket: Socket | null | undefined): void {
+    if (!socket) return;
+    this.release.get(socket)?.();
+    this.release.delete(socket);
+    socket.disconnect();
+  }
+
+  private renew(): Promise<string | null> {
+    this.renewing ??= this.newToken().finally(() => {
+      this.renewing = null;
+    });
+    return this.renewing;
+  }
+
+  private async newToken(): Promise<string | null> {
     try {
       if (this.cfg.authMode === 'oidc') {
-        if (!this.oidc.hasRefreshToken()) return null;
-        return await firstValueFrom(this.oidc.renewToken());
+        return this.oidc.hasRefreshToken() ? await firstValueFrom(this.oidc.renewToken()) : null;
       }
-      if (!this.local.getRefreshToken()) return null;
-      return await firstValueFrom(this.local.refresh());
+      return this.local.getRefreshToken() ? await firstValueFrom(this.local.refresh()) : null;
     } catch {
       return null;
     }
-  }
-
-  private redirectToLogin(): void {
-    if (this.sandbox.inSandbox()) return;
-    if (this.cfg.authMode === 'oidc') {
-      this.oidc.redirectToLogin();
-      return;
-    }
-    this.auth.logout().subscribe();
-    this.router.navigate(['/login']);
   }
 }

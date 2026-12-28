@@ -1,0 +1,220 @@
+.fa-home {
+  align-items: flex-start;
+  justify-content: safe center;
+  gap: 24px;
+  padding: 0 24px 24px;
+}
+.fa-composer {
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  min-height: 56px;
+  box-sizing: border-box;
+  margin: 8px 12px calc(8px + var(--fa-composer-below, 0px));
+  padding: 6px;
+  border-radius: 28px;
+  background: var(--fa-ground);
+}
+.fa-composer:focus-within {
+  outline: 2px solid var(--fa-accent);
+}
+.fl-shell--phone .fa-composer :is(textarea, input) {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  max-height: 140px;
+  box-sizing: border-box;
+  padding: 10px 14px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--fa-ink);
+  font: inherit;
+  font-size: 17px !important;
+  line-height: 24px;
+  resize: none;
+  appearance: none;
+}
+.fa-composer__send {
+  background: var(--fa-accent);
+  color: var(--fa-paper);
+}
+.fa-composer__send:active {
+  background: var(--fa-accent-press);
+}
+.fa-composer__send:disabled {
+  opacity: 0.45;
+}
+.fa-connect {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 16px 12px;
+  padding: 18px 20px;
+  border-radius: 28px;
+  background: var(--fa-ground);
+}
+.fa-connect p {
+  flex: 1;
+  margin: 0;
+  font-weight: 600;
+}
+.fa-model {
+  flex: none;
+  padding: 4px 16px 0;
+}
+.fa-chat {
+  gap: 18px;
+  padding: 8px 20px 12px;
+}
+.fa-chat > :first-child {
+  margin-top: auto;
+}
+.fa-chat app-assistant-message[data-role='user'] {
+  align-self: flex-end;
+  max-width: 82%;
+  padding: 11px 17px;
+  border-radius: 22px 22px 6px;
+  background: var(--fa-accent);
+}
+.fa-chat app-assistant-message[data-role='user'] p {
+  margin: 0;
+  color: var(--fa-paper);
+}
+.fa-chat :is(app-assistant-message, app-assistant-streaming-row) > span:first-child {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.fa-chat :is(app-assistant-message, app-assistant-streaming-row) :is(p, .md, li) {
+  font-size: 17px;
+  line-height: 26px;
+}
+.fa-chat .md > :first-child {
+  margin-top: 0;
+}
+.fa-chat .md > :last-child {
+  margin-bottom: 0;
+}
+.fa-chat .md table {
+  display: block;
+  overflow-x: auto;
+}
+.fa-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  background: rgba(15, 23, 36, 0.45);
+}
+/* The card it comes from asks to be a block. */
+app-chat-ask.fa-ask {
+  display: contents;
+}
+.fa-sheet__body:focus {
+  outline: none;
+}
+.fa-ask__one {
+  padding: 14px 0;
+  border-top: 1px solid var(--fa-line);
+}
+.fa-ask__title {
+  margin: 0;
+  font-size: 19px;
+  line-height: 26px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.fa-ask__price {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--fa-accent);
+  font: inherit;
+  font-weight: 600;
+}
+.fa-ask__pill {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+  margin: 8px 12px 0;
+  border: 0;
+  border-radius: 26px;
+  background: var(--fa-warn-soft);
+  color: var(--fa-warn);
+  font: inherit;
+  font-weight: 600;
+}
+.fa-sheet__body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 85%;
+  box-sizing: border-box;
+  overflow-y: auto;
+  padding: 30px 24px calc(20px + var(--fa-below));
+  border-radius: 28px 28px 0 0;
+  background: var(--fa-paper);
+}
+.fa-sheet__title {
+  margin: 0 0 6px;
+  font-size: 26px;
+  line-height: 32px;
+  font-weight: 600;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.fa-type {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+.fa-type input,
+.fa-type textarea {
+  min-height: 54px;
+  box-sizing: border-box;
+  padding: 14px 18px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--fa-ground);
+  color: var(--fa-ink);
+  font: inherit;
+  font-size: 17px !important;
+  resize: none;
+}
+.fa-facts {
+  display: flex;
+  flex-direction: column;
+  margin: 12px 0 0;
+}
+.fa-facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-top: 1px solid var(--fa-line);
+  font-size: 15px;
+  line-height: 21px;
+}
+.fa-facts dt {
+  flex: none;
+  max-width: 45%;
+  color: var(--fa-muted);
+}
+.fa-facts dd {
+  margin: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}

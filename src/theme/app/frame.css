@@ -1,0 +1,174 @@
+.fl-shell--phone {
+  background: var(--fa-paper);
+  color: var(--fa-ink);
+  font-size: 17px;
+  line-height: 24px;
+  -webkit-tap-highlight-color: transparent;
+}
+.fl-shell--phone .fl-shell__main {
+  background: var(--fa-ground);
+}
+.fl-shell--phone .fl-shell__main:has(.fa-screen) {
+  overflow: hidden;
+  background: transparent;
+}
+.fa-screen {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  box-sizing: border-box;
+  background: var(--fa-paper);
+}
+.fa-screen--ground {
+  background: var(--fa-ground);
+}
+.fa-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  min-height: 60px;
+  box-sizing: border-box;
+  padding: env(safe-area-inset-top) 8px 0;
+}
+.fa-bar__title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 600;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fa-bar--big {
+  padding-left: 20px;
+}
+.fa-bar--big .fa-bar__title {
+  font-size: 30px;
+  line-height: 36px;
+  text-align: left;
+}
+.fa-bar__side {
+  flex: none;
+  display: flex;
+  min-width: 44px;
+}
+.fa-round {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 22px;
+  background: transparent;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.fa-round:active {
+  background: color-mix(in srgb, var(--fa-ink) 8%, transparent);
+}
+.fa-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 17px;
+  background: var(--fa-ink);
+  color: var(--fa-paper);
+  font-size: 13px;
+  font-weight: 600;
+}
+.fa-avatar--big {
+  width: 64px;
+  height: 64px;
+  border-radius: 32px;
+  font-size: 22px;
+}
+.fa-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  scrollbar-width: none;
+}
+.fa-body--cards {
+  gap: 12px;
+  padding: 8px 16px 24px;
+}
+.fa-body--list {
+  padding: 4px 24px 24px;
+}
+.fa-foot {
+  flex: none;
+  display: flex;
+  gap: 8px;
+  padding: 8px 16px calc(16px + var(--fa-below));
+}
+.fl-shell--phone:has(.fa-tabs) .fa-foot {
+  padding-bottom: 12px;
+}
+.fa-tabs {
+  flex: none;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  height: calc(68px + var(--fa-below));
+  box-sizing: border-box;
+  padding-bottom: var(--fa-below);
+  background: var(--fa-paper);
+}
+.fl-shell--phone:has(.fa-tabs) {
+  --fa-tabs: calc(68px + var(--fa-below));
+}
+body:has(.fl-shell--phone .fa-tabs) {
+  --fl-tabbar-height: calc(68px + var(--fa-below));
+}
+.fa-tab {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  color: var(--fa-muted);
+  font-size: 12px;
+  line-height: 16px;
+  text-decoration: none;
+}
+.fa-tab[aria-current='page'] {
+  color: var(--fa-accent);
+  font-weight: 600;
+}
+.fa-tab__count {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  min-width: 18px;
+  height: 18px;
+  box-sizing: border-box;
+  margin-left: 7px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--fa-accent);
+  color: var(--fa-paper);
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 600;
+  text-align: center;
+}
+.fl-shell--phone :is(a, button, input, textarea, select):focus-visible {
+  outline: 2px solid var(--fa-accent);
+  outline-offset: 2px;
+}

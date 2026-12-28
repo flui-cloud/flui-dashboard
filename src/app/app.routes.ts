@@ -1,4 +1,6 @@
+import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
+import { LayoutService } from './core/services/layout.service';
 import { authGuard } from './core/guards/auth.guard';
 import { databaseConsoleRoutes } from './database-console.routes';
 import { infrastructureRoutes } from './infrastructure.routes';
@@ -8,6 +10,10 @@ import { clusterRoutes } from './cluster.routes';
 import { scalingRoutes } from './scaling.routes';
 import { environment } from '../environments/environment';
 import { agentsRoutes } from './agents.routes';
+import { inboxRoutes } from './inbox.routes';
+import { operatorsRoutes } from './operators.routes';
+import { workspacesRoutes } from './workspaces.routes';
+import { phoneRoutes } from './phone/phone.routes';
 
 export const routes: Routes = [
   {
@@ -92,9 +98,10 @@ export const routes: Routes = [
     children: [
       {
         path: '',
-        redirectTo: 'dashboard',
+        redirectTo: () => (inject(LayoutService).phone() ? 'assistant' : 'dashboard'),
         pathMatch: 'full',
       },
+      ...phoneRoutes,
       {
         path: 'dashboard',
         loadComponent: () =>
@@ -193,8 +200,29 @@ export const routes: Routes = [
       },
 
       {
+        path: 'inbox',
+        children: inboxRoutes,
+      },
+      {
+        path: 'assistant',
+        loadComponent: () =>
+          import('./features/components/assistant/assistant-page.component').then(
+            (m) => m.AssistantPageComponent,
+          ),
+        data: { fill: true },
+        title: 'Assistant - flui.cloud',
+      },
+      {
         path: 'agents',
         children: agentsRoutes,
+      },
+      {
+        path: 'operators',
+        children: operatorsRoutes,
+      },
+      {
+        path: 'workspaces',
+        children: workspacesRoutes,
       },
       {
         path: 'account',

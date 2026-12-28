@@ -1,4 +1,5 @@
 import { Component, OnDestroy, OnInit, computed, effect, inject, signal } from '@angular/core';
+import { whenBack } from '../../../core/state/when-back';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { provideIcons } from '@ng-icons/core';
@@ -374,6 +375,7 @@ export class ClusterListComponent implements OnInit, OnDestroy {
   });
 
   constructor() {
+    whenBack(() => this.loadClusters());
     // Publish this page's own Semantic Surface snapshot into the shared registry
     // whenever it changes. ngOnDestroy clears it, so the snapshot never outlives this
     // page — same discipline as ApplicationDetailComponent/ClusterDashboardComponent.

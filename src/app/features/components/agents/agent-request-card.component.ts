@@ -1,4 +1,14 @@
-import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import { formatDate } from '@angular/common';
+import {
+  Component,
+  LOCALE_ID,
+  OnInit,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { provideIcons } from '@ng-icons/core';
 import { lucideChevronDown, lucideChevronUp } from '@ng-icons/lucide';
 import {
@@ -6,6 +16,7 @@ import {
   EstimateFact,
   PROPOSAL_DECISION,
   ProposalDecision,
+  RequestAnswer,
   estimateFacts,
   offersAlways,
   splitAction,
@@ -18,6 +29,9 @@ import { FlButton } from '../../../ui/primitives/button';
 import { FlIcon } from '../../../ui/primitives/icon';
 import { ConfirmOptions, ConfirmService } from '../../../ui/overlays/confirm';
 import { riskOf } from './agent-request-risk';
+
+/** Who asks when the request comes from the chat of the dashboard. */
+const ASSISTANT_KEY_ID = 'surface:assistant';
 
 @Component({
   selector: 'app-agent-request-card',
@@ -47,8 +61,11 @@ import { riskOf } from './agent-request-risk';
           }
           <p class="fl-mono m-0 text-fl-ink-muted" data-testid="request-who">
             <span class="text-fl-ink">{{ agentLabel() }}</span>
-            @if (proposal().keyId) {
+            @if (proposal().keyId && !fromChat()) {
               · key {{ proposal().keyId }}
+            }
+            @if (answerBy(); as time) {
+              · answer by {{ time }}
             }
           </p>
         </div>
@@ -90,6 +107,11 @@ import { riskOf } from './agent-request-risk';
       </div>
 
       <fl-key-value class="fl-kv--compact" data-testid="request-facts">
+        @for (fact of asks(); track $index) {
+          <fl-kv-item [key]="fact.label" [mono]="true" data-testid="asked-fact">{{
+            fact.value
+          }}</fl-kv-item>
+        }
         <fl-kv-item key="Action" [mono]="true">{{ verb() }}</fl-kv-item>
         <fl-kv-item key="Route" [mono]="true">{{ pattern() }}</fl-kv-item>
         @for (bound of bindings(); track bound.label) {
@@ -156,12 +178,13 @@ import { riskOf } from './agent-request-risk';
 export class AgentRequestCardComponent implements OnInit {
   private readonly cycle = inject(AgentCycleService);
   private readonly confirmer = inject(ConfirmService);
+  private readonly locale = inject(LOCALE_ID);
 
   readonly proposal = input.required<AgentProposal>();
   readonly agentName = input<string | null>(null);
   readonly busy = input(false);
 
-  readonly decide = output<{ id: string; decision: ProposalDecision }>();
+  readonly decide = output<RequestAnswer>();
 
   protected readonly DECISION = PROPOSAL_DECISION;
 
@@ -173,7 +196,13 @@ export class AgentRequestCardComponent implements OnInit {
 
   protected readonly offersAlways = computed(() => offersAlways(this.proposal()));
 
-  protected readonly agentLabel = computed(() => this.agentName() ?? 'A credential of yours');
+  protected readonly fromChat = computed(
+    () => (this.proposal().requester?.keyId ?? this.proposal().keyId) === ASSISTANT_KEY_ID,
+  );
+  protected readonly agentLabel = computed(() => {
+    if (this.fromChat()) return 'The assistant';
+    return this.agentName() ?? this.proposal().requester?.keyName ?? 'A credential of yours';
+  });
 
   protected readonly asked = computed(() =>
     formatTimeSince(this.proposal().createdAt).toLowerCase(),
@@ -182,12 +211,28 @@ export class AgentRequestCardComponent implements OnInit {
   protected readonly verb = computed(() => splitAction(this.proposal().action).verb);
   protected readonly pattern = computed(() => splitAction(this.proposal().action).pattern);
 
-  protected readonly bindings = computed(() =>
-    Object.entries(this.proposal().binding ?? {}).map(([label, value]) => ({
-      label,
-      value,
-    })),
-  );
+  /** What it acts on and with which values, as Flui read them from the call. */
+  protected readonly asks = computed(() => {
+    const { target, parameters } = this.proposal();
+    return [
+      { label: 'Resource', value: target?.name },
+      { label: 'Project', value: target?.projectName },
+      { label: 'Cluster', value: target?.clusterName },
+      ...(parameters ?? []).map(({ name, value }) => ({ label: name, value })),
+    ].filter((fact): fact is { label: string; value: string } => !!fact.value);
+  });
+
+  protected readonly bindings = computed(() => {
+    const shown = new Set(this.asks().map((fact) => fact.label));
+    return Object.entries(this.proposal().binding ?? {})
+      .filter(([label]) => !shown.has(label))
+      .map(([label, value]) => ({ label, value }));
+  });
+
+  protected readonly answerBy = computed(() => {
+    const at = this.proposal().expiresAt;
+    return at ? formatDate(at, 'HH:mm', this.locale) : null;
+  });
 
   protected readonly estimateBody = computed<unknown>(() => {
     const own = this.proposal().estimate;
@@ -237,6 +282,10 @@ export class AgentRequestCardComponent implements OnInit {
     const proposal = this.proposal();
     const risk: ConfirmOptions | null = riskOf(proposal, decision, this.facts());
     if (risk && !(await this.confirmer.confirm(risk))) return;
-    this.decide.emit({ id: proposal.id, decision });
+    this.decide.emit({
+      id: proposal.id,
+      decision,
+      ...(risk?.typeToConfirm ? { confirmName: risk.typeToConfirm } : {}),
+    });
   }
 }

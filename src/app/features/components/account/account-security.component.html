@@ -211,55 +211,7 @@
   }
 </fl-panel>
 
-@if (keys().length) {
-  <fl-panel
-    title="Passkeys and security keys"
-    [count]="keys().length"
-    [flush]="true"
-    data-testid="keys-card"
-  >
-    <div class="fl-table-wrap">
-      <table flTable density="dense">
-        <thead>
-          <tr>
-            <th scope="col">Name</th>
-            <th scope="col">Type</th>
-            <th scope="col" class="is-fit"><span class="fl-sr">Actions</span></th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (k of keys(); track k.id) {
-            <tr>
-              <td>{{ k.name || 'Unnamed' }}</td>
-              <td class="text-fl-ink-secondary">
-                {{ k.kind === 'passkey' ? 'Passkey' : 'Security key' }}
-              </td>
-              <td class="is-fit">
-                @if (pending()?.id !== k.id) {
-                  <button
-                    flButton="ghost"
-                    size="sm"
-                    type="button"
-                    (click)="ask({ kind: k.kind, id: k.id, label: k.name || 'key' })"
-                  >
-                    Remove
-                  </button>
-                }
-              </td>
-            </tr>
-            @if (pending()?.id === k.id) {
-              <tr>
-                <td colspan="3" class="whitespace-normal">
-                  <ng-container [ngTemplateOutlet]="confirm" />
-                </td>
-              </tr>
-            }
-          }
-        </tbody>
-      </table>
-    </div>
-  </fl-panel>
-}
+<app-account-devices [overview]="overview()" (changed)="changed.emit()" />
 
 @if (overview().security.links.length) {
   <fl-panel

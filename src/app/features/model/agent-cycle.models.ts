@@ -17,13 +17,50 @@ export const PROPOSAL_DECISION = {
 
 export type ProposalDecision = (typeof PROPOSAL_DECISION)[keyof typeof PROPOSAL_DECISION];
 
+export const COMMAND_STATUS = {
+  AUTHORIZED: 'AUTHORIZED',
+  RUNNING: 'RUNNING',
+  OBSERVING: 'OBSERVING',
+  SUCCEEDED: 'SUCCEEDED',
+  FAILED: 'FAILED',
+  BLOCKED: 'BLOCKED',
+  UNCERTAIN: 'UNCERTAIN',
+} as const;
+
+export type CommandStatus = (typeof COMMAND_STATUS)[keyof typeof COMMAND_STATUS];
+
+/** What Flui did after a yes. */
+export interface AgentCommand {
+  id: string;
+  status: CommandStatus;
+  finished: boolean;
+  message?: string;
+  operationId?: string;
+  startedAt?: string;
+  finishedAt?: string;
+}
+
+export interface RequestTarget {
+  type: string;
+  id: string;
+  name?: string;
+  clusterName?: string;
+  projectName?: string;
+}
+
+/** A person's answer to one request. */
+export interface RequestAnswer {
+  id: string;
+  decision: ProposalDecision;
+  confirmName?: string;
+}
+
 export interface AgentProposal {
   id: string;
   keyId?: string | null;
   action: string;
   routePath?: string | null;
   binding?: ActionBinding | null;
-  argsDigest: string;
   sentence: string;
   offersAlways: boolean;
   /** True for removals and key widening: answered one call at a time, never "always". */
@@ -38,6 +75,13 @@ export interface AgentProposal {
   concessionId?: string | null;
   createdAt: string;
   updatedAt?: string;
+  parameters?: { name: string; value: string }[];
+  target?: RequestTarget;
+  requester?: { keyId?: string; keyName?: string };
+  /** Allowing it takes typing `nameToType`. */
+  confirmByName?: boolean;
+  nameToType?: string;
+  command?: AgentCommand;
 }
 
 export interface AgentConcession {
@@ -81,6 +125,61 @@ export function isProposalLive(
   if (!proposal.expiresAt) return true;
   const at = Date.parse(proposal.expiresAt);
   return Number.isNaN(at) ? false : at > now;
+}
+
+export interface RequestOutcome {
+  tone: 'success' | 'warning' | 'error' | 'neutral' | 'progress';
+  label: string;
+  detail?: string;
+}
+
+const OUTCOMES: Record<CommandStatus, RequestOutcome> = {
+  AUTHORIZED: { tone: 'progress', label: 'Allowed, about to start' },
+  RUNNING: { tone: 'progress', label: 'Being carried out' },
+  OBSERVING: { tone: 'progress', label: 'Checking the result' },
+  SUCCEEDED: { tone: 'success', label: 'Done' },
+  FAILED: { tone: 'error', label: 'Did not succeed' },
+  BLOCKED: { tone: 'warning', label: 'Not started' },
+  UNCERTAIN: { tone: 'warning', label: 'Needs checking' },
+};
+
+export function outcomeOf(proposal: AgentProposal, now: number = Date.now()): RequestOutcome {
+  const { status, command } = proposal;
+  if (status === PROPOSAL_STATUS.DENIED) return { tone: 'neutral', label: 'Denied' };
+  if (command) return { ...OUTCOMES[command.status], detail: command.message };
+  if (status !== PROPOSAL_STATUS.PENDING) return { tone: 'neutral', label: 'Allowed' };
+  return isProposalLive(proposal, now)
+    ? { tone: 'progress', label: 'Waiting for an answer' }
+    : { tone: 'neutral', label: 'Expired without an answer' };
+}
+
+/** Flui is still on it, so its state is worth reading again. */
+export function isUnderWay({ command }: AgentProposal): boolean {
+  return !!command && !command.finished && command.status !== COMMAND_STATUS.UNCERTAIN;
+}
+
+const RECENT_MS = 24 * 60 * 60_000;
+const RECENT_MAX = 10;
+
+/** The last answers, and before them whatever still needs somebody to look. */
+export function recentlyAnswered(
+  proposals: readonly AgentProposal[],
+  now: number = Date.now(),
+): AgentProposal[] {
+  const open = (p: AgentProposal) => !!p.command && !p.command.finished;
+  const at = (p: AgentProposal) => Date.parse(p.decidedAt ?? p.createdAt);
+  return proposals
+    .filter((p) => p.decidedAt && (open(p) || now - at(p) < RECENT_MS))
+    .sort((a, b) => Number(open(b)) - Number(open(a)) || at(b) - at(a))
+    .slice(0, RECENT_MAX);
+}
+
+/** The resource, and where it lives, as a person names them. */
+export function subjectOf({ target }: AgentProposal): string {
+  if (!target) return '';
+  return [target.name ?? target.id, target.projectName, target.clusterName]
+    .filter(Boolean)
+    .join(' · ');
 }
 
 export function offersAlways(proposal: Pick<AgentProposal, 'offersAlways'>): boolean {

@@ -1,0 +1,138 @@
+import { Component, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { FlIcon } from '../../ui/primitives/icon';
+import { WARNS, appLink } from '../model/condition';
+import { NowStore } from '../model/now.store';
+import { PhoneBar } from '../ui/bar';
+import { PHONE_ICONS } from '../ui/icons';
+
+const FIRST = ['down', 'slow', 'unwell', 'moving', 'well', 'stopped'];
+
+@Component({
+  selector: 'app-apps-screen',
+  imports: [RouterLink, FlIcon, PhoneBar],
+  providers: [PHONE_ICONS],
+  host: { class: 'fa-screen' },
+  template: `
+    <app-bar title="Apps" back="/monitor">
+      <button
+        type="button"
+        class="fa-round"
+        aria-label="Search apps"
+        [attr.aria-expanded]="searching()"
+        (click)="search()"
+        data-testid="search"
+      >
+        <fl-icon [name]="searching() ? 'lucideX' : 'lucideSearch'" [size]="20" />
+      </button>
+    </app-bar>
+    @if (searching()) {
+      <div class="fa-composer">
+        <input
+          #field
+          type="search"
+          aria-label="Search apps"
+          placeholder="Search"
+          autofocus
+          (input)="words.set(field.value)"
+        />
+      </div>
+    }
+    <div class="fa-body fa-body--list">
+      @if (now.unread()) {
+        <div class="fa-empty">
+          <h2 class="fa-empty__title">Flui did not answer</h2>
+          <button type="button" class="fa-btn" (click)="now.load()">Try again</button>
+        </div>
+      } @else if (!now.ready()) {
+        @for (n of [1, 2, 3, 4]; track n) {
+          <span class="fa-wait" style="height: 44px; margin: 14px 0"></span>
+        }
+      } @else if (shown().length) {
+        <ul class="fa-list">
+          @for (app of shown(); track app.id) {
+            <li>
+              <a
+                class="fa-line fa-line--tall"
+                [routerLink]="app.link"
+                [attr.aria-label]="app.name + ', ' + app.word"
+                data-testid="app"
+              >
+                <span class="fa-line__text">
+                  <span class="fa-line__name fa-line__name--strong">{{ app.name }}</span>
+                  @if (app.project) {
+                    <span class="fa-line__note">{{ app.project }}</span>
+                  }
+                </span>
+                @switch (app.condition) {
+                  @case ('well') {
+                    <fl-icon class="fa-good" name="lucideCheck" [size]="20" />
+                  }
+                  @case ('stopped') {
+                    <span class="fa-line__value">{{ app.word }}</span>
+                  }
+                  @case ('moving') {
+                    <fl-icon class="fa-turning" name="lucideLoaderCircle" [size]="20" />
+                  }
+                  @default {
+                    <span
+                      class="fa-line__value fa-line__value--strong"
+                      [class]="app.warns ? 'fa-warn' : 'fa-bad'"
+                      >{{ app.word }}</span
+                    >
+                  }
+                }
+              </a>
+            </li>
+          }
+        </ul>
+      } @else {
+        <div class="fa-empty">
+          <span class="fa-disc fa-disc--large fa-disc--soft"
+            ><fl-icon [name]="words() ? 'lucideSearch' : 'lucideRocket'" [size]="32"
+          /></span>
+          <h2 class="fa-empty__title">{{ words() ? 'Nothing found' : 'No apps yet' }}</h2>
+        </div>
+      }
+    </div>
+    @if (now.ready() && !words()) {
+      <div class="fa-foot">
+        <a class="fa-btn fa-btn--grow" routerLink="/apps/deploy/new" data-testid="deploy"
+          ><fl-icon name="lucidePlus" [size]="20" />Deploy an app</a
+        >
+      </div>
+    }
+  `,
+})
+export class AppsScreen {
+  protected readonly now = inject(NowStore);
+  protected readonly searching = signal(false);
+  protected readonly words = signal('');
+
+  protected readonly shown = computed(() => {
+    const words = this.words().trim().toLowerCase();
+    const projects = new Map(this.now.projects().map((p) => [p.id, p.name]));
+    return this.now
+      .apps()
+      .map((app) => ({
+        ...app,
+        link: appLink(app.id),
+        project: app.projectId ? projects.get(app.projectId) : undefined,
+        warns: WARNS.has(app.condition),
+      }))
+      .filter((a) => !words || `${a.name} ${a.project ?? ''}`.toLowerCase().includes(words))
+      .sort(
+        (a, b) =>
+          FIRST.indexOf(a.condition) - FIRST.indexOf(b.condition) || a.name.localeCompare(b.name),
+      );
+  });
+
+  constructor() {
+    this.now.follow();
+  }
+
+  protected search(): void {
+    this.searching.update((on) => !on);
+    this.words.set('');
+  }
+}

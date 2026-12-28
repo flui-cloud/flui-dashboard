@@ -7,18 +7,18 @@ import { authInterceptor } from './auth.interceptor';
 import { AuthService } from '../services/auth.service';
 import { LocalAuthService } from '../services/local-auth.service';
 import { OidcAuthService } from '../services/oidc-auth.service';
+import { SessionOverService } from '../services/session-over.service';
 import { AppConfigService } from '../services/app-config.service';
+import { VisitEndService } from '../services/visit-end.service';
 import { SandboxService } from '../services/sandbox.service';
 
 describe('authInterceptor and a visitor asked to sign in', () => {
   let http: HttpClient;
   let backend: HttpTestingController;
   let renewed: number;
-  let sentToLogin: number;
 
   beforeEach(() => {
     renewed = 0;
-    sentToLogin = 0;
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(withInterceptors([authInterceptor])),
@@ -28,6 +28,7 @@ describe('authInterceptor and a visitor asked to sign in', () => {
           useValue: { authMode: 'oidc', apiBaseUrl: 'https://api.example.test' },
         },
         { provide: AuthService, useValue: { getToken: () => 'token' } },
+        { provide: SessionOverService, useValue: {} },
         { provide: LocalAuthService, useValue: {} },
         {
           provide: OidcAuthService,
@@ -37,7 +38,6 @@ describe('authInterceptor and a visitor asked to sign in', () => {
               renewed++;
               return of('fresh');
             },
-            redirectToLogin: () => sentToLogin++,
           },
         },
         { provide: Router, useValue: { navigate: () => undefined } },
@@ -63,7 +63,6 @@ describe('authInterceptor and a visitor asked to sign in', () => {
 
     expect(code).toBe('SANDBOX_SIGN_IN_REQUIRED');
     expect(renewed).toBe(0);
-    expect(sentToLogin).toBe(0);
   });
 
   it('still renews the token on any other 401', () => {
@@ -91,14 +90,12 @@ describe('authInterceptor when a visit is over', () => {
     oidc = jasmine.createSpyObj<OidcAuthService>('OidcAuthService', [
       'hasRefreshToken',
       'renewToken',
-      'redirectToLogin',
       'dropVisit',
       'login',
     ]);
     oidc.hasRefreshToken.and.returnValue(true);
     oidc.renewToken.and.returnValue(of('fresh'));
-    oidc.dropVisit.and.resolveTo();
-    oidc.login.and.resolveTo();
+    oidc.login.and.returnValue(of(void 0));
     router = jasmine.createSpyObj<Router>('Router', ['navigate']);
     router.navigate.and.resolveTo(true);
     sandbox = jasmine.createSpyObj<SandboxService>('SandboxService', ['forget']);
@@ -111,6 +108,7 @@ describe('authInterceptor when a visit is over', () => {
           useValue: { authMode: 'oidc', apiBaseUrl: 'https://api.example.test' },
         },
         { provide: AuthService, useValue: { getToken: () => 'token' } },
+        { provide: SessionOverService, useValue: {} },
         { provide: LocalAuthService, useValue: {} },
         { provide: OidcAuthService, useValue: oidc },
         { provide: Router, useValue: router },
@@ -147,7 +145,6 @@ describe('authInterceptor when a visit is over', () => {
       replaceUrl: true,
     });
     expect(oidc.renewToken).not.toHaveBeenCalled();
-    expect(oidc.redirectToLogin).not.toHaveBeenCalled();
     expect(oidc.login).not.toHaveBeenCalled();
   }));
 
@@ -168,4 +165,77 @@ describe('authInterceptor when a visit is over', () => {
     expect(oidc.dropVisit).toHaveBeenCalledTimes(1);
     expect(router.navigate).toHaveBeenCalledTimes(1);
   }));
+});
+
+describe('authInterceptor with a session kept by the API', () => {
+  const API = 'https://api.example.test/api/v1';
+  let http: HttpClient;
+  let backend: HttpTestingController;
+  let over: jasmine.SpyObj<SessionOverService>;
+  let signedIn: boolean;
+
+  beforeEach(() => {
+    signedIn = true;
+    over = jasmine.createSpyObj<SessionOverService>('SessionOverService', ['end', 'confirm']);
+    over.confirm.and.resolveTo('in');
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(withInterceptors([authInterceptor])),
+        provideHttpClientTesting(),
+        { provide: AppConfigService, useValue: { authMode: 'oidc' } },
+        {
+          provide: AuthService,
+          useValue: { getToken: () => null, isUserAuthenticated: () => signedIn },
+        },
+        { provide: LocalAuthService, useValue: {} },
+        { provide: OidcAuthService, useValue: {} },
+        { provide: SessionOverService, useValue: over },
+        { provide: VisitEndService, useValue: {} },
+      ],
+    });
+    http = TestBed.inject(HttpClient);
+    backend = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => backend.verify());
+
+  const refused = (path: string, body: object = { statusCode: 401 }) => {
+    let failed = false;
+    http.get(`${API}${path}`).subscribe({ error: () => (failed = true) });
+    const call = backend.expectOne(`${API}${path}`);
+    call.flush(body, { status: 401, statusText: 'Unauthorized' });
+    expect(failed).toBeTrue();
+    return call.request;
+  };
+
+  it('sends the cookie and no credential the page could read', () => {
+    http.get(`${API}/applications`).subscribe();
+    const { request } = backend.expectOne(`${API}/applications`);
+    expect(request.withCredentials).toBeTrue();
+    expect(request.headers.has('Authorization')).toBeFalse();
+  });
+
+  it('goes to sign in when the API says the session is over, and never repeats the call', () => {
+    refused('/applications', { statusCode: 401, code: 'SESSION_ENDED' });
+    expect(over.end).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks first when a 401 may be about that call alone', () => {
+    refused('/auth/change-password');
+    expect(over.end).not.toHaveBeenCalled();
+    expect(over.confirm).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the answer to whoever asked who is there or was signing in', () => {
+    refused('/auth/me', { statusCode: 401, code: 'SESSION_ENDED' });
+    refused('/auth/web-session/finish');
+    expect(over.end).not.toHaveBeenCalled();
+    expect(over.confirm).not.toHaveBeenCalled();
+  });
+
+  it('asks nothing for somebody who was not signed in', () => {
+    signedIn = false;
+    refused('/applications');
+    expect(over.confirm).not.toHaveBeenCalled();
+  });
 });

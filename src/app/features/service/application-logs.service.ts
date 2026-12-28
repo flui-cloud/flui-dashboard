@@ -206,6 +206,11 @@ export class ApplicationLogsService {
     this._refreshLogs();
   }
 
+  showLevels(levels: readonly string[]) {
+    this._levelActive.set(Object.fromEntries(ALL_LOG_LEVELS.map((l) => [l, levels.includes(l)])));
+    this._refreshLogs();
+  }
+
   toggleLevel(level: string) {
     this._levelActive.update((m) => ({ ...m, [level]: !m[level] }));
     // Push the level filter down to Loki and re-query: the list is capped at 500 most-recent
@@ -233,6 +238,8 @@ export class ApplicationLogsService {
   }
 
   clear() {
+    this.asked++;
+    this._loading.set(false);
     this._logs.set([]);
     this._volume.set(null);
     this._error.set(null);
@@ -285,7 +292,11 @@ export class ApplicationLogsService {
     });
   }
 
+  private asked = 0;
+
+  /** Only the answer to the last question is shown. */
   private async _loadLogs(params: LogQueryParams): Promise<void> {
+    const mine = ++this.asked;
     this._loading.set(true);
     this._error.set(null);
     try {
@@ -303,13 +314,15 @@ export class ApplicationLogsService {
           },
         ),
       );
+      if (mine !== this.asked) return;
       this._logs.set(response.logs ?? []);
       this._queriedAt.set(response.queried_at ?? null);
     } catch (err: any) {
+      if (mine !== this.asked) return;
       this._error.set(err?.message ?? 'Failed to load logs');
       this._logs.set([]);
     } finally {
-      this._loading.set(false);
+      if (mine === this.asked) this._loading.set(false);
     }
   }
 

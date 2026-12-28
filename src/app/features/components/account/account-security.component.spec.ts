@@ -130,16 +130,6 @@ describe('AccountSecurityComponent', () => {
     expect(el.querySelector('[data-testid="totp-secret"]')?.textContent).toContain('SECRET');
   });
 
-  it('removes a passkey only with the password typed in', () => {
-    const { cmp } = build(base({ passkeys: [{ id: 'pk-1', name: 'Mac', ready: true }] }));
-    cmp.ask({ kind: 'passkey', id: 'pk-1', label: 'Mac' });
-    cmp.confirmPending();
-    expect(api['removePasskey']).not.toHaveBeenCalled();
-    (cmp as unknown as { confirmPassword: string }).confirmPassword = 'pw';
-    cmp.confirmPending();
-    expect(api['removePasskey']).toHaveBeenCalledWith('pk-1', 'pw');
-  });
-
   it('offers no unlink to a guest, and says the sign-in stays', () => {
     const link = { idpId: 'gh', provider: 'GitHub', externalUserId: '1', externalUserName: 'ada' };
     const { el } = build(

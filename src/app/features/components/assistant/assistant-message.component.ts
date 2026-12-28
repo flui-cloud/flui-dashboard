@@ -25,7 +25,7 @@ import { AssistantStepList } from './assistant-step-list';
     AssistantStepList,
   ],
   providers: [provideIcons({ lucideBookOpen, lucideChevronDown, lucideChevronRight })],
-  host: { class: 'flex min-w-0 flex-col gap-1' },
+  host: { class: 'flex min-w-0 flex-col gap-1', '[attr.data-role]': 'message().role' },
   template: `
     <span class="text-fl-caption text-fl-ink-muted">
       {{ message().role === 'user' ? 'You' : 'Flui Assistant' }}

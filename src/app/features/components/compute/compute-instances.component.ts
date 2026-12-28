@@ -1,4 +1,5 @@
 import { Component, OnDestroy, OnInit, computed, effect, inject, signal } from '@angular/core';
+import { whenBack } from '../../../core/state/when-back';
 import { provideIcons } from '@ng-icons/core';
 import { lucideRefreshCw, lucideSearch, lucideServer } from '@ng-icons/lucide';
 import { InstanceResponseDto, ProviderErrorDto, VirtualInstancesService } from '../../../core/api';
@@ -208,6 +209,7 @@ export class ComputeInstancesComponent implements OnInit, OnDestroy {
   });
 
   constructor() {
+    whenBack(() => this.loadInstances());
     effect(() => {
       this.currentSurface.set(this.surface());
     });

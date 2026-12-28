@@ -12,6 +12,10 @@
 <div class="fl-page">
   @if (isLoading() && !application()) {
     <fl-panel><fl-loading-state [rows]="6" /></fl-panel>
+  } @else if (notReached()) {
+    <fl-panel>
+      <fl-error-state title="Could not load this application" (retry)="tryAgain()" />
+    </fl-panel>
   }
 
   @if (application(); as app) {
@@ -26,6 +30,7 @@
       }
       @if (app.id) {
         <fl-copy-id
+          class="fl-not-on-phone"
           headerMeta
           [value]="app.id"
           [display]="app.id | maskId"

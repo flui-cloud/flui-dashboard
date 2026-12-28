@@ -55,7 +55,7 @@ const MAX_REPLICAS = 20;
             }
             Apply
           </button>
-        } @else if (!runtime()?.replicasRefusal) {
+        } @else if (!refusal()) {
           <button
             flButton
             size="sm"
@@ -120,9 +120,9 @@ const MAX_REPLICAS = 20;
           }
         </div>
 
-        @if (runtime()?.replicasRefusal; as refusal) {
+        @if (refusal(); as why) {
           <p class="m-0 text-fl-body-sm text-fl-ink-muted" data-testid="replicas-refusal">
-            {{ refusal }}
+            {{ why }}
           </p>
         }
         @if (editing() && value() === 0) {
@@ -160,6 +160,11 @@ export class ReplicasPanel {
   private readonly original = signal(1);
 
   protected readonly dirty = computed(() => this.value() !== this.original());
+
+  /** Why the number cannot be set here: the instances are fixed, or autoscaling sets them. */
+  protected readonly refusal = computed(
+    () => this.runtime()?.replicasRefusal ?? this.runtime()?.fixedCountRefusal ?? null,
+  );
 
   protected readonly roomWait = computed(() => {
     const rollout = this.rollout();

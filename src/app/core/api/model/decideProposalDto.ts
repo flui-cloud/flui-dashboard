@@ -11,9 +11,17 @@
 
 export interface DecideProposalDto { 
     /**
-     * once — let this call through and keep nothing; always — let it through and record a standing concession for this exact shape and resource; deny — refuse it.
+     * once — Flui carries this call out and keeps nothing; always — Flui carries it out and records a standing permission for this exact action and resource; deny — refuse it.
      */
     decision: DecideProposalDto.DecisionEnum;
+    /**
+     * The name of the resource, typed by the person. Required to allow a request with `confirmByName`.
+     */
+    confirmName?: string;
+    /**
+     * With `always`: how many days the permission lasts. Without it, until it is taken back.
+     */
+    expiresInDays?: number;
 }
 export namespace DecideProposalDto {
     export const DecisionEnum = {

@@ -138,6 +138,11 @@ function aggregateStatus(statuses: ApplicationStatus[]): ApplicationStatus {
   return ApplicationStatusEnum.Running;
 }
 
+/** Not allowed, or no longer there: asking again changes nothing. */
+function isRefusal(error: unknown): boolean {
+  return [403, 404].includes((error as { status?: number } | null)?.status ?? 0);
+}
+
 function bundleMetaOf(group: ApplicationGroupDto): { installId: string; meta: BundleMeta } | null {
   if (group.type !== 'composed' || !group.catalogInstallId) return null;
   return {
@@ -172,6 +177,9 @@ export class ApplicationService {
 
   // State signals
   private readonly applicationsList = signal<Application[]>([]);
+  /** Clusters whose applications could not be read: what is listed for them is what was known. */
+  private readonly _unanswered = signal(0);
+  readonly unanswered = this._unanswered.asReadonly();
   private readonly bundleMeta = signal<Record<string, BundleMeta>>({});
   private readonly selectedApplicationSignal = signal<Application | null>(null);
   private readonly isLoading = signal<boolean>(false);
@@ -381,9 +389,18 @@ export class ApplicationService {
 
       const allApps: Application[] = [];
       const meta: Record<string, BundleMeta> = {};
+      let unanswered = 0;
       for (const [index, result] of results.entries()) {
-        if (result.status !== 'fulfilled' || !Array.isArray(result.value)) continue;
         const askedCluster = validClusters[index].id!;
+        if (result.status === 'rejected' && !isRefusal(result.reason)) {
+          unanswered++;
+          const known = this.applicationsList().filter((a) => a.clusterId === askedCluster);
+          allApps.push(...known);
+          for (const { catalogInstallId: id } of known) {
+            if (id && this.bundleMeta()[id]) meta[id] = this.bundleMeta()[id];
+          }
+        }
+        if (result.status !== 'fulfilled' || !Array.isArray(result.value)) continue;
         for (const group of result.value) {
           allApps.push(...withClusterOf(group.components, askedCluster));
           const bundle = bundleMetaOf(group);
@@ -391,6 +408,7 @@ export class ApplicationService {
         }
       }
       this.bundleMeta.set(meta);
+      if (refresh || unanswered) this._unanswered.set(unanswered);
 
       const filtered = allApps.filter(
         (a) => a.status !== 'deleted' && !this._deletedAppIds.has(a.id),
@@ -581,6 +599,7 @@ export class ApplicationService {
             body: 'The application and all its resources have been removed.',
             link: { label: 'View applications', route: '/apps/applications' },
             type: 'success',
+            inInbox: true,
             source: 'websocket',
             category: 'app-delete',
           });
@@ -626,6 +645,7 @@ export class ApplicationService {
         body: 'The bundle and all its components have been removed.',
         link: { label: 'View applications', route: '/apps/applications' },
         type: 'success',
+        inInbox: true,
         source: 'websocket',
         category: 'app-delete',
       });

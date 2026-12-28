@@ -8,29 +8,6 @@ export interface GithubConnectedEvent {
   installationId: string | null;
 }
 
-export interface AlertTransitionEvent {
-  id: string;
-  kind: 'fired' | 'resolved';
-  alertname: string;
-  severity: string;
-  summary: string;
-  applicationId: string | null;
-  applicationSlug: string | null;
-  startsAt: string;
-}
-
-export interface ScalingEvent {
-  id: string;
-  clusterId: string;
-  groupId: string;
-  outcome: string;
-  tone: 'info' | 'success' | 'warning' | 'error';
-  title: string;
-  body: string;
-  tab: 'now' | 'history';
-  retry: boolean;
-}
-
 /**
  * WebSocket client for the `/user` gateway. Lets the dashboard receive events
  * scoped to the current Flui user (e.g. after the GitHub App install/authorize
@@ -47,8 +24,7 @@ export class UserEventsService implements OnDestroy {
   readonly isConnected = this.connectedSignal.asReadonly();
 
   private githubConnectedListeners: Array<(e: GithubConnectedEvent) => void> = [];
-  private alertListeners: Array<(e: AlertTransitionEvent) => void> = [];
-  private scalingListeners: Array<(e: ScalingEvent) => void> = [];
+  private inboxListeners: Array<() => void> = [];
 
   connect(userId: string): void {
     if (this.socket && this.subscribedUserId === userId) return;
@@ -78,12 +54,10 @@ export class UserEventsService implements OnDestroy {
     this.socket.on('github:connected', (payload: GithubConnectedEvent) => {
       this.githubConnectedListeners.forEach((cb) => cb(payload));
     });
-    this.socket.on('scaling:event', (payload: ScalingEvent) => {
-      this.scalingListeners.forEach((cb) => cb(payload));
-    });
-    this.socket.on('alert:transition', (payload: AlertTransitionEvent) => {
-      this.alertListeners.forEach((cb) => cb(payload));
-    });
+    const inboxChanged = () => this.inboxListeners.forEach((cb) => cb());
+    this.socket.on('inbox:changed', inboxChanged);
+    // What changed between the first read and this answer was sent to nobody.
+    this.socket.on('subscribed', inboxChanged);
   }
 
   disconnect(): void {
@@ -92,7 +66,7 @@ export class UserEventsService implements OnDestroy {
       if (this.subscribedUserId) {
         this.socket.emit('unsubscribe:user', { userId: this.subscribedUserId });
       }
-      this.socket.disconnect();
+      this.wsAuth.close(this.socket);
     } finally {
       this.socket = null;
       this.subscribedUserId = null;
@@ -107,17 +81,11 @@ export class UserEventsService implements OnDestroy {
     };
   }
 
-  onAlert(cb: (e: AlertTransitionEvent) => void): () => void {
-    this.alertListeners.push(cb);
+  /** Says only that something changed; what it is has to be read. */
+  onInboxChanged(cb: () => void): () => void {
+    this.inboxListeners.push(cb);
     return () => {
-      this.alertListeners = this.alertListeners.filter((fn) => fn !== cb);
-    };
-  }
-
-  onScaling(cb: (e: ScalingEvent) => void): () => void {
-    this.scalingListeners.push(cb);
-    return () => {
-      this.scalingListeners = this.scalingListeners.filter((fn) => fn !== cb);
+      this.inboxListeners = this.inboxListeners.filter((fn) => fn !== cb);
     };
   }
 

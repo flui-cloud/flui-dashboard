@@ -1,13 +1,4 @@
-import {
-  Component,
-  DestroyRef,
-  OnInit,
-  computed,
-  inject,
-  input,
-  output,
-  signal,
-} from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { NgTemplateOutlet } from '@angular/common';
@@ -26,9 +17,10 @@ import {
   accountErrorMessage,
 } from '../../service/account.service';
 
+import { AccountDevicesComponent } from './account-devices.component';
+
 type Pending =
   | { kind: 'totp'; id: 'totp'; label: string }
-  | { kind: 'passkey' | 'security-key'; id: string; label: string }
   | { kind: 'link'; id: string; label: string; idpId: string; externalUserId: string };
 
 const RULES: Record<string, (pw: string, min: number) => boolean> = {
@@ -46,7 +38,17 @@ export function requirementMet(rule: string, password: string, minLength: number
 @Component({
   selector: 'app-account-security',
   host: { class: 'fl-stack' },
-  imports: [FormsModule, NgTemplateOutlet, FlAlert, FlField, FlPanel, FlTable, FlButton, FlStatus],
+  imports: [
+    AccountDevicesComponent,
+    FormsModule,
+    NgTemplateOutlet,
+    FlAlert,
+    FlField,
+    FlPanel,
+    FlTable,
+    FlButton,
+    FlStatus,
+  ],
   templateUrl: './account-security.component.html',
 })
 export class AccountSecurityComponent implements OnInit {
@@ -72,11 +74,6 @@ export class AccountSecurityComponent implements OnInit {
   protected code = '';
   protected confirmPassword = '';
   protected totpPassword = '';
-
-  protected readonly keys = computed(() => [
-    ...this.overview().security.passkeys.map((k) => ({ ...k, kind: 'passkey' as const })),
-    ...this.overview().security.securityKeys.map((k) => ({ ...k, kind: 'security-key' as const })),
-  ]);
 
   ngOnInit(): void {
     if (this.overview().security.password) {
@@ -182,12 +179,6 @@ export class AccountSecurityComponent implements OnInit {
     switch (item.kind) {
       case 'totp':
         call = this.account.removeTotp(pw);
-        break;
-      case 'passkey':
-        call = this.account.removePasskey(item.id, pw);
-        break;
-      case 'security-key':
-        call = this.account.removeSecurityKey(item.id, pw);
         break;
       case 'link':
         call = this.account.unlink(

@@ -1,0 +1,110 @@
+/* The dashboard's own pages, opened inside the app: same content, the app's sizes and shapes. */
+.fl-shell--phone,
+body:has(.fl-shell--phone) {
+  --fl-ink: var(--fa-ink);
+  --fl-ink-muted: var(--fa-muted);
+  --fl-ink-secondary: var(--fa-muted);
+  --fl-accent: var(--fa-accent);
+  --fl-accent-row: var(--fa-accent-soft);
+  --fl-page-bg: var(--fa-ground);
+  --fl-surface-subtle: var(--fa-ground);
+  --fl-border-button: var(--fa-outline);
+  --fl-border: var(--fa-line);
+  --fl-border-subtle: var(--fa-line);
+  --fl-border-input: var(--fa-outline);
+  --fl-radius-md: 14px;
+  --fl-radius-lg: 24px;
+  --fl-control-height: 44px;
+}
+.fl-shell--phone:not(:has(.fa-screen)) > .fa-bar {
+  background: var(--fa-ground);
+}
+.fl-shell--phone .fl-page {
+  padding: 0 8px 24px;
+}
+.fl-shell--phone :is(.fl-breadcrumb, .fl-not-on-phone) {
+  display: none;
+}
+.fl-shell--phone .fl-panel {
+  border-color: transparent;
+  border-radius: 24px;
+}
+.fl-shell--phone .fl-btn:not(.fl-btn--icon) {
+  min-height: 44px;
+  padding-inline: 20px;
+  border-radius: 22px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.fl-shell--phone .fl-btn--icon {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 22px;
+}
+.fl-shell--phone .fl-row-link {
+  min-height: 56px;
+  font-size: 17px;
+}
+.fl-shell--phone .fl-row-link__note {
+  font-size: 15px;
+}
+.fl-shell--phone .fl-tab {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+body:has(.fl-shell--phone) .fl-dialog {
+  position: fixed;
+  inset: auto 0 0;
+  width: 100%;
+  max-width: none;
+  max-height: calc(100dvh - 48px - env(safe-area-inset-top));
+  margin: 0;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 28px 28px 0 0;
+  padding-bottom: var(--fa-below);
+  animation: fa-settle 0.5s;
+}
+/* It covers what was just tapped: a second tap must not land on its buttons. */
+@keyframes fa-settle {
+  from,
+  to {
+    pointer-events: none;
+  }
+}
+body:has(.fl-shell--phone) .fl-dialog__close {
+  width: 44px;
+  height: 44px;
+}
+body:has(.fl-shell--phone) .fl-dialog__header {
+  align-items: flex-start;
+  padding: 24px 16px 8px 24px;
+  border: 0;
+}
+body:has(.fl-shell--phone) .fl-dialog__title {
+  padding-top: 6px;
+  font-size: 24px;
+  line-height: 30px;
+  overflow-wrap: anywhere;
+}
+body:has(.fl-shell--phone) .fl-dialog__body {
+  padding: 4px 24px 16px;
+  font-size: 17px;
+  line-height: 24px;
+}
+body:has(.fl-shell--phone) .fl-dialog__footer {
+  padding: 8px 24px 16px;
+  border: 0;
+  background: transparent;
+  flex-direction: column-reverse;
+  align-items: stretch;
+  gap: 8px;
+}
+body:has(.fl-shell--phone) .fl-dialog__footer .fl-btn {
+  width: 100%;
+  min-height: 54px;
+  border-radius: 27px;
+  font-size: 17px;
+  font-weight: 600;
+}

@@ -1,4 +1,5 @@
 import { Component, OnDestroy, OnInit, computed, effect, inject, signal } from '@angular/core';
+import { whenBack } from '../../../core/state/when-back';
 import { DatePipe } from '@angular/common';
 import { provideIcons } from '@ng-icons/core';
 import { lucidePause, lucidePlay } from '@ng-icons/lucide';
@@ -164,6 +165,7 @@ export class InstallationNowComponent implements OnInit, OnDestroy {
   });
 
   constructor() {
+    whenBack(() => this.service.load());
     effect(() => {
       this.currentSurface.set(this.surface());
     });
