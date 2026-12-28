@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, Injector, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter, map, take } from 'rxjs';
@@ -32,9 +32,11 @@ import {
   lucideSettings,
   lucideShield,
   lucideShieldCheck,
+  lucideSmartphone,
   lucideSquareTerminal,
   lucideStore,
   lucideUpload,
+  lucideUser,
   lucideUsers,
   lucideWorkflow,
 } from '@ng-icons/lucide';
@@ -57,6 +59,8 @@ import { ThemeService } from '../../../core/services/theme.service';
 import { FlSidenav } from '../../../ui/frame/sidenav';
 import { FlButton } from '../../../ui/primitives/button';
 import { CommandPaletteService } from '../../../ui/frame/command-palette';
+import { PHONE_LINK } from '../../console/personal-entries';
+import { PhoneDialogService } from '../../../features/components/account/phone-dialog.service';
 import { ConsoleNav } from '../../console/console-nav';
 import { PhoneTabs } from '../../../phone/phone-tabs';
 import { PhoneBar } from '../../../phone/ui/bar';
@@ -130,9 +134,11 @@ import { TrialOverComponent } from './trial-over.component';
       lucideSettings,
       lucideShield,
       lucideShieldCheck,
+      lucideSmartphone,
       lucideSquareTerminal,
       lucideStore,
       lucideUpload,
+      lucideUser,
       lucideUsers,
       lucideWorkflow,
     }),
@@ -230,6 +236,8 @@ export class ShellLayoutComponent {
   private readonly sandbox = inject(SandboxService);
   private readonly visitorSignIn = inject(VisitorSignInService);
   private readonly palette = inject(CommandPaletteService);
+  private readonly phoneCode = inject(PhoneDialogService);
+  private readonly injector = inject(Injector);
   protected readonly nav = inject(ConsoleNav);
   protected readonly layout = inject(LayoutService);
   protected readonly fresh = inject(FreshnessService);
@@ -345,7 +353,8 @@ export class ShellLayoutComponent {
   }
 
   protected async openSearch(): Promise<void> {
-    const link = await this.palette.pick(this.nav.paletteEntries());
-    if (link) void this.router.navigateByUrl(link);
+    const link = await this.palette.pick(this.nav.paletteEntries(), this.injector);
+    if (link === PHONE_LINK && !this.layout.narrow()) await this.phoneCode.open();
+    else if (link) void this.router.navigateByUrl(link);
   }
 }

@@ -1,5 +1,5 @@
 import { DIALOG_DATA, Dialog, DialogRef } from '@angular/cdk/dialog';
-import { Component, Injectable, computed, inject, signal } from '@angular/core';
+import { Component, Injectable, Injector, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { provideIcons } from '@ng-icons/core';
 import { lucideSearch } from '@ng-icons/lucide';
@@ -14,7 +14,7 @@ export interface PaletteEntry {
   readonly keywords?: readonly string[];
 }
 
-function matches(entry: PaletteEntry, query: string): boolean {
+export function matches(entry: PaletteEntry, query: string): boolean {
   if (!query) return true;
   const haystack = [entry.label, entry.group, ...(entry.keywords ?? [])].join(' ').toLowerCase();
   return query
@@ -109,11 +109,13 @@ export class CommandPaletteService {
   private readonly dialog = inject(Dialog);
   private open = false;
 
-  async pick(entries: readonly PaletteEntry[]): Promise<string | undefined> {
+  /** The injector of whoever asks knows the icons of its entries. */
+  async pick(entries: readonly PaletteEntry[], injector?: Injector): Promise<string | undefined> {
     if (this.open) return undefined;
     this.open = true;
     const ref = this.dialog.open<string, readonly PaletteEntry[]>(FlCommandPalette, {
       data: entries,
+      injector,
       backdropClass: 'fl-backdrop',
       panelClass: 'fl-palette-pane',
       ariaLabel: 'Search',

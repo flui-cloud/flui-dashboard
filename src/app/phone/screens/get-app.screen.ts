@@ -16,15 +16,23 @@ import { FlIcon } from '../../ui/primitives/icon';
 interface Step {
   readonly icon: string;
   readonly says: string;
+  readonly note?: string;
 }
 
+/** No page may do this on an iPhone: a person does it in the browser. */
 const BY_HAND: readonly Step[] = [
-  { icon: 'lucideShare', says: 'Tap Share' },
-  { icon: 'lucideSquarePlus', says: 'Add to Home Screen' },
+  {
+    icon: 'lucideShare',
+    says: 'In the browser bar, tap Share',
+    note: 'If you do not see it, tap the three dots first.',
+  },
+  { icon: 'lucideSquarePlus', says: 'Scroll down to Add to Home Screen' },
+  { icon: 'lucideCheck', says: 'Open Flui from there and sign in' },
 ];
 const FROM_THE_MENU: readonly Step[] = [
-  { icon: 'lucideEllipsisVertical', says: 'Open the browser menu' },
-  { icon: 'lucideDownload', says: 'Install app' },
+  { icon: 'lucideEllipsisVertical', says: 'In the browser bar, open the menu' },
+  { icon: 'lucideDownload', says: 'Choose Install app', note: 'Or Add to Home screen.' },
+  { icon: 'lucideCheck', says: 'Open Flui from there and sign in' },
 ];
 
 /**
@@ -64,12 +72,16 @@ const FROM_THE_MENU: readonly Step[] = [
           <ol class="fa-get__steps" data-testid="steps">
             @for (step of steps(); track step.says) {
               <li class="fa-get__step">
-                <span class="fa-disc"><fl-icon [name]="step.icon" [size]="20" /></span>
-                {{ step.says }}
+                <fl-icon [name]="step.icon" [size]="20" />
+                <span>
+                  {{ step.says }}
+                  @if (step.note) {
+                    <small class="fa-get__note">{{ step.note }}</small>
+                  }
+                </span>
               </li>
             }
           </ol>
-          <p class="fa-empty__text">Then open Flui from there and sign in.</p>
         }
       }
     </main>

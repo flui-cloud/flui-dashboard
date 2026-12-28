@@ -172,27 +172,29 @@ body:has(.fl-shell--phone) .fl-dialog__footer .fl-btn {
 .fa-get__steps {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 24px;
   width: 100%;
   max-width: 320px;
-  margin: 0;
+  margin: 8px 0 0;
   padding: 0;
   list-style: none;
+  counter-reset: step;
 }
 .fa-get__step {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 14px 16px;
-  border-radius: 20px;
-  background: var(--fa-ground);
-  font-weight: 600;
+  display: grid;
+  grid-template-columns: 20px 24px 1fr;
+  gap: 12px;
   text-align: left;
+  counter-increment: step;
 }
-.fa-get__step .fa-disc {
-  width: 40px;
-  height: 40px;
-  border-radius: 20px;
-  background: var(--fa-accent-soft);
-  color: var(--fa-accent);
+.fa-get__step::before {
+  content: counter(step) '.';
+  color: var(--fa-muted);
+  font-weight: 600;
+}
+.fa-get__note {
+  display: block;
+  color: var(--fa-muted);
+  font-size: 15px;
+  line-height: 20px;
 }
