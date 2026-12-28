@@ -507,9 +507,7 @@ export class DeployWizardStateService {
     // in which case matchingTemplate will be undefined and we fall back to the
     // bare defaults — the Flui Config step still gives the user a chance to fix.
     const matchingTemplate = framework
-      ? this.templateService
-          .templates()
-          .find((t) => t.framework === framework && !t.isDeprecated)
+      ? this.templateService.templates().find((t) => t.framework === framework && !t.isDeprecated)
       : undefined;
 
     const dockerfilePort = analysis.dockerfileAnalysis?.port;
@@ -1384,6 +1382,7 @@ export class DeployWizardStateService {
           body,
           link: { label: 'View install', route: `/apps/catalog/installs/${final.id}` },
           type: 'success',
+          inInbox: true,
           source: 'system',
           category: 'app-deploy',
         });
@@ -1396,6 +1395,7 @@ export class DeployWizardStateService {
         body: final.errorMessage,
         link: { label: 'View install', route: `/apps/catalog/installs/${final.id}` },
         type: 'error',
+        inInbox: true,
         source: 'system',
         category: 'app-deploy',
       });

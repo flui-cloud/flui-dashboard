@@ -11,11 +11,22 @@ import { AgentMessageDto } from './agentMessageDto';
 
 
 export interface AgentRequestDto { 
-    messages: Array<AgentMessageDto>;
+    /**
+     * A chat kept by Flui. With it, only what was just typed is sent and Flui adds what was said before; without it, `messages` is the whole conversation and nothing is kept.
+     */
+    conversationId?: string;
+    /**
+     * Needed unless an action of a kept chat is being allowed or refused.
+     */
+    messages?: Array<AgentMessageDto>;
     /**
      * Tool-call ids the user approved (to resume a pending action)
      */
     approvedToolCallIds?: Array<string>;
+    /**
+     * For an approved call that removes something: the name the person typed, by tool-call id. Needed where the pending action carries `request.nameToType`.
+     */
+    typedNames?: { [key: string]: string; };
     model?: string;
     temperature?: number;
     maxTokens?: number;

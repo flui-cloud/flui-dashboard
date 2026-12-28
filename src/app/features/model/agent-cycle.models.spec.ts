@@ -19,7 +19,6 @@ const proposal = (over: Partial<AgentProposal> = {}): AgentProposal => ({
   keyId: 'k-1',
   action: 'POST /infrastructure/clusters/:id/workers',
   binding: { id: 'c-1' },
-  argsDigest: 'digest',
   sentence: 'add nodes to cluster c-1',
   offersAlways: true,
   status: PROPOSAL_STATUS.PENDING,

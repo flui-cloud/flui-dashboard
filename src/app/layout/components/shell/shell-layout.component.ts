@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, Injector, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter, map, take } from 'rxjs';
@@ -7,6 +7,7 @@ import {
   lucideActivity,
   lucideArrowLeftRight,
   lucideBot,
+  lucideRadar,
   lucideBoxes,
   lucideChartColumn,
   lucideCloud,
@@ -20,6 +21,7 @@ import {
   lucideGithub,
   lucideGlobe,
   lucideHistory,
+  lucideInbox,
   lucideKeyRound,
   lucideLayers,
   lucideLayoutGrid,
@@ -30,8 +32,11 @@ import {
   lucideSettings,
   lucideShield,
   lucideShieldCheck,
+  lucideSmartphone,
+  lucideSquareTerminal,
   lucideStore,
   lucideUpload,
+  lucideUser,
   lucideUsers,
   lucideWorkflow,
 } from '@ng-icons/lucide';
@@ -45,7 +50,7 @@ import { MaintenanceNoticeBannerComponent } from './maintenance-notice-banner.co
 import { VisitorSignInDialogComponent } from './visitor-sign-in-dialog.component';
 import { InstallFluiDialogComponent } from './install-flui-dialog.component';
 import { SandboxSectionNoticeComponent } from './sandbox-section-notice.component';
-import { PAGE_WIDTH_CLASS, focusMode, pageWidth } from './page-width';
+import { PAGE_WIDTH_CLASS, fillsScreen, focusMode, pageWidth, phoneFrame } from './page-width';
 import { PlatformUpdateWatcherComponent } from '../../../features/components/platform-updates/platform-update-watcher.component';
 import { SandboxService } from '../../../core/services/sandbox.service';
 import { TrialInvitationService } from '../../../core/services/trial-invitation.service';
@@ -54,7 +59,14 @@ import { ThemeService } from '../../../core/services/theme.service';
 import { FlSidenav } from '../../../ui/frame/sidenav';
 import { FlButton } from '../../../ui/primitives/button';
 import { CommandPaletteService } from '../../../ui/frame/command-palette';
+import { PHONE_LINK } from '../../console/personal-entries';
+import { PhoneDialogService } from '../../../features/components/account/phone-dialog.service';
 import { ConsoleNav } from '../../console/console-nav';
+import { monitorLink, phoneTabOf } from '../../console/phone-nav';
+import { PhoneTabs } from '../../../phone/phone-tabs';
+import { PhoneBar } from '../../../phone/ui/bar';
+import { FreshnessService } from '../../../core/services/freshness.service';
+import { LayoutService } from '../../../core/services/layout.service';
 import { ConsoleTopbar } from '../../console/console-topbar';
 
 const OWN_ASSISTANT = [
@@ -75,6 +87,8 @@ import { TrialOverComponent } from './trial-over.component';
     FlButton,
     ConsoleTopbar,
     FlSidenav,
+    PhoneBar,
+    PhoneTabs,
     PlatformUpdateWatcherComponent,
     SandboxSectionNoticeComponent,
     QuickSshOverlayComponent,
@@ -96,6 +110,7 @@ import { TrialOverComponent } from './trial-over.component';
       lucideActivity,
       lucideArrowLeftRight,
       lucideBot,
+      lucideRadar,
       lucideBoxes,
       lucideChartColumn,
       lucideCloud,
@@ -109,6 +124,7 @@ import { TrialOverComponent } from './trial-over.component';
       lucideGithub,
       lucideGlobe,
       lucideHistory,
+      lucideInbox,
       lucideKeyRound,
       lucideLayers,
       lucideLayoutGrid,
@@ -119,13 +135,20 @@ import { TrialOverComponent } from './trial-over.component';
       lucideSettings,
       lucideShield,
       lucideShieldCheck,
+      lucideSmartphone,
+      lucideSquareTerminal,
       lucideStore,
       lucideUpload,
+      lucideUser,
       lucideUsers,
       lucideWorkflow,
     }),
   ],
-  host: { class: 'fl-shell', '(document:keydown)': 'onKeydown($event)' },
+  host: {
+    class: 'fl-shell',
+    '[class.fl-shell--phone]': 'layout.phone()',
+    '(document:keydown)': 'onKeydown($event)',
+  },
   template: `
     <button
       flButton="primary"
@@ -136,17 +159,22 @@ import { TrialOverComponent } from './trial-over.component';
     >
       Skip to main content
     </button>
-    <app-console-topbar
-      [navOpen]="navOpen()"
-      [menuAlways]="focus()"
-      (menuToggle)="toggleNav()"
-      (searchOpen)="openSearch()"
-    />
+    @if (!layout.phone()) {
+      <app-console-topbar
+        [navOpen]="navOpen()"
+        [menuAlways]="focus()"
+        (menuToggle)="toggleNav()"
+        (searchOpen)="openSearch()"
+      />
+    }
     <app-sandbox-banner />
     <app-simulation-banner />
     <app-maintenance-notice-banner />
+    @if (layout.phone() && !frame().own) {
+      <app-bar [back]="home()" />
+    }
     <div class="fl-shell__body">
-      @if (!focus() || navOpen()) {
+      @if (!layout.phone() && (!focus() || navOpen())) {
         <fl-sidenav
           class="fl-shell__nav"
           [class.is-open]="navOpen()"
@@ -155,7 +183,7 @@ import { TrialOverComponent } from './trial-over.component';
           (navigate)="navOpen.set(false)"
         />
       }
-      @if (navOpen()) {
+      @if (navOpen() && !layout.phone()) {
         <button
           type="button"
           class="fl-shell__scrim"
@@ -163,8 +191,21 @@ import { TrialOverComponent } from './trial-over.component';
           (click)="navOpen.set(false)"
         ></button>
       }
-      <main class="fl-shell__main page-outlet outline-none" id="main" tabindex="-1">
-        <div class="mx-auto w-full p-2" [class]="widthClass()">
+      <main
+        class="fl-shell__main page-outlet outline-none"
+        id="main"
+        tabindex="-1"
+        [attr.inert]="fresh.checking() ? '' : null"
+        [attr.aria-busy]="fresh.checking()"
+      >
+        <div
+          class="mx-auto w-full"
+          [class]="ownScreen() ? 'max-w-none' : widthClass()"
+          [class.p-2]="!ownScreen()"
+          [class.flex]="fills() || ownScreen()"
+          [class.h-full]="fills() || ownScreen()"
+          [class.flex-col]="fills() || ownScreen()"
+        >
           <app-sandbox-section-notice />
           @if (trialOver()) {
             <app-trial-over />
@@ -182,7 +223,11 @@ import { TrialOverComponent } from './trial-over.component';
     <app-visitor-sign-in-dialog />
     <app-install-flui-dialog />
     <app-platform-update-watcher />
-    @if (!hideAssistant()) {
+    @if (layout.phone()) {
+      @if (frame().tabs) {
+        <app-phone-tabs />
+      }
+    } @else if (!hideAssistant()) {
       <app-assistant-widget />
     }
   `,
@@ -192,7 +237,11 @@ export class ShellLayoutComponent {
   private readonly sandbox = inject(SandboxService);
   private readonly visitorSignIn = inject(VisitorSignInService);
   private readonly palette = inject(CommandPaletteService);
+  private readonly phoneCode = inject(PhoneDialogService);
+  private readonly injector = inject(Injector);
   protected readonly nav = inject(ConsoleNav);
+  protected readonly layout = inject(LayoutService);
+  protected readonly fresh = inject(FreshnessService);
   protected readonly navOpen = signal(false);
 
   private readonly url = toSignal(
@@ -230,12 +279,51 @@ export class ShellLayoutComponent {
     { initialValue: focusMode(this.router.routerState.snapshot.root) },
   );
 
+  protected readonly fills = toSignal(
+    this.router.events.pipe(
+      filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+      map(() => fillsScreen(this.router.routerState.snapshot.root)),
+    ),
+    { initialValue: fillsScreen(this.router.routerState.snapshot.root) },
+  );
+
+  protected readonly frame = toSignal(
+    this.router.events.pipe(
+      filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+      map(() => phoneFrame(this.router.routerState.snapshot.root)),
+    ),
+    { initialValue: phoneFrame(this.router.routerState.snapshot.root) },
+  );
+  /** Where Back leads from a page opened by its address, as from a link in a pull request. */
+  protected readonly home = computed(() => {
+    const sections = this.nav.sections();
+    const monitor = phoneTabOf(this.url(), sections) === 'monitor';
+    return (monitor && monitorLink(sections, this.sandbox.guest())) || '/account';
+  });
+  protected readonly ownScreen = computed(() => this.layout.phone() && this.frame().own);
+
   protected readonly hideAssistant = computed(() =>
-    OWN_ASSISTANT.some((r) => this.url().includes(r)),
+    [...OWN_ASSISTANT, '/assistant'].some((r) => this.url().includes(r)),
   );
 
   constructor() {
     inject(ThemeService);
+    let focused: HTMLElement | null = null;
+    let phone = this.layout.phone();
+    effect(() => {
+      if (phone === this.layout.phone()) return;
+      phone = this.layout.phone();
+      // The same address has another page behind it now.
+      const home = phone && this.router.url.split(/[?#]/)[0] === '/dashboard';
+      void this.router.navigateByUrl(home ? '/assistant' : this.router.url, {
+        onSameUrlNavigation: 'reload',
+        replaceUrl: true,
+      });
+    });
+    effect(() => {
+      if (this.fresh.checking()) focused = document.activeElement as HTMLElement | null;
+      else if (focused?.isConnected) focused.focus({ preventScroll: true });
+    });
     this.nav.load();
     inject(TrialInvitationService);
     this.sandbox.refresh();
@@ -272,7 +360,8 @@ export class ShellLayoutComponent {
   }
 
   protected async openSearch(): Promise<void> {
-    const link = await this.palette.pick(this.nav.paletteEntries());
-    if (link) void this.router.navigateByUrl(link);
+    const link = await this.palette.pick(this.nav.paletteEntries(), this.injector);
+    if (link === PHONE_LINK && !this.layout.inHand()) await this.phoneCode.open();
+    else if (link) void this.router.navigateByUrl(link);
   }
 }

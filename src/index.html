@@ -2,14 +2,40 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>FluiDashboard</title>
+    <title>Flui</title>
     <base href="/" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
     <link rel="icon" type="image/svg+xml" href="icons/flui-mark.svg" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="theme-color" content="#0f1724" />
+    <meta name="apple-mobile-web-app-title" content="Flui" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <style>
+      .opening {
+        position: fixed;
+        inset: 40% 0 auto;
+        margin: 0;
+        text-align: center;
+        font:
+          500 15px/1.5 'IBM Plex Sans',
+          system-ui,
+          sans-serif;
+        color: #5b6472;
+        opacity: 0;
+        animation: opening 0s 1.5s forwards;
+      }
+      @keyframes opening {
+        to {
+          opacity: 1;
+        }
+      }
+    </style>
   </head>
   <body>
-    <app-root></app-root>
+    <app-root>
+      <p class="opening" role="status">Opening Flui</p>
+    </app-root>
   </body>
 </html>

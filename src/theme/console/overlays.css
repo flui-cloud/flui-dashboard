@@ -74,6 +74,9 @@ dialog.fl-dialog {
   background: var(--fl-surface-subtle);
   border-radius: 0 0 var(--fl-radius-lg) var(--fl-radius-lg);
 }
+.fl-dialog__footer:empty {
+  display: none;
+}
 .fl-menu {
   display: flex;
   flex-direction: column;

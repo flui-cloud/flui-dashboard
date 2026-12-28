@@ -30,6 +30,24 @@ export const PAGE_WIDTH_CLASS: Record<PageWidth, string> = {
   full: 'max-w-none',
 };
 
+/** A page that takes the height of the screen and scrolls inside itself. */
+export function fillsScreen(root: ActivatedRouteSnapshot | null): boolean {
+  for (let r = root; r; r = r.firstChild) {
+    if (r.data?.['fill'] === true) return true;
+  }
+  return false;
+}
+
+/** How the app on a phone draws this page: a screen of its own, or one of the dashboard's. */
+export function phoneFrame(root: ActivatedRouteSnapshot | null): { own: boolean; tabs: boolean } {
+  const frame = { own: false, tabs: true };
+  for (let r = root; r; r = r.firstChild) {
+    if (r.data?.['app'] === true) frame.own = true;
+    if (r.data?.['tabs'] === false) frame.tabs = false;
+  }
+  return frame;
+}
+
 export function focusMode(root: ActivatedRouteSnapshot | null): boolean {
   for (let r = root; r; r = r.firstChild) {
     if (r.data?.['focus'] === true) return true;

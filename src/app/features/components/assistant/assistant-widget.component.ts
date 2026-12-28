@@ -1,33 +1,22 @@
 import {
   Component,
   ElementRef,
-  OnDestroy,
   OnInit,
   afterNextRender,
   computed,
-  effect,
   inject,
   signal,
   viewChild,
 } from '@angular/core';
 import { provideIcons } from '@ng-icons/core';
 import { lucideBot, lucideChevronLeft, lucideX } from '@ng-icons/lucide';
-import { Router } from '@angular/router';
 import { AssistantChatService } from '../../service/assistant.service';
 import { InferenceSettingsService } from '../../service/inference-settings.service';
 import { AssistantModelSelectionService } from '../../service/assistant-model-selection.service';
-import { AuthService } from '../../../core/services/auth.service';
-import { FlAlert } from '../../../ui/patterns/alert';
 import { FlButton } from '../../../ui/primitives/button';
 import { FlIcon } from '../../../ui/primitives/icon';
-import { AssistantConfirmCardComponent } from './assistant-confirm-card.component';
-import { AssistantMessageComponent } from './assistant-message.component';
-import { AssistantComposerComponent } from './assistant-composer.component';
-import { AssistantEmptyStateComponent } from './assistant-empty-state.component';
 import { AssistantPanelHeader } from './assistant-panel-header';
-import { AssistantConversationList } from './assistant-conversation-list';
-import { AssistantStreamingRow } from './assistant-streaming-row';
-import { wireMarkdown } from './assistant-markdown-wiring';
+import { AssistantThreadComponent } from './assistant-thread.component';
 
 type SizeMode = 'compact' | 'medium' | 'full';
 
@@ -35,18 +24,7 @@ const SIZE_ORDER: Record<SizeMode, number> = { compact: 0, medium: 1, full: 2 };
 
 @Component({
   selector: 'app-assistant-widget',
-  imports: [
-    FlAlert,
-    FlButton,
-    FlIcon,
-    AssistantConfirmCardComponent,
-    AssistantMessageComponent,
-    AssistantComposerComponent,
-    AssistantEmptyStateComponent,
-    AssistantPanelHeader,
-    AssistantConversationList,
-    AssistantStreamingRow,
-  ],
+  imports: [FlButton, FlIcon, AssistantPanelHeader, AssistantThreadComponent],
   providers: [provideIcons({ lucideBot, lucideChevronLeft, lucideX })],
   host: { '(document:keydown.escape)': 'onEscape()' },
   styles: [
@@ -69,33 +47,6 @@ const SIZE_ORDER: Record<SizeMode, number> = { compact: 0, medium: 1, full: 2 };
         height: 100%;
         max-width: 1024px;
         max-height: 88vh;
-      }
-      :host ::ng-deep .md-code-block {
-        border-color: var(--fl-border);
-        border-radius: var(--fl-radius-md);
-        font-family: var(--fl-font-mono);
-      }
-      :host ::ng-deep .md-code-header {
-        background: var(--fl-surface-subtle);
-        border-bottom-color: var(--fl-border-subtle);
-      }
-      :host ::ng-deep .md-code-lang,
-      :host ::ng-deep .md-copy-btn {
-        color: var(--fl-ink-muted);
-      }
-      :host ::ng-deep .md-copy-btn:hover {
-        color: var(--fl-ink);
-        background: var(--fl-surface-hover);
-      }
-      :host ::ng-deep .md-copy-btn.copied {
-        color: var(--fl-success);
-      }
-      :host ::ng-deep .md-code-block pre {
-        background: var(--fl-surface-subtle);
-      }
-      :host ::ng-deep .md-code-block pre code {
-        color: var(--fl-ink);
-        font-size: 12.5px;
       }
     `,
   ],
@@ -132,105 +83,12 @@ const SIZE_ORDER: Record<SizeMode, number> = { compact: 0, medium: 1, full: 2 };
             (navigated)="dismissForNav()"
           />
 
-          <div #scrollEl (scroll)="onScroll()" class="min-h-0 flex-1 overflow-y-auto bg-fl-surface">
-            @if (showHistory()) {
-              <app-assistant-conversation-list
-                [conversations]="chatService.conversations()"
-                [activeId]="chatService.activeId()"
-                (selected)="selectConv($event)"
-                (removed)="deleteConv($event)"
-              />
-            } @else if (showCenteredComposer()) {
-              <div class="flex min-h-full flex-col items-center justify-center gap-4 px-6 py-10">
-                <app-assistant-empty-state
-                  [fullscreen]="true"
-                  [noInference]="noInference()"
-                  [hint]="sel.emptyStateHint()"
-                  [recommended]="sel.recommendedHint()"
-                  [isAdmin]="isAdmin()"
-                  [imgOk]="imgOk()"
-                  (connect)="openConnectionsSettings()"
-                  (configure)="openProviderSettings()"
-                  (imgError)="imgOk.set(false)"
-                />
-                @if (!noInference()) {
-                  <div class="w-full max-w-2xl">
-                    <app-assistant-composer
-                      [fullscreen]="true"
-                      (sent)="onComposerSent()"
-                      (navigated)="dismissForNav()"
-                    />
-                  </div>
-                }
-              </div>
-            } @else {
-              <div
-                class="flex flex-col gap-4 p-4"
-                [class.mx-auto]="isFull()"
-                [class.max-w-3xl]="isFull()"
-                [class.w-full]="isFull()"
-              >
-                @if (chatService.displayMessages().length === 0) {
-                  <app-assistant-empty-state
-                    [noInference]="noInference()"
-                    [hint]="sel.emptyStateHint()"
-                    [recommended]="sel.recommendedHint()"
-                    [isAdmin]="isAdmin()"
-                    [imgOk]="imgOk()"
-                    (connect)="openConnectionsSettings()"
-                    (configure)="openProviderSettings()"
-                    (imgError)="imgOk.set(false)"
-                  />
-                }
-
-                @for (msg of chatService.displayMessages(); track $index) {
-                  <app-assistant-message
-                    [message]="msg"
-                    [imgOk]="imgOk()"
-                    (imgError)="imgOk.set(false)"
-                    (sendMessage)="submitMessage($event)"
-                    (markdownReady)="onMarkdownReady()"
-                  />
-                }
-
-                @if (
-                  chatService.streamingText() ||
-                  chatService.streamingSteps().length ||
-                  chatService.sending()
-                ) {
-                  <app-assistant-streaming-row
-                    [text]="chatService.streamingText()"
-                    [steps]="chatService.streamingSteps()"
-                  />
-                }
-
-                @if (chatService.error()) {
-                  <fl-alert tone="error" title="The assistant could not answer">
-                    {{ chatService.error() }}
-                  </fl-alert>
-                }
-              </div>
-
-              @if (chatService.pendingActions().length > 0) {
-                <div class="px-4 pb-4">
-                  <app-assistant-confirm-card
-                    [pending]="chatService.pendingActions()"
-                    (decided)="onConfirmDecision($event)"
-                  />
-                </div>
-              }
-            }
-          </div>
-
-          @if (!showHistory() && !showCenteredComposer()) {
-            <div class="shrink-0 border-t border-fl-border bg-fl-surface p-3">
-              <app-assistant-composer
-                [fullscreen]="isFull()"
-                (sent)="onComposerSent()"
-                (navigated)="dismissForNav()"
-              />
-            </div>
-          }
+          <app-assistant-thread
+            class="flex min-h-0 flex-1 flex-col"
+            [full]="isFull()"
+            [(history)]="showHistory"
+            (navigated)="dismissForNav()"
+          />
         </section>
       }
 
@@ -270,33 +128,21 @@ const SIZE_ORDER: Record<SizeMode, number> = { compact: 0, medium: 1, full: 2 };
     </div>
   `,
 })
-export class AssistantWidgetComponent implements OnInit, OnDestroy {
+export class AssistantWidgetComponent implements OnInit {
   protected readonly chatService = inject(AssistantChatService);
   protected readonly sel = inject(AssistantModelSelectionService);
   private readonly inferenceService = inject(InferenceSettingsService);
-  private readonly authService = inject(AuthService);
-  private readonly router = inject(Router);
-  private readonly scrollEl = viewChild<ElementRef<HTMLElement>>('scrollEl');
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly panel = viewChild<ElementRef<HTMLElement>>('panel');
   private readonly openBtn = viewChild<ElementRef<HTMLElement>>('openBtn');
+  private readonly thread = viewChild(AssistantThreadComponent);
   private readonly closeBtn = viewChild<ElementRef<HTMLElement>>('closeBtn');
-  private copyObserver?: MutationObserver;
 
   readonly expanded = signal(false);
   private readonly ready = signal(false);
   protected readonly hasOpened = signal(false);
   protected readonly sizeMode = signal<SizeMode>('compact');
-  protected readonly imgOk = signal(true);
   protected readonly showHistory = signal(false);
-
-  protected readonly noInference = computed(
-    () =>
-      this.inferenceService.configuredProviders().length === 0 &&
-      this.inferenceService.connections().length === 0,
-  );
-
-  protected readonly isAdmin = computed(() => this.authService.currentUser()?.isAdmin ?? false);
 
   protected readonly contentFloor = computed<SizeMode>(() => {
     const hasPending = this.chatService.pendingActions().length > 0;
@@ -313,10 +159,6 @@ export class AssistantWidgetComponent implements OnInit, OnDestroy {
   });
 
   protected readonly isFull = computed(() => this.effectiveSize() === 'full');
-
-  protected readonly showCenteredComposer = computed(
-    () => this.isFull() && !this.showHistory() && this.chatService.displayMessages().length === 0,
-  );
 
   protected readonly containerClasses = computed(() =>
     this.isFull()
@@ -337,36 +179,6 @@ export class AssistantWidgetComponent implements OnInit, OnDestroy {
 
   constructor() {
     afterNextRender(() => this.ready.set(true));
-    effect(() => {
-      this.chatService.streamingText();
-      this.chatService.streamingSteps();
-      this.scrollToBottom();
-    });
-    effect(() => {
-      const el = this.scrollEl()?.nativeElement;
-      if (!el || this.copyObserver) return;
-      this.copyObserver = new MutationObserver(() => {
-        wireMarkdown(el);
-        this.scrollToBottom();
-      });
-      this.copyObserver.observe(el, { childList: true, subtree: true });
-    });
-  }
-
-  private stickToBottom = true;
-
-  protected onScroll(): void {
-    const el = this.scrollEl()?.nativeElement;
-    if (!el) return;
-    const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
-    this.stickToBottom = distance < 60;
-  }
-
-  private scrollToBottom(force = false): void {
-    const el = this.scrollEl()?.nativeElement;
-    if (!el || this.showHistory()) return;
-    if (!force && !this.stickToBottom) return;
-    el.scrollTop = el.scrollHeight;
   }
 
   ngOnInit(): void {
@@ -375,21 +187,11 @@ export class AssistantWidgetComponent implements OnInit, OnDestroy {
     this.inferenceService.loadRecommendations();
   }
 
-  ngOnDestroy(): void {
-    this.copyObserver?.disconnect();
-  }
-
-  protected onMarkdownReady(): void {
-    const el = this.scrollEl()?.nativeElement;
-    if (el) wireMarkdown(el);
-  }
-
   toggle(): void {
     this.expanded.update((v) => !v);
     if (this.expanded()) {
       this.hasOpened.set(true);
-      this.stickToBottom = true;
-      this.scrollToBottom(true);
+      setTimeout(() => this.thread()?.toEnd());
       setTimeout(() => this.focusPanel());
     }
   }
@@ -425,16 +227,6 @@ export class AssistantWidgetComponent implements OnInit, OnDestroy {
     this.focusOpener();
   }
 
-  protected openConnectionsSettings(): void {
-    this.router.navigate(['/settings'], { fragment: 'inference-connections' });
-    this.dismissForNav();
-  }
-
-  protected openProviderSettings(): void {
-    this.router.navigate(['/management/providers']);
-    this.dismissForNav();
-  }
-
   protected dismissForNav(): void {
     this.expanded.set(false);
     if (this.sizeMode() === 'full') this.sizeMode.set('compact');
@@ -457,31 +249,5 @@ export class AssistantWidgetComponent implements OnInit, OnDestroy {
   protected newConv(): void {
     this.chatService.newConversation();
     this.showHistory.set(false);
-  }
-
-  protected selectConv(id: string): void {
-    this.chatService.switchTo(id);
-    this.showHistory.set(false);
-  }
-
-  protected deleteConv(id: string): void {
-    const wasActive = id === this.chatService.activeId();
-    this.chatService.deleteConversation(id);
-    if (wasActive) this.showHistory.set(false);
-  }
-
-  protected onConfirmDecision(approvedIds: string[]): void {
-    this.stickToBottom = true;
-    this.chatService.approvePending(approvedIds);
-  }
-
-  protected onComposerSent(): void {
-    this.stickToBottom = true;
-    this.scrollToBottom(true);
-  }
-
-  protected submitMessage(content: string): void {
-    this.stickToBottom = true;
-    this.chatService.send(content, this.sel.selectedOpts() ?? undefined);
   }
 }

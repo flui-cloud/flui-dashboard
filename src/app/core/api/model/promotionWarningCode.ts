@@ -9,6 +9,9 @@
  */
 
 
+/**
+ * What it is about, whatever its words. `OTHERS_NOT_RELEASED`: it was tried with versions of other components this release leaves behind. `RELEASE_IN_PROGRESS`: this one would take the place of another. `SAME_IMAGE`: the destination runs it already. `VARIABLES_MISSING`: the source has variables the destination does not. `REPLACED_ON_PUSH`: the next push replaces this version. `FAILED_THERE`: it did not start correctly on the source. `PORT_UNKNOWN`: the ports could not be compared. `DOWNLOAD_NOT_CHECKED`: nobody asked whether the destination can download the image. `OTHER_IMAGE_NAME`: the destination runs an image of another name. `SERVERS_NOT_COMPARED`: what the image runs on is not known to suit the servers. `SOME_SERVERS_CANNOT`: some servers cannot run it.
+ */
 export const PromotionWarningCode = {
     OthersNotReleased: 'OTHERS_NOT_RELEASED',
     ReleaseInProgress: 'RELEASE_IN_PROGRESS',

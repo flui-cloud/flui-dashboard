@@ -1,7 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 import { NgIcon } from '@ng-icons/core';
 
-export type IconSize = 13 | 14 | 16 | 18 | 20;
+export type IconSize = 13 | 14 | 16 | 18 | 20 | 24 | 32;
 
 @Component({
   selector: 'fl-icon',

@@ -171,7 +171,10 @@ export class EditStackPage {
       await this.stacks.setComponents(stack, this.store.request());
       this.page.reloadList();
       this.toast.showSuccess(`${stack.name} is up to date`);
-      void this.router.navigate(this.backLink(), { queryParams: this.backQuery() });
+      void this.router.navigate(this.backLink(), {
+        queryParams: this.backQuery(),
+        replaceUrl: true,
+      });
     } catch (error) {
       this.error.set({
         title: failedTitle(error, 'The stack was not changed'),

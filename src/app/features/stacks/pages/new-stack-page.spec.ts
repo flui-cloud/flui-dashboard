@@ -98,6 +98,7 @@ describe('grouping applications into a stack', () => {
     });
     expect(navigate).toHaveBeenCalledWith(['/apps/stacks', 's1'], {
       queryParams: { project: 'p1' },
+      replaceUrl: true,
     });
   });
 

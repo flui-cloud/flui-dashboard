@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { AppConfigService } from './app-config.service';
@@ -55,6 +55,24 @@ describe('AppConfigService', () => {
     load({ ...STALE, oidcClientId: 'from-config' }, 'down');
     expect(service.oidcIssuer).toBe(STALE.oidcIssuer);
     expect(service.oidcClientId).toBe('from-config');
+  });
+
+  it('waits for the network instead of starting with the defaults', fakeAsync(() => {
+    let done = false;
+    service.load().subscribe(() => (done = true));
+    httpMock.expectOne('/assets/config.json').error(new ProgressEvent('error'));
+    expect(done).toBeFalse();
+    tick(1000);
+    httpMock.expectOne('/assets/config.json').flush({ apiBaseUrl: 'https://api.example.com' });
+    expect(done).toBeTrue();
+    expect(service.apiBaseUrl).toBe('https://api.example.com');
+  }));
+
+  it('starts with the defaults when there is no config file', () => {
+    let done = false;
+    service.load().subscribe(() => (done = true));
+    httpMock.expectOne('/assets/config.json').flush('', { status: 404, statusText: 'Not Found' });
+    expect(done).toBeTrue();
   });
 
   it('asks the API nothing in local mode', () => {

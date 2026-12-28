@@ -285,6 +285,7 @@ export class CloneStackPage {
         : await this.copies.clone(stack, request);
       await this.router.navigate(stackLink(made.stackId), {
         queryParams: stackQuery(made.projectId),
+        replaceUrl: true,
       });
     } catch (error) {
       this.problem.set(this.wentWrong(error));

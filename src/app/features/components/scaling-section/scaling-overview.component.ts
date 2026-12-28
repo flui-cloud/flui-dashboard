@@ -1,4 +1,5 @@
 import { Component, OnDestroy, computed, effect, inject } from '@angular/core';
+import { whenBack } from '../../../core/state/when-back';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { provideIcons } from '@ng-icons/core';
 import { lucideRefreshCw } from '@ng-icons/lucide';
@@ -149,6 +150,7 @@ export class ScalingOverviewComponent implements OnDestroy {
   });
 
   constructor() {
+    whenBack(() => this.rowsRes.reload());
     effect(() => {
       this.currentSurface.set(this.surface());
     });

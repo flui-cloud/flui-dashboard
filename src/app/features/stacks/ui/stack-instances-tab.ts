@@ -97,19 +97,19 @@ import { NotReadAgain } from './not-read-again';
           </fl-empty-state>
         } @else {
           <div class="fl-table-wrap">
-            <table flTable class="fl-table--cards" role="table">
-              <thead role="rowgroup">
-                <tr role="row">
-                  <th scope="col" role="columnheader">Instance</th>
-                  <th scope="col" role="columnheader">Status</th>
-                  <th scope="col" role="columnheader">Goes away</th>
-                  <th scope="col" role="columnheader">Address</th>
+            <table flTable>
+              <thead>
+                <tr>
+                  <th scope="col">Instance</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Goes away</th>
+                  <th scope="col">Address</th>
                 </tr>
               </thead>
-              <tbody role="rowgroup">
+              <tbody>
                 @for (row of rows(); track row.id) {
-                  <tr role="row" data-testid="instance-row">
-                    <th scope="row" role="rowheader">
+                  <tr data-testid="instance-row">
+                    <th scope="row">
                       <a
                         class="fl-link"
                         [routerLink]="link(row.id)"
@@ -137,18 +137,13 @@ import { NotReadAgain } from './not-read-again';
                         </div>
                       }
                     </th>
-                    <td role="cell" data-label="Status">
+                    <td>
                       <fl-status [tone]="row.status.tone" [label]="row.status.label" />
                       @if (row.sleeps) {
                         <div class="text-fl-caption text-fl-ink-muted">{{ row.sleeps }}</div>
                       }
                     </td>
-                    <td
-                      role="cell"
-                      [title]="row.endTitle"
-                      [class.is-none]="row.end === '—'"
-                      data-label="Goes away"
-                    >
+                    <td [title]="row.endTitle">
                       {{ row.end }}
                       @if (row.closed) {
                         <div class="text-fl-caption whitespace-normal text-fl-ink-muted">
@@ -156,12 +151,7 @@ import { NotReadAgain } from './not-read-again';
                         </div>
                       }
                     </td>
-                    <td
-                      role="cell"
-                      data-label="Address"
-                      class="min-w-52 break-all whitespace-normal"
-                      [class.is-none]="!row.addresses.length"
-                    >
+                    <td class="min-w-52 break-all whitespace-normal">
                       @for (address of row.addresses; track address.url) {
                         <a
                           class="fl-link block"

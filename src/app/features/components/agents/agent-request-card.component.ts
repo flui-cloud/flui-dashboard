@@ -1,4 +1,14 @@
-import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import { formatDate } from '@angular/common';
+import {
+  Component,
+  LOCALE_ID,
+  OnInit,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { provideIcons } from '@ng-icons/core';
 import { lucideChevronDown, lucideChevronUp } from '@ng-icons/lucide';
 import {
@@ -6,6 +16,7 @@ import {
   EstimateFact,
   PROPOSAL_DECISION,
   ProposalDecision,
+  RequestAnswer,
   estimateFacts,
   offersAlways,
   splitAction,
@@ -18,10 +29,18 @@ import { FlButton } from '../../../ui/primitives/button';
 import { FlIcon } from '../../../ui/primitives/icon';
 import { ConfirmOptions, ConfirmService } from '../../../ui/overlays/confirm';
 import { riskOf } from './agent-request-risk';
+import { isChoice, requestInView } from './request-in-view';
+import { RequestLines } from './request-lines';
+
+/** Who asks when the request comes from the chat of the dashboard. */
+const ASSISTANT_KEY_ID = 'surface:assistant';
+const FLUI_FACTS = ['Resource', 'From', 'Project', 'Cluster', 'Action', 'Route'];
+
+const plain = (label: string): string => label.trim().toLowerCase();
 
 @Component({
   selector: 'app-agent-request-card',
-  imports: [FlKeyValue, FlKvItem, FlLoadingState, FlButton, FlIcon],
+  imports: [FlKeyValue, FlKvItem, FlLoadingState, FlButton, FlIcon, RequestLines],
   providers: [provideIcons({ lucideChevronDown, lucideChevronUp })],
   host: { class: 'block' },
   template: `
@@ -33,22 +52,28 @@ import { riskOf } from './agent-request-risk';
               class="m-0 text-fl-body-sm font-semibold text-fl-ink"
               data-testid="request-sentence"
             >
-              {{ headline() }}
+              {{ view().what }}
             </h3>
             <span class="text-fl-caption text-fl-ink-muted" data-testid="request-asked">
               Asked {{ asked() }}
             </span>
           </div>
-          @if (proposal().consequence) {
-            <p class="m-0 text-fl-body-sm text-fl-ink-secondary" data-testid="request-consequence">
-              <span class="font-medium text-fl-ink">If you allow it:</span>
-              {{ proposal().consequence }}
+          @if (view().how; as how) {
+            <p
+              class="m-0 text-fl-body-sm text-fl-ink [overflow-wrap:anywhere]"
+              data-testid="request-how"
+            >
+              {{ how }}
             </p>
           }
+          <app-request-lines [view]="view()" [place]="false" />
           <p class="fl-mono m-0 text-fl-ink-muted" data-testid="request-who">
             <span class="text-fl-ink">{{ agentLabel() }}</span>
-            @if (proposal().keyId) {
+            @if (proposal().keyId && !fromChat()) {
               · key {{ proposal().keyId }}
+            }
+            @if (answerBy(); as time) {
+              · answer by {{ time }}
             }
           </p>
         </div>
@@ -90,10 +115,20 @@ import { riskOf } from './agent-request-risk';
       </div>
 
       <fl-key-value class="fl-kv--compact" data-testid="request-facts">
+        @for (fact of asks(); track $index) {
+          <fl-kv-item [key]="fact.label" [mono]="true" data-testid="asked-fact">{{
+            fact.value
+          }}</fl-kv-item>
+        }
         <fl-kv-item key="Action" [mono]="true">{{ verb() }}</fl-kv-item>
         <fl-kv-item key="Route" [mono]="true">{{ pattern() }}</fl-kv-item>
         @for (bound of bindings(); track bound.label) {
           <fl-kv-item [key]="bound.label" [mono]="true">{{ bound.value }}</fl-kv-item>
+        }
+        @for (fact of sent(); track $index) {
+          <fl-kv-item [key]="fact.label" [mono]="true" data-testid="asked-fact">{{
+            fact.value
+          }}</fl-kv-item>
         }
         @for (fact of facts(); track fact.label) {
           <fl-kv-item [key]="fact.label" [mono]="true" data-testid="estimate-fact">
@@ -118,8 +153,7 @@ import { riskOf } from './agent-request-risk';
         </p>
       } @else if (proposal().asksEveryTime) {
         <p class="m-0 text-fl-caption text-fl-ink-muted" data-testid="every-time-note">
-          Removing something, or widening what a key may do, is allowed one call at a time: there is
-          no "always" for it.
+          Allowed one time only: Flui asks again for the next one.
         </p>
       } @else {
         <p class="m-0 text-fl-caption text-fl-ink-muted" data-testid="no-always-note">
@@ -156,12 +190,13 @@ import { riskOf } from './agent-request-risk';
 export class AgentRequestCardComponent implements OnInit {
   private readonly cycle = inject(AgentCycleService);
   private readonly confirmer = inject(ConfirmService);
+  private readonly locale = inject(LOCALE_ID);
 
   readonly proposal = input.required<AgentProposal>();
   readonly agentName = input<string | null>(null);
   readonly busy = input(false);
 
-  readonly decide = output<{ id: string; decision: ProposalDecision }>();
+  readonly decide = output<RequestAnswer>();
 
   protected readonly DECISION = PROPOSAL_DECISION;
 
@@ -173,7 +208,13 @@ export class AgentRequestCardComponent implements OnInit {
 
   protected readonly offersAlways = computed(() => offersAlways(this.proposal()));
 
-  protected readonly agentLabel = computed(() => this.agentName() ?? 'A credential of yours');
+  protected readonly fromChat = computed(
+    () => (this.proposal().requester?.keyId ?? this.proposal().keyId) === ASSISTANT_KEY_ID,
+  );
+  protected readonly agentLabel = computed(() => {
+    if (this.fromChat()) return 'The assistant';
+    return this.agentName() ?? this.proposal().requester?.keyName ?? 'A credential of yours';
+  });
 
   protected readonly asked = computed(() =>
     formatTimeSince(this.proposal().createdAt).toLowerCase(),
@@ -182,12 +223,41 @@ export class AgentRequestCardComponent implements OnInit {
   protected readonly verb = computed(() => splitAction(this.proposal().action).verb);
   protected readonly pattern = computed(() => splitAction(this.proposal().action).pattern);
 
+  /** What it acts on, as Flui knows it. */
+  protected readonly asks = computed(() => {
+    const { target, destination } = this.proposal();
+    return [
+      { label: 'Resource', value: target?.name },
+      { label: 'From', value: this.view().place?.from ?? undefined },
+      { label: 'Project', value: destination?.project ?? target?.projectName },
+      { label: 'Cluster', value: destination?.cluster ?? target?.clusterName },
+    ].filter((fact): fact is { label: string; value: string } => !!fact.value);
+  });
+
   protected readonly bindings = computed(() =>
-    Object.entries(this.proposal().binding ?? {}).map(([label, value]) => ({
-      label,
-      value,
-    })),
+    Object.entries(this.proposal().binding ?? {}).map(([label, value]) => ({ label, value })),
   );
+
+  /** The values of whoever asks, never under a name Flui uses for its own. */
+  protected readonly sent = computed(() => {
+    const { binding, parameters } = this.proposal();
+    const taken = new Set(
+      [...FLUI_FACTS, ...[...this.bindings(), ...this.facts()].map(({ label }) => label)].map(
+        plain,
+      ),
+    );
+    return (parameters ?? [])
+      .filter((p) => !isChoice(p) && binding?.[p.name] !== p.value)
+      .map(({ name, value, in: where }) => {
+        if (where === 'query') return { label: `${name} (query)`, value };
+        return { label: taken.has(plain(name)) ? `${name} (sent)` : name, value };
+      });
+  });
+
+  protected readonly answerBy = computed(() => {
+    const at = this.proposal().expiresAt;
+    return at ? formatDate(at, 'HH:mm', this.locale) : null;
+  });
 
   protected readonly estimateBody = computed<unknown>(() => {
     const own = this.proposal().estimate;
@@ -202,10 +272,9 @@ export class AgentRequestCardComponent implements OnInit {
     return body === null ? '' : JSON.stringify(body, null, 2);
   });
 
-  protected readonly headline = computed(() => {
-    const sentence = this.proposal().sentence.trim();
-    if (!sentence) return 'A request with no sentence';
-    return sentence.charAt(0).toUpperCase() + sentence.slice(1);
+  protected readonly view = computed(() => {
+    const view = requestInView(this.proposal());
+    return { ...view, what: view.what || 'A request with no sentence' };
   });
 
   ngOnInit(): void {
@@ -237,6 +306,10 @@ export class AgentRequestCardComponent implements OnInit {
     const proposal = this.proposal();
     const risk: ConfirmOptions | null = riskOf(proposal, decision, this.facts());
     if (risk && !(await this.confirmer.confirm(risk))) return;
-    this.decide.emit({ id: proposal.id, decision });
+    this.decide.emit({
+      id: proposal.id,
+      decision,
+      ...(risk?.typeToConfirm ? { confirmName: risk.typeToConfirm } : {}),
+    });
   }
 }

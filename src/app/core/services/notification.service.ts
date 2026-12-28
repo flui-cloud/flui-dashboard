@@ -3,6 +3,7 @@ import { AppRuntimeWebSocketService } from '../../features/service/app-runtime-w
 import { ClusterIssuerWebSocketService } from '../../features/service/cluster-issuer-websocket.service';
 import { UserEventsService } from './user-events.service';
 import { AuthService } from './auth.service';
+import { InboxStore } from './inbox.store';
 
 export type NotificationType = 'info' | 'success' | 'warning' | 'error';
 export type NotificationSource = 'manual' | 'websocket' | 'system';
@@ -47,6 +48,11 @@ export interface AppNotification {
   source: NotificationSource;
 }
 
+export type NewNotification = Omit<AppNotification, 'id' | 'read' | 'createdAt'> & {
+  /** The Inbox tells it on every device: say it here only to somebody who has none. */
+  inInbox?: boolean;
+};
+
 /** Before the bell was kept per person, every account on a browser shared this one. */
 const SHARED_STORAGE_KEY = 'flui-notifications';
 const storageKey = (userId: string) => `flui-notifications:${userId}`;
@@ -60,6 +66,7 @@ export class NotificationService implements OnDestroy {
   private readonly issuerWs = inject(ClusterIssuerWebSocketService);
   private readonly userEvents = inject(UserEventsService);
   private readonly authService = inject(AuthService);
+  private readonly inbox = inject(InboxStore);
 
   private readonly _notifications = signal<AppNotification[]>([]);
   /** Whose bell is on screen, and so under which key it is kept. */
@@ -132,6 +139,7 @@ export class NotificationService implements OnDestroy {
         link: { label: 'View application', route: `/apps/applications/${e.appId}` },
         type: 'success',
         source: 'websocket',
+        inInbox: true,
         category: 'deployment',
       });
     });
@@ -144,6 +152,7 @@ export class NotificationService implements OnDestroy {
         link: { label: 'View application', route: `/apps/applications/${e.appId}` },
         type: 'error',
         source: 'websocket',
+        inInbox: true,
         category: 'deployment',
       });
     });
@@ -156,6 +165,7 @@ export class NotificationService implements OnDestroy {
         link: { label: 'View application', route: `/apps/applications/${e.appId}` },
         type: 'success',
         source: 'websocket',
+        inInbox: true,
         category: 'rollout',
       });
     });
@@ -168,6 +178,7 @@ export class NotificationService implements OnDestroy {
         link: { label: 'View application', route: `/apps/applications/${e.appId}` },
         type: 'error',
         source: 'websocket',
+        inInbox: true,
         category: 'rollout',
       });
     });
@@ -217,6 +228,7 @@ export class NotificationService implements OnDestroy {
         },
         type: notificationType,
         source: 'websocket',
+        inInbox: true,
         category: 'crash-diagnosis',
       });
     });
@@ -240,43 +252,6 @@ export class NotificationService implements OnDestroy {
         category: 'general',
       });
     });
-    this.userEvents.onAlert((payload) => {
-      const firing = payload.kind === 'fired';
-      const where = payload.applicationSlug ? `${payload.applicationSlug}: ` : '';
-      this.add({
-        title: firing ? `${where}${payload.alertname}` : `${where}${payload.alertname} resolved`,
-        body: payload.summary,
-        link: payload.applicationId
-          ? {
-              label: 'View application',
-              route: `/apps/applications/${payload.applicationId}`,
-            }
-          : undefined,
-        type: firing ? this.alertType(payload.severity) : 'success',
-        source: 'websocket',
-        category: 'alert',
-      });
-    });
-    this.userEvents.onScaling((payload) => {
-      const openLabel = payload.tab === 'now' ? 'Open Now' : 'Open History';
-      this.add({
-        title: payload.title,
-        body: payload.body,
-        link: {
-          label: payload.retry ? 'Open Now to try again' : openLabel,
-          route: `/scaling/${payload.groupId}/${payload.tab}`,
-        },
-        type: payload.tone,
-        source: 'websocket',
-        category: 'cluster-scaling',
-      });
-    });
-  }
-
-  private alertType(severity: string): NotificationType {
-    if (severity === 'critical') return 'error';
-    if (severity === 'warning') return 'warning';
-    return 'info';
   }
 
   // ── Action registry ───────────────────────────────────────
@@ -305,9 +280,8 @@ export class NotificationService implements OnDestroy {
 
   // ── CRUD ──────────────────────────────────────────────────
 
-  add(
-    partial: Omit<AppNotification, 'id' | 'read' | 'createdAt'> & { type?: NotificationType },
-  ): void {
+  add({ inInbox, ...partial }: NewNotification): void {
+    if (inInbox && this.inbox.available()) return;
     const defaultTtl = partial.source === 'websocket' ? WEBSOCKET_TTL : DEFAULT_TTL;
     const notification: AppNotification = {
       ...{
@@ -395,7 +369,7 @@ export class NotificationService implements OnDestroy {
   }): void {
     const spec = this.buildCompletedSpec(e);
     if (!spec) return;
-    this.add({ ...spec, type: 'success', source: 'websocket' });
+    this.add({ ...spec, type: 'success', source: 'websocket', inInbox: true });
   }
 
   private buildCompletedSpec(e: {
@@ -535,14 +509,10 @@ export class NotificationService implements OnDestroy {
   private handleOperationFailed(e: { appId: string; operationType: string; error: string }): void {
     const spec = this.buildFailedSpec(e);
     if (!spec) return;
-    this.add({ ...spec, type: 'error', source: 'websocket' });
+    this.add({ ...spec, type: 'error', source: 'websocket', inInbox: true });
   }
 
-  private buildFailedSpec(e: {
-    appId: string;
-    operationType: string;
-    error: string;
-  }): {
+  private buildFailedSpec(e: { appId: string; operationType: string; error: string }): {
     title: string;
     body?: string;
     link: NotificationLink;

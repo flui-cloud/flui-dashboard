@@ -181,12 +181,14 @@ model/appResourceResponseDto.ts
 model/appRevisionResponseDto.ts
 model/appRuntimeResponseDto.ts
 model/appStatusMetricsDto.ts
+model/appUdpPortDto.ts
 model/appVariableSourcesDto.ts
 model/appVariablesCombinedResponseDto.ts
 model/appVariablesResponseDto.ts
 model/appVolumeMetricsDto.ts
 model/applicationAccessDto.ts
 model/applicationGroupDto.ts
+model/applicationGroupInstallDto.ts
 model/applicationReleaseDto.ts
 model/applicationReleaseListDto.ts
 model/applicationResourcesDto.ts
@@ -833,6 +835,9 @@ model/repositoryManifestEntryDto.ts
 model/repositoryManifestsDto.ts
 model/repositoryMapDto.ts
 model/repositoryMapResponseDto.ts
+model/requestDestinationDto.ts
+model/requestParameterDto.ts
+model/requestRiskDto.ts
 model/requiredInputDto.ts
 model/resetPasswordDto.ts
 model/resetPasswordResultDto.ts

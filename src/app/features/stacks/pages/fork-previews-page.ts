@@ -207,6 +207,6 @@ export class ForkPreviewsPage {
   protected async save(): Promise<void> {
     if (!(await this.store.save()) || needsAHand(this.store.saved()!)) return;
     this.toast.showSuccess('Pull requests from forks are allowed');
-    await this.router.navigate(this.back(), { queryParams: this.query() });
+    await this.router.navigate(this.back(), { queryParams: this.query(), replaceUrl: true });
   }
 }

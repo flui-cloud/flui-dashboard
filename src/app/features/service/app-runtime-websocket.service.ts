@@ -567,7 +567,7 @@ export class AppRuntimeWebSocketService implements OnDestroy {
   ngOnDestroy(): void {
     this.subscribedApps.forEach((id) => this.unsubscribeFromApp(id));
     this.subscribedBuilds.forEach((id) => this.unsubscribeFromStandaloneBuild(id));
-    this.socket?.disconnect();
+    this.wsAuth.close(this.socket);
     this.socket = null;
   }
 }

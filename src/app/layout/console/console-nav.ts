@@ -13,6 +13,7 @@ import { NavItem, NavSection } from '../../ui/frame/sidenav';
 import { PaletteEntry } from '../../ui/frame/command-palette';
 import { CONSOLE_NAV, NavCount, NavEntry } from './console-nav.config';
 import { guestNav } from './guest-nav';
+import { personalEntries } from './personal-entries';
 
 const OPENED_STACK = /^\/apps\/(?:stacks|stack-instances)(?:[/?#]|$)/;
 const OPENED_APP = /^\/apps\/(?:recap|applications)\/([0-9a-f-]{36})(?:[/?#]|$)/;
@@ -76,8 +77,8 @@ export class ConsoleNav {
     }));
   });
 
-  readonly paletteEntries = computed<readonly PaletteEntry[]>(() =>
-    this.visible().flatMap((group) =>
+  readonly paletteEntries = computed<readonly PaletteEntry[]>(() => {
+    const listed = this.visible().flatMap((group) =>
       group.entries.map((entry) => ({
         id: entry.id,
         label: entry.label,
@@ -86,8 +87,9 @@ export class ConsoleNav {
         icon: entry.icon,
         keywords: entry.keywords,
       })),
-    ),
-  );
+    );
+    return [...listed, ...personalEntries(listed, !!this.sandbox.visitor())];
+  });
 
   load(): void {
     this.perms.load();

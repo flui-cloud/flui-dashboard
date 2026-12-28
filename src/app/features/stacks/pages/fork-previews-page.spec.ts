@@ -187,7 +187,10 @@ describe('allowing pull requests from forks', () => {
       { projectId: 'p1', id: 's1' },
       { clusterId: 'c2', delivery: 'push' },
     );
-    expect(navigate).toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledWith(
+      jasmine.anything(),
+      jasmine.objectContaining({ replaceUrl: true }),
+    );
   });
 
   it('asks to agree again for another cluster', async () => {

@@ -235,10 +235,11 @@ export class StackPage {
   protected leave(name: string): void {
     this.toast.showSuccess(`Everything made for ${name} is gone`);
     this.store.reloadList();
-    void this.router.navigate(['/apps/applications']);
+    void this.router.navigate(['/apps/applications'], { replaceUrl: true });
   }
 
   private async dissolve(): Promise<void> {
-    if (await this.store.dissolve()) void this.router.navigate(['/apps/applications']);
+    if (await this.store.dissolve())
+      void this.router.navigate(['/apps/applications'], { replaceUrl: true });
   }
 }

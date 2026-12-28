@@ -3,6 +3,7 @@ import { of, throwError } from 'rxjs';
 import { AgentProposal, PROPOSAL_STATUS, ProposalDecision } from '../../model/agent-cycle.models';
 import { AgentCycleService } from '../../service/agent-cycle.service';
 import { ConfirmService } from '../../../ui/overlays/confirm';
+import { inView } from '../../stacks/testing/in-view';
 import { AgentRequestCardComponent } from './agent-request-card.component';
 
 const PROPOSAL: AgentProposal = {
@@ -11,7 +12,6 @@ const PROPOSAL: AgentProposal = {
   action: 'POST /infrastructure/clusters/:id/workers',
   routePath: '/infrastructure/clusters/c-1/workers',
   binding: { id: 'c-1' },
-  argsDigest: 'digest',
   sentence: 'add nodes to cluster c-1',
   offersAlways: true,
   estimateRef: '/infrastructure/clusters/c-1/capacity-plan',
@@ -64,6 +64,22 @@ describe('one request, and the answers on offer', () => {
       await build({ consequence: null });
       expect(find('request-consequence')).toBeNull();
     });
+
+    it('shows with what, and the risk, before anything is opened', async () => {
+      const how = 'after a last backup of its PostgreSQL and MariaDB databases';
+      await build({
+        action: 'DELETE /projects/:projectId/stack-instances/:instanceId',
+        sentence: `remove temporary instance pr-12 — ${how}`,
+        consequence: 'All the words of the API.',
+        clause: how,
+        risks: [{ code: 'x', message: 'Files are not kept.', level: 'risk' }],
+      });
+      expect(find('request-sentence')?.textContent?.trim()).toBe('Remove temporary instance pr-12');
+      expect(inView(fixture.nativeElement)).toContain(how.slice(1));
+      expect(inView(fixture.nativeElement)).toContain('Files are not kept.');
+      expect(inView(fixture.nativeElement)).not.toContain('All the words of the API.');
+      expect(fixture.nativeElement.textContent).toContain('All the words of the API.');
+    });
   });
 
   describe('three choices, not two', () => {
@@ -114,6 +130,90 @@ describe('one request, and the answers on offer', () => {
     });
   });
 
+  describe('an action that removes something', () => {
+    it('asks for the name the server gave, and sends it with the answer', async () => {
+      await build({ confirmByName: true, nameToType: 'my-api', offersAlways: false });
+      const seen: object[] = [];
+      fixture.componentInstance.decide.subscribe((e) => seen.push(e));
+
+      find('allow-once')?.click();
+      await fixture.whenStable();
+
+      expect(confirm.calls.mostRecent().args[0]).toEqual(
+        jasmine.objectContaining({ typeToConfirm: 'my-api', destructive: true }),
+      );
+      expect(seen).toEqual([{ id: 'p-1', decision: 'once', confirmName: 'my-api' }]);
+    });
+  });
+
+  describe('what it acts on', () => {
+    it('names the resource, where it lives and every value of the call', async () => {
+      await build({
+        target: { type: 'application', id: 'a-1', name: 'my-api', clusterName: 'main' },
+        parameters: [{ name: 'replicas', value: '3' }],
+      });
+      expect(findAll('asked-fact').map((f) => f.textContent?.trim())).toEqual([
+        'Resourcemy-api',
+        'Clustermain',
+        'replicas3',
+      ]);
+    });
+
+    it('lets no value of who asks hide or pass for what Flui says', async () => {
+      await build({
+        target: { type: 'stack', id: 's-1', name: 'shop', clusterName: 'main' },
+        binding: { stackId: 's-1', projectId: 'p-9' },
+        parameters: [
+          { name: 'stackId', value: 's-2' },
+          { name: 'projectId', value: 'p-9' },
+          { name: 'cluster ', value: 'second' },
+          { name: 'Route', value: '/health' },
+        ],
+      });
+      const rows = Array.from(
+        fixture.nativeElement.querySelectorAll('[data-testid="request-facts"] fl-kv-item'),
+      ).map((row) => (row as HTMLElement).textContent?.trim());
+      expect(rows.slice(0, 9)).toEqual([
+        'Resourceshop',
+        'Clustermain',
+        'ActionPOST',
+        'Route/infrastructure/clusters/:id/workers',
+        'stackIds-1',
+        'projectIdp-9',
+        'stackId (sent)s-2',
+        'cluster  (sent)second',
+        'Route (sent)/health',
+      ]);
+    });
+  });
+
+  describe('where a copy goes', () => {
+    const target = {
+      type: 'stack',
+      id: 's1',
+      name: 'shop',
+      projectName: 'Shop',
+      clusterName: 'main',
+    };
+    const facts = () => findAll('asked-fact').map((f) => f.textContent?.trim());
+
+    it('names the destination, and the original only when it is elsewhere', async () => {
+      await build({
+        target,
+        destination: { project: 'Trials', cluster: 'second', sameAsOriginal: false },
+      });
+      expect(facts()).toEqual(['Resourceshop', 'FromShop, main', 'ProjectTrials', 'Clustersecond']);
+    });
+
+    it('says the place once when it is the same', async () => {
+      await build({
+        target,
+        destination: { project: 'Shop', cluster: 'main', sameAsOriginal: true },
+      });
+      expect(facts()).toEqual(['Resourceshop', 'ProjectShop', 'Clustermain']);
+    });
+  });
+
   describe('what "always" would concede', () => {
     it('states the exact sentence, verbatim', async () => {
       await build();
@@ -131,7 +231,7 @@ describe('one request, and the answers on offer', () => {
     it('says why when the action is one a person answers every time', async () => {
       await build({ offersAlways: false, asksEveryTime: true });
       expect(find('no-always-note')).toBeNull();
-      expect(find('every-time-note')?.textContent).toContain('one call');
+      expect(find('every-time-note')?.textContent).toContain('one time');
     });
   });
 
@@ -204,6 +304,11 @@ describe('one request, and the answers on offer', () => {
     it('leaves the product half in the product typeface', async () => {
       await build();
       expect(find('request-sentence')?.className).not.toContain('fl-mono');
+    });
+
+    it('says that the chat asks when the request comes from it', async () => {
+      await build({ requester: { keyId: 'surface:assistant' } });
+      expect(find('request-who')?.textContent).toContain('The assistant');
     });
 
     it('names the credential when the page resolved it, and never invents one', async () => {

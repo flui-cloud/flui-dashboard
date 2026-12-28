@@ -7,11 +7,11 @@
  * https://openapi-generator.tech
  * Do not edit the class manually.
  */
-import { CopyNoteDto } from './copyNoteDto';
 import { CopyPlanRefusalDto } from './copyPlanRefusalDto';
 import { CopiedDatabaseDto } from './copiedDatabaseDto';
 import { StopOriginalDto } from './stopOriginalDto';
 import { ChosenDataDto } from './chosenDataDto';
+import { CopyNoteDto } from './copyNoteDto';
 import { DataKeyDto } from './dataKeyDto';
 
 

@@ -114,12 +114,12 @@ describe('AccountSecurityComponent', () => {
     const { fixture, el } = build(base({ password: false }));
     (el.querySelector('[data-testid="totp-start"]') as HTMLButtonElement).click();
     await fixture.whenStable();
-    for (let i = 0; i < 20 && !el.querySelector('[data-testid="totp-qr"]'); i++) {
+    for (let i = 0; i < 20 && !el.querySelector('[data-testid="totp-qr"] svg'); i++) {
       await new Promise((r) => setTimeout(r, 25));
       fixture.detectChanges();
     }
-    const img = el.querySelector<HTMLImageElement>('[data-testid="totp-qr"]');
-    expect(img?.src.startsWith('data:image/png;base64,')).toBeTrue();
+    const dots = el.querySelector('[data-testid="totp-qr"] .fl-qr__dots');
+    expect(dots?.getAttribute('d')?.length).toBeGreaterThan(1000);
   });
 
   it('sets up the app without a password on an account that has none', () => {
@@ -128,16 +128,6 @@ describe('AccountSecurityComponent', () => {
     fixture.detectChanges();
     expect(api['startTotp']).toHaveBeenCalledWith(undefined);
     expect(el.querySelector('[data-testid="totp-secret"]')?.textContent).toContain('SECRET');
-  });
-
-  it('removes a passkey only with the password typed in', () => {
-    const { cmp } = build(base({ passkeys: [{ id: 'pk-1', name: 'Mac', ready: true }] }));
-    cmp.ask({ kind: 'passkey', id: 'pk-1', label: 'Mac' });
-    cmp.confirmPending();
-    expect(api['removePasskey']).not.toHaveBeenCalled();
-    (cmp as unknown as { confirmPassword: string }).confirmPassword = 'pw';
-    cmp.confirmPending();
-    expect(api['removePasskey']).toHaveBeenCalledWith('pk-1', 'pw');
   });
 
   it('offers no unlink to a guest, and says the sign-in stays', () => {

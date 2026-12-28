@@ -113,17 +113,6 @@ describe('the temporary instances of a stack', () => {
     expect(text()).toContain('Its pull request is closed');
   });
 
-  it('stays a table to who hears it, each value with its name, also as cards', async () => {
-    const addresses = [{ component: 'web', url: 'https://try.example.com' }];
-    await render(async () => [testInstance({ addresses })]);
-    const table = (fixture.nativeElement as HTMLElement).querySelector('table')!;
-    expect(table.getAttribute('role')).toBe('table');
-    const cells = [...table.querySelectorAll('td')];
-    expect(cells.map((cell) => cell.getAttribute('role'))).toEqual(['cell', 'cell', 'cell']);
-    expect(cells.map((cell) => cell.dataset['label'])).toEqual(['Status', 'Goes away', 'Address']);
-    expect(table.querySelector('tbody th')!.getAttribute('role')).toBe('rowheader');
-  });
-
   it('says beside the addresses that anybody can open them', async () => {
     const addresses = [{ component: 'web', url: 'https://try.example.com' }];
     await render(async () => [testInstance({ addresses })]);

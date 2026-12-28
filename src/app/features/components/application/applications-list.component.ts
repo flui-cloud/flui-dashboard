@@ -36,6 +36,7 @@ import {
   workloadTypeOptions,
 } from '../../model/workload-list';
 import { ClusterStatus } from '../../model/cluster.models';
+import { whenBack } from '../../../core/state/when-back';
 import { CurrentSurfaceService } from '../../../core/services/current-surface.service';
 import { SandboxService } from '../../../core/services/sandbox.service';
 import { InstallPromptService } from '../../../core/services/install-prompt.service';
@@ -384,6 +385,7 @@ export class ApplicationsListComponent implements OnInit, OnDestroy {
   });
 
   constructor() {
+    whenBack(() => this.refreshApplications());
     effect(() => {
       this.currentSurface.set(this.surface());
     });

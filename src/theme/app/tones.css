@@ -1,0 +1,16 @@
+/* Last, so that a colour that means something wins over the one of the row it is in. */
+.fa-warn {
+  color: var(--fa-warn);
+}
+.fa-bad {
+  color: var(--fa-bad);
+}
+.fa-ink {
+  color: var(--fa-ink);
+}
+.fa-muted {
+  color: var(--fa-muted);
+}
+.fa-accent {
+  color: var(--fa-accent);
+}

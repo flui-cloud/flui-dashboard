@@ -26,8 +26,14 @@ import { FlButton } from '../../../ui/primitives/button';
         }
       } @else if (!fullscreen()) {
         @if (recommended(); as rec) {
-          <button flButton="ghost" size="sm" type="button" (click)="connect.emit()">
-            Add {{ rec.label }} ({{ rec.reason }})
+          <button
+            flButton="ghost"
+            size="sm"
+            type="button"
+            [title]="rec.reason"
+            (click)="connect.emit()"
+          >
+            Add {{ rec.label }}
           </button>
         }
       }

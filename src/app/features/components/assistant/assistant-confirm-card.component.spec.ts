@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { PendingAction } from '../../service/assistant.service';
+import { Decision, PendingAction } from '../../service/assistant.service';
 import { AssistantConfirmCardComponent } from './assistant-confirm-card.component';
 
 const ESTIMATE_NOTE =
@@ -49,11 +49,24 @@ describe('confirming an action in the chat', () => {
   const findAll = (testid: string): HTMLElement[] =>
     Array.from(fixture.nativeElement.querySelectorAll(`[data-testid="${testid}"]`));
 
+  const answers = (): Decision[] => {
+    const decided: Decision[] = [];
+    fixture.componentInstance.decided.subscribe((d: Decision) => decided.push(d));
+    return decided;
+  };
+
+  const type = (name: string): void => {
+    const input = find('cycle-name') as HTMLInputElement;
+    input.value = name;
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+  };
+
   afterEach(() => TestBed.resetTestingModule());
 
-  it('shows the cycle’s sentence before the buttons, in its own words', async () => {
+  it('shows the cycle’s sentence before the buttons', async () => {
     await build([RAISED]);
-    expect(find('cycle-sentence')?.textContent?.trim()).toBe('add nodes to cluster c-1');
+    expect(find('cycle-sentence')?.textContent?.trim()).toBe('Add nodes to cluster c-1');
   });
 
   it('says a price is attached, in the same sentence the agent is told', async () => {
@@ -89,8 +102,8 @@ describe('confirming an action in the chat', () => {
       },
     ]);
     expect(findAll('cycle-sentence').map((el) => el.textContent?.trim())).toEqual([
-      'add nodes to cluster c-1',
-      'add nodes to cluster c-2',
+      'Add nodes to cluster c-1',
+      'Add nodes to cluster c-2',
     ]);
   });
 
@@ -109,11 +122,34 @@ describe('confirming an action in the chat', () => {
         request: { proposalId: 'p-3', sentence: 'add nodes to cluster c-3' },
       },
     ]);
-    const decided: string[][] = [];
-    fixture.componentInstance.decided.subscribe((ids: string[]) => decided.push(ids));
+    const decided = answers();
     (fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLElement>).forEach((b) =>
       b.click(),
     );
-    expect(decided).toEqual([[], ['tc-2', 'tc-3']]);
+    expect(decided).toEqual([{ approved: [] }, { approved: ['tc-2', 'tc-3'] }]);
+  });
+
+  it('waits for the exact name before a destructive action, and sends what was typed', async () => {
+    await build([
+      {
+        ...RAISED,
+        tier: 'destructive',
+        request: { ...RAISED.request!, nameToType: 'my-api' },
+      },
+    ]);
+    const decided = answers();
+    const [deny, approve] = Array.from(
+      fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
+    );
+    expect(approve.disabled).toBe(true);
+    expect(deny.disabled).toBe(false);
+
+    type('my-ap');
+    expect(approve.disabled).toBe(true);
+    type('my-api');
+    expect(approve.disabled).toBe(false);
+    approve.click();
+
+    expect(decided).toEqual([{ approved: ['tc-2'], typedNames: { 'tc-2': 'my-api' } }]);
   });
 });

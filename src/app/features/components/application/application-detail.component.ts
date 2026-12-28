@@ -10,7 +10,9 @@ import { Crumb } from '../../../ui/patterns/breadcrumb';
 import { FlAlert } from '../../../ui/patterns/alert';
 import { FlCopyId } from '../../../ui/patterns/copy-id';
 import { FlPanel } from '../../../ui/patterns/panel';
-import { FlLoadingState } from '../../../ui/patterns/states';
+import { ToastService } from '../../../shared/services/toast.service';
+import { whenBack } from '../../../core/state/when-back';
+import { FlErrorState, FlLoadingState } from '../../../ui/patterns/states';
 import { FlResourceNav } from '../../../ui/frame/resource-nav';
 import { FlToast } from '../../../ui/overlays/toast';
 import { FlStatus, StatusTone } from '../../../ui/primitives/status';
@@ -77,6 +79,7 @@ interface TabItem {
     FlAlert,
     FlResourceNav,
     FlPanel,
+    FlErrorState,
     FlLoadingState,
     FlToast,
   ],
@@ -101,6 +104,7 @@ export class ApplicationDetailComponent implements OnDestroy {
   ];
 
   protected readonly sandbox = inject(SandboxService);
+  private readonly toast = inject(ToastService);
 
   application = this.appService.selectedApplication;
   isLoading = this.appService.loading;
@@ -117,6 +121,8 @@ export class ApplicationDetailComponent implements OnDestroy {
 
   private pollingAppId: string | null = null;
 
+  /** Flui did not answer, which says nothing about the application. */
+  protected readonly notReached = signal(false);
   showErrorToast = signal(false);
   errorToastMessage = signal('');
   private readonly _appWasLoaded = signal(false);
@@ -137,6 +143,13 @@ export class ApplicationDetailComponent implements OnDestroy {
   );
 
   constructor() {
+    whenBack(async () => {
+      const id = this.routeId();
+      if (!id) return;
+      if (this.notReached()) return this.loadApplication(id);
+      await this.appService.refreshApplication(id);
+      this.runtimeService.loadRuntime(id);
+    });
     effect(() => {
       const app = this.application();
       if (app) this.lastKnownList.set(workloadListOf(app));
@@ -173,6 +186,11 @@ export class ApplicationDetailComponent implements OnDestroy {
     });
   }
 
+  protected tryAgain(): void {
+    const id = this.routeId();
+    if (id) void this.loadApplication(id);
+  }
+
   private async loadApplication(id: string): Promise<void> {
     if (this.pollingAppId && this.pollingAppId !== id) {
       this.monitoringService.stopPolling();
@@ -182,6 +200,7 @@ export class ApplicationDetailComponent implements OnDestroy {
     // Drop stale app immediately so the view shows the skeleton instead of the
     // previous application while the new one is fetched.
     this.appService.clearSelectedApplication();
+    this.notReached.set(false);
 
     try {
       await this.appService.getApplication(id);
@@ -194,7 +213,11 @@ export class ApplicationDetailComponent implements OnDestroy {
       this.ws.ensureAppSubscription(id);
       this.diagnosesService.loadList(id, { limit: 10 });
     } catch (error: any) {
-      const msg = error?.error?.message || error?.message || 'The application could not be found.';
+      if (error?.status !== 404 && error?.status !== 403) {
+        this.notReached.set(true);
+        return;
+      }
+      const msg = error?.error?.message || 'The application could not be found.';
       this.errorToastMessage.set(msg);
       this.showErrorToast.set(true);
       setTimeout(() => {
@@ -389,6 +412,8 @@ export class ApplicationDetailComponent implements OnDestroy {
   }
 
   async onRollingRestart(appId: string): Promise<void> {
-    await this.runtimeService.restart(appId);
+    if (await this.runtimeService.restart(appId)) {
+      this.toast.showInfo('Restarting. The result will be in your Inbox.');
+    }
   }
 }

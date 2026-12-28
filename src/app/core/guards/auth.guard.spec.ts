@@ -8,6 +8,7 @@ import {
   UrlTree,
   provideRouter,
 } from '@angular/router';
+import { of } from 'rxjs';
 import { authGuard } from './auth.guard';
 import { authInterceptor } from '../interceptors/auth.interceptor';
 import { AuthService } from '../services/auth.service';
@@ -32,16 +33,17 @@ describe('a page reload after the visit ended', () => {
       'getToken',
       'hasRefreshToken',
       'renewToken',
-      'redirectToLogin',
+      'isVisitorSession',
       'dropVisit',
       'login',
     ]);
     oidc.isAuthenticated.and.callFake(() => signedIn);
     oidc.getToken.and.callFake(() => (signedIn ? 'visitor-token' : null));
-    oidc.dropVisit.and.callFake(async () => {
+    oidc.isVisitorSession.and.callFake(() => signedIn);
+    oidc.dropVisit.and.callFake(() => {
       signedIn = false;
     });
-    oidc.login.and.resolveTo();
+    oidc.login.and.returnValue(of(void 0));
     sandbox = jasmine.createSpyObj<SandboxService>('SandboxService', ['forget']);
     TestBed.configureTestingModule({
       providers: [

@@ -258,11 +258,9 @@ export class AppMonitoringTabComponent implements OnInit, OnDestroy {
     this.healthChecks.start(this.appId());
     this.capacity.start(this.appId());
     this.loadMetricsHistory();
-    this.unsubscribeAlerts = this.userEvents.onAlert((event) => {
-      if (event.applicationId === this.appId()) {
-        this.alertsRefreshTick.update((tick) => tick + 1);
-      }
-    });
+    this.unsubscribeAlerts = this.userEvents.onInboxChanged(() =>
+      this.alertsRefreshTick.update((tick) => tick + 1),
+    );
   }
 
   ngOnDestroy(): void {

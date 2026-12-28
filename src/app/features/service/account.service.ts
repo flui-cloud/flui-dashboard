@@ -92,6 +92,16 @@ export class AccountService {
     return this.http.delete(`${this.base}/totp`, { body: { currentPassword } });
   }
 
+  /** The person signs in once more at this address before their device is added. */
+  addDevice(currentPassword: string): Observable<{ url: string }> {
+    return this.http.post<{ url: string }>(`${this.base}/devices`, { currentPassword });
+  }
+
+  /** Back from there: where the device is added, which is not the dashboard. */
+  confirmDevice(answer: { state: string; code: string }): Observable<{ url: string }> {
+    return this.http.post<{ url: string }>(`${this.base}/devices/confirm`, answer);
+  }
+
   removePasskey(id: string, currentPassword: string): Observable<unknown> {
     return this.http.delete(`${this.base}/passkeys/${encodeURIComponent(id)}`, {
       body: { currentPassword },

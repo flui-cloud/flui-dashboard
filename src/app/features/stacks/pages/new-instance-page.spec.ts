@@ -139,6 +139,9 @@ describe('making a copy of a stack', () => {
       expect(hours).toBeGreaterThan(23.9);
       expect(hours).toBeLessThan(24);
       expect(navigate.calls.mostRecent().args[0]).toEqual(['/apps/stack-instances', 'i1']);
+      expect(navigate.calls.mostRecent().args[1]).toEqual(
+        jasmine.objectContaining({ replaceUrl: true }),
+      );
     });
 
     it('ends when the page says it does, however long it was open', async () => {
@@ -917,6 +920,10 @@ describe('making a copy of a stack', () => {
       button('create-clone').click();
       await answered(fixture);
       expect(copies.clone).not.toHaveBeenCalled();
+      expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(
+        jasmine.anything(),
+        jasmine.objectContaining({ replaceUrl: true }),
+      );
       expect(copies.cloneWithData.calls.mostRecent().args[1]).toEqual({
         name: 'Shop copy',
         projectId: 'p1',

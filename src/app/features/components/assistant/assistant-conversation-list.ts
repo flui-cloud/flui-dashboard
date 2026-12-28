@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { Component, input, output } from '@angular/core';
 import { provideIcons } from '@ng-icons/core';
 import { lucideTrash2 } from '@ng-icons/lucide';
@@ -7,12 +8,14 @@ import { FlIcon } from '../../../ui/primitives/icon';
 export interface ConversationSummary {
   id: string;
   title: string;
-  messages: unknown[];
+  lastUsedAt?: string;
+  /** An action of this chat needs an answer. */
+  waiting?: boolean;
 }
 
 @Component({
   selector: 'app-assistant-conversation-list',
-  imports: [FlButton, FlIcon],
+  imports: [DatePipe, FlButton, FlIcon],
   providers: [provideIcons({ lucideTrash2 })],
   host: { class: 'block' },
   template: `
@@ -30,7 +33,13 @@ export interface ConversationSummary {
           >
             <span class="truncate text-fl-body-sm font-medium text-fl-ink">{{ conv.title }}</span>
             <span class="text-fl-caption text-fl-ink-muted">
-              {{ conv.messages.length }} {{ conv.messages.length === 1 ? 'message' : 'messages' }}
+              @if (conv.waiting) {
+                Waiting for your answer
+              } @else if (conv.lastUsedAt) {
+                {{ conv.lastUsedAt | date: 'd MMM, HH:mm' }}
+              } @else {
+                Not sent yet
+              }
             </span>
           </button>
           <button

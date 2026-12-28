@@ -1,4 +1,5 @@
 import { Component, OnDestroy, OnInit, computed, effect, inject, signal } from '@angular/core';
+import { whenBack } from '../../../core/state/when-back';
 import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { provideIcons } from '@ng-icons/core';
@@ -105,7 +106,13 @@ const STATUS_FILTERS = [
       }
 
       <fl-panel [flush]="true">
-        <div panelToolbar class="fl-toolbar" role="toolbar" aria-label="Filters">
+        <div
+          panelToolbar
+          class="fl-toolbar"
+          [class.fl-not-on-phone]="allClusters().length <= FEW"
+          role="toolbar"
+          aria-label="Filters"
+        >
           <div class="fl-toolbar__group">
             <label class="fl-input">
               <fl-icon name="lucideSearch" [size]="14" />
@@ -286,6 +293,7 @@ export class ClusterListComponent implements OnInit, OnDestroy {
   ClusterStatus = ClusterStatus;
 
   protected readonly statusOptions = STATUS_FILTERS;
+  protected readonly FEW = 4;
 
   protected readonly rowActions: MenuAction[] = [
     { id: 'delete', label: 'Delete cluster', danger: true },
@@ -374,6 +382,7 @@ export class ClusterListComponent implements OnInit, OnDestroy {
   });
 
   constructor() {
+    whenBack(() => this.loadClusters());
     // Publish this page's own Semantic Surface snapshot into the shared registry
     // whenever it changes. ngOnDestroy clears it, so the snapshot never outlives this
     // page — same discipline as ApplicationDetailComponent/ClusterDashboardComponent.

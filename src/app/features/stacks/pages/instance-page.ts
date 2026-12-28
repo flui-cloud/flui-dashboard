@@ -2,6 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { provideIcons } from '@ng-icons/core';
 import { lucideRefreshCw } from '@ng-icons/lucide';
+import { LayoutService } from '../../../core/services/layout.service';
 import { MaskModeService } from '../../../core/services/mask-mode.service';
 import { FlActionsMenu, MenuAction } from '../../../ui/overlays/actions-menu';
 import { FlDetails } from '../../../ui/patterns/details';
@@ -104,6 +105,15 @@ import { ListedNetwork } from '../ui/listed-network';
               }
               @if (store.clusterName(); as cluster) {
                 <span>{{ cluster }}</span>
+              }
+              @if (wayToStack(); as stack) {
+                <a
+                  class="fl-link"
+                  [routerLink]="stack.link"
+                  [queryParams]="stack.query"
+                  data-testid="instance-stack"
+                  >Stack {{ stack.label }}</a
+                >
               }
               @if (pullRequest(); as made) {
                 @if (made.url) {
@@ -249,6 +259,7 @@ import { ListedNetwork } from '../ui/listed-network';
   `,
 })
 export class InstancePage {
+  private readonly layout = inject(LayoutService);
   protected readonly store = inject(InstancePageStore);
   protected readonly dialogs = inject(InstanceDialogs);
   private readonly masked = inject(MaskModeService).enabled;
@@ -340,15 +351,21 @@ export class InstancePage {
       ? [{ id: 'remove', label: 'Remove', danger: true, separatorBefore: true }]
       : []),
   ]);
-  protected readonly breadcrumb = computed(() => {
+  private readonly stack = computed(() => {
     const { name, stackId, projectId } = this.store.instance()!;
-    const stack = name.replace(/ \([0-9a-z]{6}\)$/, '');
+    const label = name.replace(/ \([0-9a-z]{6}\)$/, '');
+    return stackId
+      ? { label, link: instancesLink(stackId), query: stackQuery(projectId) }
+      : undefined;
+  });
+  /** On a phone there is no breadcrumb to lead there. */
+  protected readonly wayToStack = computed(() => (this.layout.phone() ? this.stack() : undefined));
+  protected readonly breadcrumb = computed(() => {
+    const stack = this.stack();
     return [
       { label: 'Applications', link: '/apps/applications' },
-      ...(stackId
-        ? [{ label: stack, link: instancesLink(stackId), query: stackQuery(projectId) }]
-        : []),
-      { label: name },
+      ...(stack ? [stack] : []),
+      { label: this.store.instance()!.name },
     ];
   });
 

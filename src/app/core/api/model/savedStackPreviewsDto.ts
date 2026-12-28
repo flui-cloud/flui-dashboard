@@ -7,11 +7,11 @@
  * https://openapi-generator.tech
  * Do not edit the class manually.
  */
+import { PreviewNoteDto } from './previewNoteDto';
 import { ForkPreviewsDto } from './forkPreviewsDto';
 import { PreviewComponentDto } from './previewComponentDto';
 import { PreviewPullRequestDto } from './previewPullRequestDto';
 import { PreviewRemovedNowDto } from './previewRemovedNowDto';
-import { PreviewNoteDto } from './previewNoteDto';
 import { PreviewWorkflowDoneDto } from './previewWorkflowDoneDto';
 
 

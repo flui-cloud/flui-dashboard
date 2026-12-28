@@ -69,18 +69,15 @@ export class InferenceSettingsService {
     return this.groupFor(opts)?.models.find((m) => m.model === opts.model);
   }
 
-  loadProviders(): void {
-    this.api.inferenceControllerListProviders().subscribe({
-      next: (p) => this.providers.set(p),
-      error: () => this.providers.set([]),
-    });
+  /** Says whether the answer arrived: without one the list is empty, not known to be. */
+  loadProviders(): Promise<boolean> {
+    return arrived(this.api.inferenceControllerListProviders(), (p) => this.providers.set(p ?? []));
   }
 
-  loadConnections(): void {
-    this.api.inferenceControllerListConnections().subscribe({
-      next: (c) => this.connections.set(c),
-      error: () => this.connections.set([]),
-    });
+  loadConnections(): Promise<boolean> {
+    return arrived(this.api.inferenceControllerListConnections(), (c) =>
+      this.connections.set(c ?? []),
+    );
   }
 
   validateProvider(provider: InferenceProvider): Observable<ValidationResultDto> {
@@ -110,4 +107,19 @@ export class InferenceSettingsService {
       params: { days },
     });
   }
+}
+
+function arrived<T>(call: Observable<T>, put: (value: T | null) => void): Promise<boolean> {
+  return new Promise((done) =>
+    call.subscribe({
+      next: (value) => {
+        put(value);
+        done(true);
+      },
+      error: () => {
+        put(null);
+        done(false);
+      },
+    }),
+  );
 }

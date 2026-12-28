@@ -1,0 +1,171 @@
+/* A dashboard table inside the app: every row a card read downwards (ui/patterns/table-cards.ts). */
+.fl-table[data-cards],
+.fl-table[data-cards] > :is(tbody, tfoot) {
+  display: block;
+}
+.fl-table[data-cards] > thead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.fl-table[data-cards] > :is(tbody, tfoot) > tr {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 16px;
+  padding: 18px 20px;
+}
+.fl-table[data-cards] > :is(tbody, tfoot) > tr[hidden] {
+  display: none;
+}
+.fl-table[data-cards] > :is(tbody, tfoot) > tr + tr,
+.fl-table[data-cards] > :is(tbody, tfoot) + :is(tbody, tfoot) > tr:first-child {
+  border-top: 1px solid var(--fa-line);
+}
+.fl-table[data-cards] > :is(tbody, tfoot) > tr > :is(td, th) {
+  display: block;
+  width: auto;
+  min-width: 0;
+  max-width: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 16px;
+  line-height: 22px;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.fl-table[data-cards] :is(td, th)[data-part='none'] {
+  display: none;
+}
+.fl-table[data-cards]
+  :is(td, th):is(
+    [data-part='title'],
+    [data-part='status'],
+    [data-part='long'],
+    [data-part='whole']
+  ) {
+  grid-column: 1 / -1;
+}
+.fl-table[data-cards]
+  :is(td, th):is([data-part='fact'], [data-part='long'])[data-name]:not([data-name=''])::before {
+  content: attr(data-name);
+  display: block;
+  margin-bottom: 2px;
+  color: var(--fa-muted);
+  font-family: var(--fl-font-sans, inherit);
+  font-size: 13px;
+  line-height: 18px;
+}
+.fl-table[data-cards] > :is(tbody, tfoot) > tr > :is(td, th)[data-part='title'] {
+  order: -2;
+  font-family: inherit;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.fl-table[data-cards] [data-part='title'] .fl-link,
+.fl-table[data-cards] [data-part='title']:not(:has(.fl-link)) .fl-mono:first-child {
+  font-family: var(--fl-font-sans, inherit);
+  font-size: 18px;
+  font-weight: 600;
+}
+.fl-table[data-cards]
+  [data-part='title']
+  :is(.fl-mono, .fl-muted, .text-fl-ink-muted):not(.fl-link, :first-child) {
+  font-weight: 400;
+}
+.fl-table[data-cards] > :is(tbody, tfoot) > tr > :is(td, th)[data-part='status'] {
+  order: -1;
+  margin-top: -8px;
+}
+.fl-table[data-cards] [data-part='title'] .fl-link {
+  color: var(--fa-ink);
+}
+.fl-table[data-cards] [data-part='title']:not(:has(a ~ a)) a.fl-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.fl-table[data-cards] :is([data-part]:not([data-part='title']) a, button, input, select, label) {
+  position: relative;
+  z-index: 1;
+}
+.fl-table[data-cards] [data-part='actions'] {
+  grid-column: 1 / -1;
+  order: 1;
+}
+/* What opens or picks the row stands before its title. */
+.fl-table[data-cards] > :is(tbody, tfoot) > tr:has(> [data-part='lead']) {
+  padding-left: 60px;
+}
+.fl-table[data-cards] > :is(tbody, tfoot) > tr > :is(td, th)[data-part='lead'] {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+}
+.fl-table[data-cards]
+  :is(td, th):is([data-part='fact'], [data-part='long'], [data-part='actions'])
+  > :not(.fl-btn) {
+  justify-content: flex-start;
+  align-items: flex-start;
+  margin-left: 0;
+  text-align: left;
+}
+.fl-table[data-cards] [data-part='actions'] > :not(.fl-btn) {
+  align-items: center;
+}
+.fl-table[data-cards] :is(.fl-row, .fl-status) {
+  flex-wrap: wrap;
+  white-space: normal;
+}
+.fl-table[data-cards] .fl-status {
+  flex-wrap: nowrap;
+}
+.fl-table[data-cards] .fl-cell-clip {
+  max-width: none;
+  overflow: visible;
+}
+/* A lone menu sits in the corner of its card, beside the title. */
+.fl-table[data-cards]
+  tr
+  > [data-part='actions']:has(.fl-btn--icon):not(:has(.fl-btn:not(.fl-btn--icon))) {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+}
+.fl-table[data-cards] tr:has(> [data-part='actions'] .fl-btn--icon) > [data-part='title'] {
+  padding-right: 48px;
+}
+.fl-shell--phone .fl-table:not([data-cards], .fl-table--log) :is(td, th) {
+  padding-block: 12px;
+  font-size: 15px;
+}
+.fl-shell--phone .fl-toolbar {
+  padding: 16px;
+}
+.fl-shell--phone .fl-toolbar__group:first-child {
+  flex: 1 1 100%;
+}
+.fl-shell--phone .fl-toolbar .fl-input {
+  flex: 1 1 100%;
+  min-width: 0;
+  height: 44px;
+  border-radius: 22px;
+}
+.fl-shell--phone .fl-toolbar .fl-select-wrap {
+  flex: 1 1 40%;
+}
+.fl-shell--phone .fl-toolbar .fl-select {
+  width: 100%;
+  height: 44px;
+  border-radius: 22px;
+}

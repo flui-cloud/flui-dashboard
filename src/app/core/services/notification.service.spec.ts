@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { NotificationService } from './notification.service';
 import { AuthService } from './auth.service';
+import { InboxStore } from './inbox.store';
 import { UserEventsService } from './user-events.service';
 import { AppRuntimeWebSocketService } from '../../features/service/app-runtime-websocket.service';
 import { ClusterIssuerWebSocketService } from '../../features/service/cluster-issuer-websocket.service';
@@ -22,6 +23,7 @@ const stored = (title: string) =>
 describe('NotificationService', () => {
   let currentUser: ReturnType<typeof signal<{ userId: string } | null>>;
   let userEvents: jasmine.SpyObj<UserEventsService>;
+  const hasInbox = signal(true);
 
   beforeEach(() => {
     localStorage.clear();
@@ -29,13 +31,13 @@ describe('NotificationService', () => {
     userEvents = jasmine.createSpyObj<UserEventsService>('UserEventsService', [
       'connect',
       'disconnect',
-      'onAlert',
-      'onScaling',
+      'onGithubConnected',
     ]);
     TestBed.configureTestingModule({
       providers: [
         { provide: AuthService, useValue: { currentUser } },
         { provide: UserEventsService, useValue: userEvents },
+        { provide: InboxStore, useValue: { available: hasInbox } },
         { provide: AppRuntimeWebSocketService, useValue: {} },
         { provide: ClusterIssuerWebSocketService, useValue: {} },
       ],
@@ -72,6 +74,21 @@ describe('NotificationService', () => {
     TestBed.tick();
     expect(localStorage.getItem('flui-notifications:member')).toContain('Rollout completed');
     expect(localStorage.getItem('flui-notifications:admin')).not.toContain('Rollout completed');
+  });
+
+  it('leaves to the Inbox what it tells on every device, and tells it here to who has none', () => {
+    currentUser.set({ userId: 'member' });
+    const service = start();
+    const built = { title: 'Build completed', type: 'success', source: 'websocket' } as const;
+
+    hasInbox.set(true);
+    service.add({ ...built, inInbox: true });
+    expect(service.notifications()).toEqual([]);
+
+    hasInbox.set(false);
+    service.add({ ...built, inInbox: true });
+    expect(service.notifications().map((n) => n.title)).toEqual(['Build completed']);
+    hasInbox.set(true);
   });
 
   it('leaves nothing of a person who signs out to the next account', () => {

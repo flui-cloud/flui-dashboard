@@ -22,7 +22,6 @@ const PROPOSAL: AgentProposal = {
   keyId: 'key-1',
   action: 'restart application',
   binding: { appId: 'app-1' },
-  argsDigest: 'digest-abc',
   sentence: 'restart application app-1',
   offersAlways: true,
   consequence: 'The application restarts with zero downtime.',
@@ -178,7 +177,6 @@ describe('agents surface producer', () => {
   it('redacts: no tool-call args, no refusal message text, ever reaches the snapshot (never read at all)', () => {
     const json = JSON.stringify(snapshotOf());
     expect(json).not.toContain('args');
-    expect(json).not.toContain('argsDigest');
     expect(json).not.toContain('digest-abc');
   });
 

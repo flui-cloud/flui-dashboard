@@ -9,8 +9,8 @@
  */
 import { PromotionAppDto } from './promotionAppDto';
 import { PromotionDifferencesDto } from './promotionDifferencesDto';
-import { PromotionNoticeDto } from './promotionNoticeDto';
 import { PromotionWarningDto } from './promotionWarningDto';
+import { PromotionNoticeDto } from './promotionNoticeDto';
 import { AlsoToReleaseDto } from './alsoToReleaseDto';
 
 

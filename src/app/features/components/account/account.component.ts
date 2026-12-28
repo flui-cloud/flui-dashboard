@@ -18,6 +18,8 @@ import { ProfileTabComponent } from '../settings/profile-tab.component';
 import { SecurityTabComponent } from '../settings/security-tab.component';
 import { AccountProfileComponent } from './account-profile.component';
 import { AccountSecurityComponent } from './account-security.component';
+import { AccountSessionsComponent } from './account-sessions.component';
+import { ThisDeviceComponent } from './this-device.component';
 
 @Component({
   selector: 'app-account',
@@ -30,6 +32,8 @@ import { AccountSecurityComponent } from './account-security.component';
     SecurityTabComponent,
     AccountProfileComponent,
     AccountSecurityComponent,
+    AccountSessionsComponent,
+    ThisDeviceComponent,
   ],
   template: `
     <div class="fl-page">
@@ -44,8 +48,10 @@ import { AccountSecurityComponent } from './account-security.component';
         </fl-alert>
       } @else if (local()) {
         <div class="fl-stack">
+          <app-this-device />
           <app-profile-tab />
           <app-security-tab />
+          <app-account-sessions />
         </div>
       } @else if (error()) {
         <fl-alert tone="error" title="Could not load your account" data-testid="account-error">{{
@@ -53,8 +59,10 @@ import { AccountSecurityComponent } from './account-security.component';
         }}</fl-alert>
       } @else if (overview(); as o) {
         <div class="fl-stack">
+          <app-this-device />
           <app-account-profile [profile]="o.profile" (changed)="profileChanged($event)" />
           <app-account-security [overview]="o" (changed)="load()" />
+          <app-account-sessions />
         </div>
       } @else {
         <fl-panel title="Profile">

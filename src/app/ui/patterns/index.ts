@@ -9,6 +9,7 @@ export * from './key-value';
 export * from './metric-strip';
 export * from './page-header';
 export * from './panel';
+export * from './qr';
 export * from './states';
 export * from './table';
 export * from './tabs';

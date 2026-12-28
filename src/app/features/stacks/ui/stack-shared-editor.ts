@@ -29,7 +29,7 @@ const ADDRESS = 'address';
               <tr>
                 <th scope="col">What it is</th>
                 <th scope="col">Name in the stack</th>
-                <th scope="col"><span class="fl-sr">Actions</span></th>
+                <th scope="col" class="is-fit"><span class="fl-sr">Actions</span></th>
               </tr>
             </thead>
             <tbody>
@@ -72,7 +72,7 @@ const ADDRESS = 'address';
                       </div>
                     }
                   </td>
-                  <td class="is-num">
+                  <td class="is-fit is-num">
                     @if (!store.sharedLocked() && (!d.hidden || d.gone)) {
                       <button
                         flButton="ghost"
@@ -104,7 +104,7 @@ const ADDRESS = 'address';
                     </div>
                   </td>
                   <td class="text-fl-ink-muted">Suggested</td>
-                  <td class="is-num">
+                  <td class="is-fit is-num">
                     <button
                       flButton
                       size="sm"

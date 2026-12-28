@@ -22,6 +22,8 @@
   scrollbar-width: thin;
 }
 .fl-shell__main {
+  /* Holds what is placed out of sight inside it, or the whole document grows and scrolls. */
+  position: relative;
   flex: 1;
   min-width: 0;
   overflow-y: auto;

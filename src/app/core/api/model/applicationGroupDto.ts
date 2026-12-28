@@ -7,6 +7,7 @@
  * https://openapi-generator.tech
  * Do not edit the class manually.
  */
+import { ApplicationGroupInstallDto } from './applicationGroupInstallDto';
 import { ApplicationResponseDto } from './applicationResponseDto';
 
 
@@ -44,6 +45,10 @@ export interface ApplicationGroupDto {
      * Set when the group is a saved stack, which is only shown with `stacks=true`. It then has no `catalogInstallId`: its applications can come from several places, and removing them is done one component at a time.
      */
     stackId?: string;
+    /**
+     * The installs from the catalog among the components of a saved stack, by the `catalogInstallId` of the component. Only with `stackId`.
+     */
+    installs?: Array<ApplicationGroupInstallDto>;
     /**
      * Id of the primary component within a composed group.
      */

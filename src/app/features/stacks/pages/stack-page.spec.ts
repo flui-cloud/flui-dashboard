@@ -182,7 +182,7 @@ describe('the page of a stack', () => {
     expect(`${options.title} ${options.confirmLabel}`).not.toMatch(/delete|remove/i);
     expect(stacks.dissolve).toHaveBeenCalled();
     expect(said).toHaveBeenCalled();
-    expect(navigate).toHaveBeenCalledWith(['/apps/applications']);
+    expect(navigate).toHaveBeenCalledWith(['/apps/applications'], { replaceUrl: true });
   });
 
   it('shows the instances of a saved stack, and not in a trial area or while it is being made', async () => {

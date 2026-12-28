@@ -196,7 +196,10 @@ export class NewStackPage {
       });
       this.apps.loadApplications().catch(() => undefined);
       this.toast.showSuccess(`${stack.name} is a stack now`);
-      void this.router.navigate(stackLink(stack.id), { queryParams: stackQuery(projectId) });
+      void this.router.navigate(stackLink(stack.id), {
+        queryParams: stackQuery(projectId),
+        replaceUrl: true,
+      });
     } catch (error) {
       this.error.set({
         title: failedTitle(error, 'The stack was not created'),

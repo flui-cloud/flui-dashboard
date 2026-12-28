@@ -33,6 +33,13 @@ export const CONSOLE_NAV: readonly NavGroup[] = [
         keywords: ['home', 'dashboard'],
       },
       {
+        id: 'inbox',
+        label: 'Inbox',
+        link: '/inbox',
+        icon: 'lucideInbox',
+        keywords: ['notifications', 'alerts', 'requests', 'messages'],
+      },
+      {
         id: 'topology',
         label: 'Topology',
         link: '/topology',
@@ -67,7 +74,7 @@ export const CONSOLE_NAV: readonly NavGroup[] = [
         link: '/apps/projects',
         icon: 'lucideFolder',
         count: 'projects',
-        keywords: ['organization', 'workspace', 'team'],
+        keywords: ['organization', 'team'],
       },
       {
         id: 'system',
@@ -273,6 +280,22 @@ export const CONSOLE_NAV: readonly NavGroup[] = [
         link: '/agents',
         icon: 'lucideBot',
         keywords: ['ai', 'assistant', 'automation'],
+      },
+      {
+        id: 'operators',
+        label: 'Operators',
+        link: '/operators',
+        icon: 'lucideRadar',
+        reads: '/operators',
+        keywords: ['on call', 'watch', 'incident', 'automation', 'ai'],
+      },
+      {
+        id: 'workspaces',
+        label: 'Workspaces',
+        link: '/workspaces',
+        icon: 'lucideSquareTerminal',
+        reads: '/workspaces',
+        keywords: ['terminal', 'claude', 'codex', 'coding', 'agent', 'files', 'shell'],
       },
       {
         id: 'security',

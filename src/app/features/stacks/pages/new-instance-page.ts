@@ -348,6 +348,7 @@ export class NewInstancePage {
       }
       await this.router.navigate(instanceLink(made.id), {
         queryParams: stackQuery(stack.projectId),
+        replaceUrl: true,
       });
     } catch (error) {
       const unanswered = isUnanswered(error);

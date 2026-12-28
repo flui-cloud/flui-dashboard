@@ -230,6 +230,6 @@ export class EditPreviewsPage {
   protected async save(): Promise<void> {
     if (!(await this.store.save()) || needsAHand(this.store.saved()!)) return;
     this.toast.showSuccess('The previews are saved');
-    await this.router.navigate(this.back(), { queryParams: this.query() });
+    await this.router.navigate(this.back(), { queryParams: this.query(), replaceUrl: true });
   }
 }

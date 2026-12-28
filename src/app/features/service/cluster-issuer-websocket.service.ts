@@ -47,7 +47,7 @@ export class ClusterIssuerWebSocketService implements OnDestroy {
   }
 
   private ensureConnected(): void {
-    if (this.socket?.connected) return;
+    if (this.socket) return;
 
     const wsUrl = this.appConfig.wsUrl || globalThis.window.location.origin;
     this.socket = io(`${wsUrl}/clusters`, {
@@ -114,7 +114,7 @@ export class ClusterIssuerWebSocketService implements OnDestroy {
 
   ngOnDestroy(): void {
     this.subscribedClusters.forEach((id) => this.unsubscribeFromCluster(id));
-    this.socket?.disconnect();
+    this.wsAuth.close(this.socket);
     this.socket = null;
   }
 }

@@ -10,6 +10,7 @@
 import { ApplicationAccessDto } from './applicationAccessDto';
 import { AppOperationResponseDto } from './appOperationResponseDto';
 import { AvailabilityEntryDto } from './availabilityEntryDto';
+import { AppUdpPortDto } from './appUdpPortDto';
 
 
 export interface ApplicationResponseDto { 
@@ -43,6 +44,10 @@ export interface ApplicationResponseDto {
     scaling: object;
     replicas: number;
     port?: number;
+    /**
+     * Public UDP ports published on the node. Whether each is open: GET /applications/:id/udp-ports.
+     */
+    udpPorts?: Array<AppUdpPortDto> | null;
     currentRevisionId?: string;
     imageRef?: string;
     /**

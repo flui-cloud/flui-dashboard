@@ -1,8 +1,9 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable, InjectionToken, Injector, inject, signal } from '@angular/core';
+import { Injectable, Injector, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ToastService } from '../../shared/services/toast.service';
+import { PAGE_NAVIGATOR } from '../utils/page-navigator';
 import { AppConfigService } from './app-config.service';
 import { AuthService } from './auth.service';
 import { OidcAuthService } from './oidc-auth.service';
@@ -21,12 +22,6 @@ interface FinishAnswer {
   returnTo: string | null;
   linkNonce: string | null;
 }
-
-/** Leaves the dashboard for a provider's page; a token so tests stay on theirs. */
-export const PAGE_NAVIGATOR = new InjectionToken<(url: string) => void>('PAGE_NAVIGATOR', {
-  providedIn: 'root',
-  factory: () => (url: string) => globalThis.window.location.assign(url),
-});
 
 export const RESUME_KEY = 'flui:visitor-resume';
 export const LINK_KEY = 'flui:visitor-link';
@@ -108,7 +103,10 @@ export class VisitorSignInService {
       this.openDialog(resumeTo);
       return;
     }
-    void this.injector.get(OidcAuthService).login();
+    this.injector
+      .get(OidcAuthService)
+      .login({ returnTo: this.router.url })
+      .subscribe({ error: () => this.toast.showError(SIGN_IN_FAILED) });
   }
 
   close(): void {
@@ -203,7 +201,7 @@ export class VisitorSignInService {
 
   private async normalLogin(): Promise<void> {
     this.sandbox.forget();
-    await this.injector.get(OidcAuthService).login();
+    await firstValueFrom(this.injector.get(OidcAuthService).login());
   }
 
   private async finish(flow: string): Promise<void> {
@@ -221,7 +219,7 @@ export class VisitorSignInService {
     if (answer.outcome === 'signin-as-existing') {
       if (answer.linkNonce) write(LINK_KEY, JSON.stringify({ nonce: answer.linkNonce }));
       if (!read(RESUME_KEY) && isSamePagePath(answer.returnTo)) write(RESUME_KEY, answer.returnTo);
-      await this.normalLogin();
+      await this.normalLogin().catch(() => this.toast.showError(SIGN_IN_FAILED));
       return;
     }
     write(RESUME_KEY, null);

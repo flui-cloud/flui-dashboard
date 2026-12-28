@@ -122,6 +122,10 @@ describe('changing the components of a stack', () => {
     element().querySelector<HTMLButtonElement>('[data-testid="save-stack"]')!.click();
     await settle();
     expect(stacks.setComponents).toHaveBeenCalledTimes(1);
+    expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(
+      jasmine.anything(),
+      jasmine.objectContaining({ replaceUrl: true }),
+    );
     expect('sharedDependencies' in stacks.setComponents.calls.mostRecent().args[1]).toBeFalse();
   });
 

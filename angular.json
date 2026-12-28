@@ -38,6 +38,7 @@
               "src/theme/fonts.css",
               "src/theme/tokens.css",
               "src/theme/console.css",
+              "src/theme/app.css",
               "src/styles.scss",
               "node_modules/xterm/css/xterm.css"
             ],
@@ -104,7 +105,12 @@
                 "input": "public"
               }
             ],
-            "styles": ["src/theme/tokens.css", "src/theme/console.css", "src/styles.scss"],
+            "styles": [
+              "src/theme/tokens.css",
+              "src/theme/console.css",
+              "src/theme/app.css",
+              "src/styles.scss"
+            ],
             "scripts": [],
             "codeCoverage": true,
             "codeCoverageExclude": ["src/app/core/api/**", "**/*.spec.ts"],

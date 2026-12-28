@@ -16,7 +16,7 @@ import { StackEditorStore } from '../data/stack-editor.store';
             <tr>
               <th scope="col">Application</th>
               <th scope="col">Name in the stack</th>
-              <th scope="col"><span class="fl-sr">Actions</span></th>
+              <th scope="col" class="is-fit"><span class="fl-sr">Actions</span></th>
             </tr>
           </thead>
           <tbody>
@@ -61,7 +61,7 @@ import { StackEditorStore } from '../data/stack-editor.store';
                     }
                   </div>
                 </td>
-                <td class="is-num">
+                <td class="is-fit is-num">
                   <button
                     flButton="ghost"
                     size="sm"
@@ -95,7 +95,7 @@ import { StackEditorStore } from '../data/stack-editor.store';
                   </div>
                 </td>
                 <td class="text-fl-ink-muted">Suggested</td>
-                <td class="is-num">
+                <td class="is-fit is-num">
                   @if (p.readOnly) {
                     <span class="text-fl-ink-muted">You can only view it</span>
                   } @else {

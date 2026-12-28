@@ -88,13 +88,17 @@ export class AppRuntimeService {
   readonly error = this.errorData.asReadonly();
   readonly rollout = this.rolloutData.asReadonly();
 
+  private wanted: string | null = null;
+
   async loadRuntime(appId: string): Promise<void> {
+    this.wanted = appId;
     this.loadingData.set(true);
     this.errorData.set(null);
     try {
       const result = await firstValueFrom(this.api.appManagementControllerGetRuntimeStatus(appId));
-      this.runtimeData.set(result ?? null);
+      if (this.wanted === appId) this.runtimeData.set(result ?? null);
     } catch (err: unknown) {
+      if (this.wanted !== appId) return;
       this.errorData.set(this.extractErrorMessage(err, 'Failed to load runtime status'));
     } finally {
       this.loadingData.set(false);

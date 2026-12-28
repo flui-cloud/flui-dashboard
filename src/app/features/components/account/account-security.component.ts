@@ -1,13 +1,4 @@
-import {
-  Component,
-  DestroyRef,
-  OnInit,
-  computed,
-  inject,
-  input,
-  output,
-  signal,
-} from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { NgTemplateOutlet } from '@angular/common';
@@ -17,6 +8,7 @@ import { FlField } from '../../../ui/patterns/field';
 import { FlPanel } from '../../../ui/patterns/panel';
 import { FlTable } from '../../../ui/patterns/table';
 import { FlButton } from '../../../ui/primitives/button';
+import { FlQr } from '../../../ui/patterns/qr';
 import { FlStatus } from '../../../ui/primitives/status';
 import {
   AccountOverview,
@@ -26,9 +18,10 @@ import {
   accountErrorMessage,
 } from '../../service/account.service';
 
+import { AccountDevicesComponent } from './account-devices.component';
+
 type Pending =
   | { kind: 'totp'; id: 'totp'; label: string }
-  | { kind: 'passkey' | 'security-key'; id: string; label: string }
   | { kind: 'link'; id: string; label: string; idpId: string; externalUserId: string };
 
 const RULES: Record<string, (pw: string, min: number) => boolean> = {
@@ -46,7 +39,18 @@ export function requirementMet(rule: string, password: string, minLength: number
 @Component({
   selector: 'app-account-security',
   host: { class: 'fl-stack' },
-  imports: [FormsModule, NgTemplateOutlet, FlAlert, FlField, FlPanel, FlTable, FlButton, FlStatus],
+  imports: [
+    FlQr,
+    AccountDevicesComponent,
+    FormsModule,
+    NgTemplateOutlet,
+    FlAlert,
+    FlField,
+    FlPanel,
+    FlTable,
+    FlButton,
+    FlStatus,
+  ],
   templateUrl: './account-security.component.html',
 })
 export class AccountSecurityComponent implements OnInit {
@@ -58,7 +62,6 @@ export class AccountSecurityComponent implements OnInit {
 
   protected readonly policy = signal<PasswordPolicy | null>(null);
   protected readonly totp = signal<TotpRegistration | null>(null);
-  protected readonly totpQr = signal<string | null>(null);
   protected readonly askingTotpPassword = signal(false);
   protected readonly pending = signal<Pending | null>(null);
   protected readonly busy = signal(false);
@@ -72,11 +75,6 @@ export class AccountSecurityComponent implements OnInit {
   protected code = '';
   protected confirmPassword = '';
   protected totpPassword = '';
-
-  protected readonly keys = computed(() => [
-    ...this.overview().security.passkeys.map((k) => ({ ...k, kind: 'passkey' as const })),
-    ...this.overview().security.securityKeys.map((k) => ({ ...k, kind: 'security-key' as const })),
-  ]);
 
   ngOnInit(): void {
     if (this.overview().security.password) {
@@ -119,20 +117,6 @@ export class AccountSecurityComponent implements OnInit {
     this.totpPassword = '';
   }
 
-  private drawQr(uri: string): void {
-    this.totpQr.set(null);
-    import('qrcode')
-      .then((lib) => {
-        const qr = (lib as unknown as { default?: typeof lib }).default ?? lib;
-        return qr.toDataURL(uri, { margin: 1, width: 176, errorCorrectionLevel: 'M' });
-      })
-      .then((url) => this.totpQr.set(url))
-      .catch((error: unknown) => {
-        console.warn('The QR code could not be drawn', error);
-        this.totpQr.set(null);
-      });
-  }
-
   startTotp(): void {
     const password = this.overview().security.password ? this.totpPassword : undefined;
     if (password === '') return;
@@ -146,7 +130,6 @@ export class AccountSecurityComponent implements OnInit {
           this.busy.set(false);
           this.cancelTotp();
           this.totp.set(reg);
-          this.drawQr(reg.uri);
         },
         error: (err) => {
           this.busy.set(false);
@@ -182,12 +165,6 @@ export class AccountSecurityComponent implements OnInit {
     switch (item.kind) {
       case 'totp':
         call = this.account.removeTotp(pw);
-        break;
-      case 'passkey':
-        call = this.account.removePasskey(item.id, pw);
-        break;
-      case 'security-key':
-        call = this.account.removeSecurityKey(item.id, pw);
         break;
       case 'link':
         call = this.account.unlink(

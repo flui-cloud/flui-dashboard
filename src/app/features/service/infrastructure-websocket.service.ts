@@ -70,7 +70,7 @@ export class InfrastructureWebSocketService implements OnDestroy {
   private readonly wsAuth = inject(WebSocketAuthService);
 
   private ensureConnected(): void {
-    if (this.socket?.connected) return;
+    if (this.socket) return;
 
     const wsUrl = this.appConfig.wsUrl || globalThis.window.location.origin;
 
@@ -160,7 +160,7 @@ export class InfrastructureWebSocketService implements OnDestroy {
   }
 
   ngOnDestroy(): void {
-    this.socket?.disconnect();
+    this.wsAuth.close(this.socket);
     this.socket = null;
   }
 }

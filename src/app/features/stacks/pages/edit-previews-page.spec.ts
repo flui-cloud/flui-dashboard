@@ -126,7 +126,10 @@ describe('changing the previews of a stack', () => {
       [STACK, request],
     ]);
     expect(previews.save).toHaveBeenCalledOnceWith(STACK, { ...request, removes: [] });
-    expect(navigate).toHaveBeenCalledWith(['/apps/stacks', 's1', 'previews'], jasmine.anything());
+    expect(navigate).toHaveBeenCalledWith(
+      ['/apps/stacks', 's1', 'previews'],
+      jasmine.objectContaining({ replaceUrl: true }),
+    );
   });
 
   it('needs no yes to turn everything off, and says what stays', async () => {

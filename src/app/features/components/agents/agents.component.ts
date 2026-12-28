@@ -1,8 +1,20 @@
-import { Component, OnDestroy, OnInit, computed, effect, inject, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import {
+  Component,
+  DestroyRef,
+  OnDestroy,
+  OnInit,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { provideIcons } from '@ng-icons/core';
 import { lucideKeyRound } from '@ng-icons/lucide';
 import { AuthService as ApiAuthService } from '../../../core/api/api/auth.service';
+import { LayoutService } from '../../../core/services/layout.service';
 import { PermissionService } from '../../../core/services/permission.service';
 import {
   AgentActivityPage,
@@ -12,18 +24,17 @@ import {
 } from '../../model/agent-activity.models';
 import {
   AgentConcession,
-  AgentProposal,
   ConcessionOperation,
-  ProposalDecision,
+  RequestAnswer,
   ceilingSentence,
   expiredCount,
   standingConcessions,
-  waitingOn,
 } from '../../model/agent-cycle.models';
 import { AgentCycleService } from '../../service/agent-cycle.service';
 import { AgentActivityLogComponent } from './agent-activity-log.component';
 import { AgentConcessionsTableComponent } from './agent-concessions-table.component';
 import { AgentRequestsPanel } from './agent-requests-panel';
+import { AgentRequestsStore, messageOf } from './agent-requests.store';
 import { AgentRevokeDialogComponent } from './agent-revoke-dialog.component';
 import { AgentSkill, AgentSkillService } from '../settings/agent-keys/agent-skill.service';
 import { ConnectAgentComponent } from '../settings/agent-keys/connect-agent.component';
@@ -52,6 +63,7 @@ import {
 @Component({
   selector: 'app-agents',
   imports: [
+    NgTemplateOutlet,
     RouterLink,
     FlPageHeader,
     FlPanel,
@@ -64,7 +76,7 @@ import {
     AgentRevokeDialogComponent,
     ConnectAgentComponent,
   ],
-  providers: [provideIcons({ lucideKeyRound })],
+  providers: [AgentRequestsStore, provideIcons({ lucideKeyRound })],
   template: `
     <div class="fl-page">
       <fl-page-header title="Agents">
@@ -79,11 +91,9 @@ import {
         </ng-container>
       </fl-page-header>
 
-      <app-connect-agent [skill]="skill()" [skillError]="skillError()" />
-
-      <fl-alert tone="info" title="An agent can never do more than you can." data-testid="ceiling">
-        {{ ceiling() }}
-      </fl-alert>
+      @if (!requestsFirst()) {
+        <ng-container *ngTemplateOutlet="intro" />
+      }
 
       @if (returnToAgent(); as state) {
         <fl-alert
@@ -92,28 +102,35 @@ import {
           data-testid="return-to-agent"
         >
           @if (state === 'closing') {
-            It carries on when it retries. This tab closes by itself.
+            Flui does the rest, and your agent reads the result. This tab closes by itself.
           } @else {
-            It carries on when it retries. You can close this tab.
+            Flui does the rest, and your agent reads the result. You can close this tab.
           }
         </fl-alert>
       }
 
-      @if (loadError(); as e) {
+      @if (requests.loadError() ?? loadError(); as e) {
         <fl-alert tone="error" title="Could not load">{{ e }}</fl-alert>
       }
 
       <app-agent-requests-panel
         data-testid="group-waiting"
-        [waiting]="waiting()"
-        [loading]="loading()"
-        [answeredStatus]="answered()?.status ?? null"
+        [waiting]="requests.waiting()"
+        [loading]="requests.loading()"
+        [answered]="requests.answered()"
+        [recent]="requests.recent()"
         [note]="waitingNote()"
-        [deciding]="deciding()"
-        [decideError]="decideError()"
+        [deciding]="requests.busy()"
+        [decideError]="requests.answerError()"
         [keyNames]="keyNames()"
         (decide)="answer($event)"
+        (check)="requests.check($event)"
+        (settle)="requests.settle($event.id, $event.happened)"
       />
+
+      @if (requestsFirst()) {
+        <ng-container *ngTemplateOutlet="intro" />
+      }
 
       <app-agent-concessions-table
         data-testid="group-granted"
@@ -152,6 +169,14 @@ import {
       }
     </div>
 
+    <ng-template #intro>
+      <app-connect-agent [skill]="skill()" [skillError]="skillError()" />
+
+      <fl-alert tone="info" title="An agent can never do more than you can." data-testid="ceiling">
+        {{ ceiling() }}
+      </fl-alert>
+    </ng-template>
+
     @if (revokeTarget(); as target) {
       <app-agent-revoke-dialog
         [concession]="target"
@@ -173,11 +198,13 @@ export class AgentsComponent implements OnInit, OnDestroy {
   private readonly skills = inject(AgentSkillService);
   private readonly currentSurface = inject(CurrentSurfaceService);
   private readonly closeTab = inject(CLOSE_TAB);
+  private readonly destroyed = inject(DestroyRef);
+  protected readonly requests = inject(AgentRequestsStore);
+  private readonly layout = inject(LayoutService);
 
   protected readonly skill = signal<AgentSkill | null>(null);
   protected readonly skillError = signal<string | null>(null);
 
-  private readonly proposals = signal<AgentProposal[]>([]);
   protected readonly concessions = signal<AgentConcession[]>([]);
   protected readonly keyNames = signal<Record<string, string>>({});
 
@@ -193,10 +220,7 @@ export class AgentsComponent implements OnInit, OnDestroy {
 
   protected readonly identityNames = signal<Record<string, string>>({});
 
-  protected readonly loading = signal(true);
   protected readonly loadError = signal<string | null>(null);
-  protected readonly deciding = signal<string | null>(null);
-  protected readonly decideError = signal<string | null>(null);
 
   protected readonly revokeTarget = signal<AgentConcession | null>(null);
   protected readonly running = signal<ConcessionOperation[]>([]);
@@ -204,33 +228,22 @@ export class AgentsComponent implements OnInit, OnDestroy {
   protected readonly revoking = signal<string | null>(null);
   protected readonly revokeError = signal<string | null>(null);
 
-  private readonly followed = signal<string | null>(null);
   private fromAgent = false;
   protected readonly returnToAgent = signal<ReturnToAgentState | null>(null);
   private closeTimer: ReturnType<typeof setTimeout> | null = null;
+
+  /** Whoever came for one request, or has a small screen, meets the requests before anything else. */
+  protected readonly requestsFirst = computed(
+    () => this.layout.phone() || !!this.requests.followedId(),
+  );
 
   protected readonly ceiling = computed(() =>
     ceilingSentence(this.perms.isAdmin(), this.perms.permissions().length),
   );
 
-  protected readonly waiting = computed(() => {
-    const live = waitingOn(this.proposals());
-    const target = this.followed();
-    if (!target) return live;
-    const found = live.find((p) => p.id === target);
-    return found ? [found, ...live.filter((p) => p !== found)] : live;
-  });
-
-  protected readonly answered = computed(() => {
-    const target = this.followed();
-    if (!target) return null;
-    if (this.waiting().some((p) => p.id === target)) return null;
-    return this.proposals().find((p) => p.id === target) ?? null;
-  });
-
   protected readonly waitingNote = computed(() => {
-    const count = this.waiting().length;
-    const stale = expiredCount(this.proposals());
+    const count = this.requests.waiting().length;
+    const stale = expiredCount(this.requests.all());
     const head = count === 1 ? '1 request' : `${count} requests`;
     if (!stale) return head;
     return `${head} · ${stale} expired unanswered`;
@@ -254,17 +267,17 @@ export class AgentsComponent implements OnInit, OnDestroy {
   private readonly surfaceRevision = new AgentsSurfaceRevision();
 
   readonly surface = computed(() => {
-    const target = this.followed();
+    const target = this.requests.followedId();
     const input: AgentsSurfaceInput = {
       ceiling: this.ceiling(),
-      waitingRows: this.waiting().map((proposal): AgentRequestRow => ({
+      waitingRows: this.requests.waiting().map((proposal): AgentRequestRow => ({
         proposal,
         agentName: this.agentName(proposal.keyId),
       })),
-      loadingWaiting: this.loading(),
+      loadingWaiting: this.requests.loading(),
       followedProposalId: target,
-      followedAnsweredStatus: this.answered()?.status ?? null,
-      expiredCount: expiredCount(this.proposals()),
+      followedAnsweredStatus: this.requests.answered()?.status ?? null,
+      expiredCount: expiredCount(this.requests.all()),
       grantRows: standingConcessions(this.concessions()).map((concession): AgentGrantRow => ({
         concession,
         agentName: this.agentName(concession.keyId),
@@ -297,10 +310,12 @@ export class AgentsComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.perms.load();
-    this.followed.set(this.route.snapshot.paramMap.get('proposalId'));
+    this.route.paramMap
+      .pipe(takeUntilDestroyed(this.destroyed))
+      .subscribe((params) => this.requests.follow(params.get('proposalId')));
     this.fromAgent =
       this.route.snapshot.queryParamMap.get(FROM_AGENT_QUERY_PARAM) === FROM_AGENT_VALUE;
-    this.loadProposals();
+    this.requests.load();
     this.loadConcessions();
     this.loadKeyNames();
     this.loadActivity();
@@ -324,21 +339,6 @@ export class AgentsComponent implements OnInit, OnDestroy {
   protected agentName(keyId: string | null | undefined): string | null {
     if (!keyId) return null;
     return this.keyNames()[keyId] ?? null;
-  }
-
-  private loadProposals(): void {
-    this.loading.set(true);
-    this.cycle.listProposals().subscribe({
-      next: (list) => {
-        this.proposals.set(list);
-        this.loading.set(false);
-      },
-      error: (err: unknown) => {
-        this.proposals.set([]);
-        this.loading.set(false);
-        this.loadError.set(messageOf(err, 'What your agents are asking for could not be read.'));
-      },
-    });
   }
 
   private loadConcessions(): void {
@@ -386,20 +386,10 @@ export class AgentsComponent implements OnInit, OnDestroy {
     });
   }
 
-  protected answer(event: { id: string; decision: ProposalDecision }): void {
-    this.deciding.set(event.id);
-    this.decideError.set(null);
-    this.cycle.decide(event.id, event.decision).subscribe({
-      next: () => {
-        this.deciding.set(null);
-        this.loadProposals();
-        this.loadConcessions();
-        if (this.fromAgent && event.id === this.followed()) this.sendBackToAgent();
-      },
-      error: (err: unknown) => {
-        this.deciding.set(null);
-        this.decideError.set(messageOf(err, 'That answer did not go through.'));
-      },
+  protected answer(answer: RequestAnswer): void {
+    this.requests.answer(answer, () => {
+      this.loadConcessions();
+      if (this.fromAgent && answer.id === this.requests.followedId()) this.sendBackToAgent();
     });
   }
 
@@ -454,11 +444,4 @@ export class AgentsComponent implements OnInit, OnDestroy {
       },
     });
   }
-}
-
-function messageOf(err: unknown, fallback: string): string {
-  const message = (err as { error?: { message?: unknown } } | null)?.error?.message;
-  if (typeof message === 'string' && message.trim()) return message;
-  if (Array.isArray(message) && typeof message[0] === 'string') return message[0];
-  return fallback;
 }

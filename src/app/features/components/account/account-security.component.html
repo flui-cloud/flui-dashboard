@@ -135,16 +135,12 @@
         Scan the code with your authenticator app, or add the secret by hand, then type the code it
         shows.
       </p>
-      @if (totpQr(); as qr) {
-        <img
-          [src]="qr"
-          alt="Authenticator app QR code"
-          width="176"
-          height="176"
-          class="self-start rounded-fl-md border border-fl-border bg-fl-surface p-2"
-          data-testid="totp-qr"
-        />
-      }
+      <fl-qr
+        class="self-start"
+        [text]="reg.uri"
+        label="Authenticator app QR code"
+        data-testid="totp-qr"
+      />
       <code
         class="fl-mono block break-all rounded-fl-md border border-fl-border bg-fl-surface-subtle px-3 py-2"
         data-testid="totp-secret"
@@ -211,55 +207,7 @@
   }
 </fl-panel>
 
-@if (keys().length) {
-  <fl-panel
-    title="Passkeys and security keys"
-    [count]="keys().length"
-    [flush]="true"
-    data-testid="keys-card"
-  >
-    <div class="fl-table-wrap">
-      <table flTable density="dense">
-        <thead>
-          <tr>
-            <th scope="col">Name</th>
-            <th scope="col">Type</th>
-            <th scope="col" class="is-fit"><span class="fl-sr">Actions</span></th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (k of keys(); track k.id) {
-            <tr>
-              <td>{{ k.name || 'Unnamed' }}</td>
-              <td class="text-fl-ink-secondary">
-                {{ k.kind === 'passkey' ? 'Passkey' : 'Security key' }}
-              </td>
-              <td class="is-fit">
-                @if (pending()?.id !== k.id) {
-                  <button
-                    flButton="ghost"
-                    size="sm"
-                    type="button"
-                    (click)="ask({ kind: k.kind, id: k.id, label: k.name || 'key' })"
-                  >
-                    Remove
-                  </button>
-                }
-              </td>
-            </tr>
-            @if (pending()?.id === k.id) {
-              <tr>
-                <td colspan="3" class="whitespace-normal">
-                  <ng-container [ngTemplateOutlet]="confirm" />
-                </td>
-              </tr>
-            }
-          }
-        </tbody>
-      </table>
-    </div>
-  </fl-panel>
-}
+<app-account-devices [overview]="overview()" (changed)="changed.emit()" />
 
 @if (overview().security.links.length) {
   <fl-panel

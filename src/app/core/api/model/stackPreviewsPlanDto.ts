@@ -7,13 +7,13 @@
  * https://openapi-generator.tech
  * Do not edit the class manually.
  */
+import { PreviewNoteDto } from './previewNoteDto';
 import { CopyBlockedDto } from './copyBlockedDto';
 import { CopyPlanNeededDto } from './copyPlanNeededDto';
 import { CopyPlanToConfirmDto } from './copyPlanToConfirmDto';
 import { CopyPlanVariableDto } from './copyPlanVariableDto';
 import { PreviewWorkflowChangeDto } from './previewWorkflowChangeDto';
 import { PreviewRemovedNowDto } from './previewRemovedNowDto';
-import { PreviewNoteDto } from './previewNoteDto';
 
 
 export interface StackPreviewsPlanDto { 

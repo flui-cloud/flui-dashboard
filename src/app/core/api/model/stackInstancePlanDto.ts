@@ -7,7 +7,6 @@
  * https://openapi-generator.tech
  * Do not edit the class manually.
  */
-import { CopyNoteDto } from './copyNoteDto';
 import { CopyBlockedDto } from './copyBlockedDto';
 import { CopyPlanRefusalDto } from './copyPlanRefusalDto';
 import { CopyPlanSharedDto } from './copyPlanSharedDto';
@@ -17,6 +16,7 @@ import { CopyPlanToConfirmDto } from './copyPlanToConfirmDto';
 import { CopyPlanVariableDto } from './copyPlanVariableDto';
 import { InstanceLimitsDto } from './instanceLimitsDto';
 import { CopyNeedDto } from './copyNeedDto';
+import { CopyNoteDto } from './copyNoteDto';
 import { CountedInstancesDto } from './countedInstancesDto';
 import { CopyPlanComponentDto } from './copyPlanComponentDto';
 

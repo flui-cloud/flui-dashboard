@@ -1,0 +1,27 @@
+.fl-qr {
+  display: block;
+  width: 224px;
+  aspect-ratio: 1;
+  box-sizing: border-box;
+  padding: 8px;
+  border: 1px solid var(--fl-border);
+  border-radius: 24px;
+  /* Readers want dark on light, whatever the page around it. */
+  background: #ffffff;
+}
+.fl-qr svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.fl-qr__dots {
+  fill: #0f1724;
+}
+.fl-qr__ring {
+  fill: none;
+  stroke: #2451c9;
+  stroke-width: 1;
+}
+.fl-qr__eye {
+  fill: #2451c9;
+}

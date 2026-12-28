@@ -1,0 +1,192 @@
+.fl-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+  gap: var(--fl-space-4);
+  align-items: start;
+}
+.fl-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--fl-space-4);
+  padding: var(--fl-space-4);
+  border: 1px solid var(--fl-border);
+  border-radius: var(--fl-radius-lg);
+  background: var(--fl-surface);
+  min-width: 0;
+}
+.fl-card__top {
+  display: flex;
+  align-items: center;
+  gap: var(--fl-space-3);
+  min-width: 0;
+}
+.fl-card__name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--fl-ink);
+}
+.fl-disc {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--fl-surface-subtle);
+  color: var(--fl-ink-muted);
+}
+.fl-disc--success {
+  background: color-mix(in srgb, var(--fl-success) 12%, var(--fl-surface));
+  color: var(--fl-success);
+}
+.fl-disc--warning {
+  background: var(--fl-warning-bg);
+  color: var(--fl-warning-text);
+}
+.fl-disc--error {
+  background: var(--fl-danger-bg);
+  color: var(--fl-danger);
+}
+.fl-disc--progress {
+  background: var(--fl-accent-soft);
+  color: var(--fl-accent);
+}
+.fl-disc--progress ng-icon[name='lucideLoaderCircle'],
+.fl-disc--progress .is-turning {
+  animation: fl-spin 1s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fl-disc--progress .is-turning {
+    animation: none;
+  }
+}
+.fl-can {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--fl-surface-subtle);
+  color: var(--fl-ink-secondary);
+  font-size: 12.5px;
+  line-height: 18px;
+}
+.fl-gauge {
+  display: grid;
+  grid-template-columns: 16px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--fl-ink-muted);
+}
+.fl-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--fl-space-3);
+}
+.fl-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 76px;
+  padding: 12px;
+  border: 1px solid var(--fl-border-input);
+  border-radius: var(--fl-radius-lg);
+  background: var(--fl-surface);
+  color: var(--fl-ink-secondary);
+  font: inherit;
+  font-size: 13px;
+  line-height: 18px;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.fl-choice[aria-pressed='true'] {
+  border-color: var(--fl-accent);
+  box-shadow: inset 0 0 0 1px var(--fl-accent);
+  background: var(--fl-accent-row);
+  color: var(--fl-accent);
+  font-weight: 600;
+}
+.fl-choice:focus-visible {
+  outline: 2px solid var(--fl-accent);
+  outline-offset: 2px;
+}
+.fl-more > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fl-ink-secondary);
+  cursor: pointer;
+  list-style: none;
+}
+.fl-more > summary::-webkit-details-marker {
+  display: none;
+}
+.fl-more[open] > summary .is-chevron {
+  transform: rotate(90deg);
+}
+.fl-trail {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fl-trail__step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: var(--fl-space-3);
+  padding-bottom: var(--fl-space-5);
+}
+.fl-trail__step:last-child {
+  padding-bottom: 0;
+}
+.fl-trail__step:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  top: 44px;
+  bottom: 4px;
+  left: 19px;
+  width: 2px;
+  background: var(--fl-border);
+}
+.fl-trail__body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 2px;
+  min-width: 0;
+}
+.fl-trail__what {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--fl-ink-muted);
+}
+.fl-trail__text {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 21px;
+  color: var(--fl-ink);
+}
+.fl-answer {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--fl-space-3);
+  max-width: 420px;
+}
+.fl-answer .fl-btn {
+  height: 46px;
+  font-size: 15px;
+}
