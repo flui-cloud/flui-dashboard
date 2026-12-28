@@ -6,6 +6,7 @@ import { DashboardService } from '../../service/dashboard.service';
 import { PermissionService } from '../../../core/services/permission.service';
 import { SandboxService } from '../../../core/services/sandbox.service';
 import { ApplicationService } from '../../service/application.service';
+import { StackAccess } from '../../stacks/data/stack-access';
 import { DashboardHomeHeaderComponent } from './dashboard-home-header.component';
 
 describe('DashboardHomeHeaderComponent', () => {
@@ -42,6 +43,7 @@ describe('DashboardHomeHeaderComponent', () => {
         { provide: PermissionService, useValue: { hasSection: (s: string) => s === 'deploy' } },
         { provide: SandboxService, useValue: { inSandbox, guest } },
         { provide: ApplicationService, useValue: { applicationGroups: groups } },
+        { provide: StackAccess, useValue: { mayCreate: signal(false), mayImport: signal(false) } },
       ],
     }).compileComponents();
     fixture = TestBed.createComponent(DashboardHomeHeaderComponent);

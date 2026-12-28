@@ -30,6 +30,11 @@ import { FlButton } from '../../../ui/primitives/button';
 import { FlStatus } from '../../../ui/primitives/status';
 import { PROVIDER_STATUS, providerState } from './provider-presentation';
 import { errorMessageOf } from './provider-credentials';
+import { PermissionService } from '../../../core/services/permission.service';
+import { SandboxService } from '../../../core/services/sandbox.service';
+import { takesUseKeys } from '../../service/provider-use-keys.service';
+import { ProviderDnsKeyPanel } from './provider-dns-key-panel';
+import { ProviderStorageKeyPanel } from './provider-storage-key-panel';
 
 @Component({
   selector: 'provider-manage',
@@ -43,6 +48,8 @@ import { errorMessageOf } from './provider-credentials';
     ProviderInferencePanelComponent,
     ProviderHealthPanel,
     ProviderDetailsPanel,
+    ProviderDnsKeyPanel,
+    ProviderStorageKeyPanel,
     FlBreadcrumb,
     FlPageHeader,
     FlPanel,
@@ -156,6 +163,20 @@ import { errorMessageOf } from './provider-credentials';
             />
             <app-provider-health-panel [health]="health()" [checking]="isCheckingHealth()" />
           </div>
+          @if (keyedProvider(); as keyed) {
+            <div class="fl-grid-2 items-start">
+              <app-provider-storage-key-panel
+                [provider]="keyed"
+                [canChange]="mayChangeKeys()"
+                [accountKeyVersion]="accountKeyVersion()"
+              />
+              <app-provider-dns-key-panel
+                [provider]="keyed"
+                [canChange]="mayChangeKeys()"
+                [accountKeyVersion]="accountKeyVersion()"
+              />
+            </div>
+          }
           <provider-regions-panel [provider]="p" [configuration]="configuration()!" />
           <provider-inference-panel [providerId]="providerId()" />
           <app-provider-details-panel [provider]="p" [configuration]="configuration()!" />
@@ -170,6 +191,8 @@ export class ProviderManageComponent implements OnInit, OnDestroy {
   private readonly providersService = inject(ProvidersService);
   private readonly currentSurface = inject(CurrentSurfaceService);
   private readonly confirm = inject(ConfirmService);
+  private readonly permissions = inject(PermissionService);
+  private readonly sandbox = inject(SandboxService);
 
   protected providerId = signal<string>('');
   protected isLoading = signal<boolean>(true);
@@ -185,6 +208,21 @@ export class ProviderManageComponent implements OnInit, OnDestroy {
 
   protected configuration = computed<ProviderConfigurationDto | undefined>(() =>
     this.providersService.configuredProviders().find((c) => c.provider === this.providerId()),
+  );
+
+  protected readonly keyedProvider = computed(() => {
+    const id = this.providerId();
+    return takesUseKeys(id) ? id : null;
+  });
+
+  protected readonly accountKeyVersion = signal(0);
+
+  protected readonly mayChangeKeys = computed(
+    () =>
+      this.permissions.can('cluster:manage') &&
+      this.permissions.can('installation:keys') &&
+      !this.permissions.isSectionReadOnly('providers') &&
+      this.sandbox.levelOf('providers') === 'full',
   );
 
   protected readonly status = computed(() => {
@@ -250,7 +288,7 @@ export class ProviderManageComponent implements OnInit, OnDestroy {
   }
 
   onConfigUpdated(_config: ProviderConfigurationDto): void {
-    return;
+    this.accountKeyVersion.update((version) => version + 1);
   }
 
   protected onAction(id: string): void {

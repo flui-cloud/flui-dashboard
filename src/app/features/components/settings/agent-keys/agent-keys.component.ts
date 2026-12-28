@@ -100,6 +100,9 @@ import { ConnectAgentComponent } from './connect-agent.component';
           [updateProjectsError]="updateProjectsError()"
           [updatingScopes]="updatingScopes()"
           [updateScopesError]="updateScopesError()"
+          [updatingTemporaryLimit]="updatingTemporaryLimit()"
+          [temporaryLimitError]="temporaryLimitError()"
+          (updateTemporaryLimit)="updateTemporaryLimit($event)"
           (updateScopes)="updateScopes($event)"
           (revoke)="revokeKey($event)"
           (updateApplications)="updateApplications($event)"
@@ -131,6 +134,8 @@ export class AgentKeysComponent implements OnInit {
   protected readonly updateProjectsError = signal<string | null>(null);
   protected readonly updatingScopes = signal<string | null>(null);
   protected readonly updateScopesError = signal<string | null>(null);
+  protected readonly updatingTemporaryLimit = signal<string | null>(null);
+  protected readonly temporaryLimitError = signal<{ keyId: string; message: string } | null>(null);
   protected readonly skill = signal<AgentSkill | null>(null);
   protected readonly skillError = signal<string | null>(null);
 
@@ -207,9 +212,14 @@ export class AgentKeysComponent implements OnInit {
       ...(req.expiresAt ? { expiresAt: req.expiresAt } : {}),
       ...(req.applicationIds ? { applicationIds: req.applicationIds } : {}),
       ...(req.projectIds ? { projectIds: req.projectIds } : {}),
+      ...(req.temporaryInstancesOnly ? { temporaryInstancesOnly: true } : {}),
     };
     this.api.apiKeysControllerCreateApiKey(body).subscribe({
       next: (result) => {
+        if (req.temporaryInstancesOnly && !result.temporaryInstancesOnly) {
+          this.giveBack(result);
+          return;
+        }
         this.minting.set(false);
         this.minted.set(result);
         this.mint()?.reset();
@@ -219,6 +229,22 @@ export class AgentKeysComponent implements OnInit {
         this.minting.set(false);
         this.mintError.set(messageOf(err, 'The key could not be created.'));
       },
+    });
+  }
+
+  /** An older API ignores a limit it does not know: a key wider than asked is never handed over. */
+  private giveBack({ id, name }: CreateApiKeyResultDto): void {
+    const settle = (message: string): void => {
+      this.minting.set(false);
+      this.mintError.set(message);
+      this.loadKeys();
+    };
+    const why = 'This Flui cannot limit a key to temporary instances yet.';
+    this.api.apiKeysControllerRevokeApiKey(id).subscribe({
+      next: () =>
+        settle(`${why} The key was revoked at once. Update Flui, or leave that limit off.`),
+      error: () =>
+        settle(`${why} Revoke ${name} in the list below: it reaches further than asked.`),
     });
   }
 
@@ -278,6 +304,26 @@ export class AgentKeysComponent implements OnInit {
           this.updateProjectsError.set(
             messageOf(err, `${event.key.name}'s projects could not be updated.`),
           );
+        },
+      });
+  }
+
+  protected updateTemporaryLimit({ key, only }: { key: ApiKeyResponseDto; only: boolean }): void {
+    this.updatingTemporaryLimit.set(key.id);
+    this.temporaryLimitError.set(null);
+    this.api
+      .apiKeysControllerUpdateApiKeyTemporaryInstances(key.id, { temporaryInstancesOnly: only })
+      .subscribe({
+        next: () => {
+          this.updatingTemporaryLimit.set(null);
+          this.loadKeys();
+        },
+        error: (err: unknown) => {
+          this.updatingTemporaryLimit.set(null);
+          this.temporaryLimitError.set({
+            keyId: key.id,
+            message: messageOf(err, `The limit of ${key.name} could not be changed.`),
+          });
         },
       });
   }

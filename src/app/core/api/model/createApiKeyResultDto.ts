@@ -48,6 +48,10 @@ export interface CreateApiKeyResultDto {
      */
     projectIds?: Array<string>;
     /**
+     * True for a key that may change only temporary instances and what they run, and only reads everything else.
+     */
+    temporaryInstancesOnly: boolean;
+    /**
      * Plaintext API key — shown only once at creation time.
      */
     key: string;

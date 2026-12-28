@@ -3,6 +3,7 @@ import { firstValueFrom } from 'rxjs';
 import { ImageRegistryService } from '../../core/api/api/imageRegistry.service';
 import { ImageResponseDto } from '../../core/api/model/imageResponseDto';
 import { GhcrTagDto } from '../../core/api/model/ghcrTagDto';
+import { LostRevisionDto } from '../../core/api/model/lostRevisionDto';
 import { isSandboxRefusal, sandboxFailureMessage } from '../../core/services/sandbox.service';
 
 @Injectable({
@@ -151,11 +152,16 @@ export class ImageRegistryFeatureService {
     }
   }
 
-  async deleteGhcrVersion(appId: string, versionId: number, force = false): Promise<void> {
-    await firstValueFrom(
+  async deleteGhcrVersion(
+    appId: string,
+    versionId: number,
+    force = false,
+  ): Promise<LostRevisionDto[]> {
+    const answer = await firstValueFrom(
       this.api.imageRegistryControllerDeleteGhcrVersion(appId, versionId, force ? 'true' : 'false'),
     );
     this.ghcrTagsList.update((tags) => tags.filter((t) => t.versionId !== versionId));
+    return answer?.cannotRestore ?? [];
   }
 
   async redeployGhcrTag(

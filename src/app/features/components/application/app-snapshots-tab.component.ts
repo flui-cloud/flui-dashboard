@@ -419,11 +419,12 @@ export class AppSnapshotsTabComponent implements OnInit, OnDestroy {
     try {
       const result = await this.snapshotsService.restore(id, snap.exportId);
       if (!result) return;
-      if (restoreAndSwap) {
-        await this.snapshotsService.swap(id, snap.sourcePvcName ?? 'data', result.newPvcName);
-      }
+      const isRefused =
+        restoreAndSwap &&
+        !(await this.snapshotsService.swap(id, snap.sourcePvcName ?? 'data', result.newPvcName));
       this.pendingRestore.set(null);
-      await this.snapshotsService.loadForApp(id);
+      // Reading the list again would clear why it was refused.
+      if (!isRefused) await this.snapshotsService.loadForApp(id);
       await this.snapshotsService.loadSpare(id);
     } finally {
       this.restoring.set(false);

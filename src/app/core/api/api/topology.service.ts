@@ -42,14 +42,15 @@ export class TopologyService extends BaseService {
      * Powers the dashboard topology. Refreshed every 10s and narrowed to the clusters and applications the caller may read.
      * @endpoint get /api/v1/topology
      * @param system Include the apps Flui itself runs; shown only to callers who see every cluster
+     * @param stacks Group the apps by saved stack where there is one. Left out, they are grouped by install only.
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      * @param options additional options
      */
-    public topologyControllerGetTopology(system?: string, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<TopologyResponseDto>;
-    public topologyControllerGetTopology(system?: string, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<TopologyResponseDto>>;
-    public topologyControllerGetTopology(system?: string, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<TopologyResponseDto>>;
-    public topologyControllerGetTopology(system?: string, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+    public topologyControllerGetTopology(system?: string, stacks?: string, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<TopologyResponseDto>;
+    public topologyControllerGetTopology(system?: string, stacks?: string, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<TopologyResponseDto>>;
+    public topologyControllerGetTopology(system?: string, stacks?: string, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<TopologyResponseDto>>;
+    public topologyControllerGetTopology(system?: string, stacks?: string, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
 
         let localVarQueryParameters = new OpenApiHttpParams(this.encoder);
 
@@ -57,6 +58,15 @@ export class TopologyService extends BaseService {
             localVarQueryParameters,
             'system',
             <any>system,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'stacks',
+            <any>stacks,
             QueryParamStyle.Form,
             true,
         );
@@ -108,17 +118,18 @@ export class TopologyService extends BaseService {
 
     /**
      * Live topology change stream (Server-Sent Events)
-     * Emits app.status_changed, app.scaled, app.deployed, app.removed, server.added, server.removed, server.capacity (every 30s, changed servers only), links.changed, plus a heartbeat every 15s. Narrowed to what the caller may read. Connect after GET /topology and patch the snapshot.
+     * Emits app.status_changed, app.scaled, app.deployed, app.removed, server.added, server.removed, server.capacity (every 30s, changed servers only), links.changed, app.stack_changed (only with stacks&#x3D;true), plus a heartbeat every 15s. Narrowed to what the caller may read. Connect after GET /topology and patch the snapshot.
      * @endpoint get /api/v1/topology/stream
      * @param system 
+     * @param stacks The same value the snapshot was asked with.
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      * @param options additional options
      */
-    public topologyControllerStream(system?: string, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<TopologyStreamMessageDto>;
-    public topologyControllerStream(system?: string, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<TopologyStreamMessageDto>>;
-    public topologyControllerStream(system?: string, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<TopologyStreamMessageDto>>;
-    public topologyControllerStream(system?: string, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+    public topologyControllerStream(system?: string, stacks?: string, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<TopologyStreamMessageDto>;
+    public topologyControllerStream(system?: string, stacks?: string, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<TopologyStreamMessageDto>>;
+    public topologyControllerStream(system?: string, stacks?: string, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<TopologyStreamMessageDto>>;
+    public topologyControllerStream(system?: string, stacks?: string, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
 
         let localVarQueryParameters = new OpenApiHttpParams(this.encoder);
 
@@ -126,6 +137,15 @@ export class TopologyService extends BaseService {
             localVarQueryParameters,
             'system',
             <any>system,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'stacks',
+            <any>stacks,
             QueryParamStyle.Form,
             true,
         );

@@ -20,6 +20,14 @@ export interface AppAuditEventSummaryDto {
      */
     revisionNumber?: number;
     imageRef?: string;
+    /**
+     * Digest (sha256:...) of the image a deploy or a rollback ran. Null when it is not known.
+     */
+    imageDigest?: string | null;
+    /**
+     * Commit that image was built from, when it is on record.
+     */
+    commitSha?: string | null;
     createdAt: string;
 }
 export namespace AppAuditEventSummaryDto {

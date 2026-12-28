@@ -12,12 +12,12 @@ import { ApplicationResponseDto } from './applicationResponseDto';
 
 export interface ApplicationGroupDto { 
     /**
-     * Group identity: the CatalogInstall id for composed groups, the application id for standalone.
+     * Group identity: the CatalogInstall id for composed groups, the stack id for a saved stack (only with `stacks=true`), the application id for standalone.
      */
     id: string;
     type: ApplicationGroupDto.TypeEnum;
     /**
-     * Bundle display name (e.g. \"Nextcloud\") for composed groups, or the app name for standalone.
+     * Stack display name (e.g. \"Nextcloud\") for composed groups, or the app name for standalone.
      */
     name: string;
     slug: string;
@@ -28,7 +28,7 @@ export interface ApplicationGroupDto {
     category: ApplicationGroupDto.CategoryEnum;
     clusterId: string;
     /**
-     * Public URL of the primary component, when the bundle exposes one.
+     * Public URL of the primary component, when the stack exposes one.
      */
     url?: string;
     /**
@@ -40,6 +40,10 @@ export interface ApplicationGroupDto {
      */
     catalogSlug?: string;
     catalogInstallId?: string;
+    /**
+     * Set when the group is a saved stack, which is only shown with `stacks=true`. It then has no `catalogInstallId`: its applications can come from several places, and removing them is done one component at a time.
+     */
+    stackId?: string;
     /**
      * Id of the primary component within a composed group.
      */

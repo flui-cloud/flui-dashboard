@@ -11,12 +11,16 @@
 
 export interface TopologyStackDto { 
     /**
-     * The catalog install id, or `app:<appId>` for a standalone app
+     * The catalog install id, the saved stack id (only with `stacks=true`), or `app:<appId>` for a standalone app
      */
     id: string;
     clusterId: string;
     name: string;
     type: TopologyStackDto.TypeEnum;
+    /**
+     * Set when somebody saved this group as a stack, only with `stacks=true`. Absent for a catalog install or an app on its own.
+     */
+    savedStackId?: string;
     primaryAppId: string;
     appIds: Array<string>;
     /**

@@ -9,6 +9,7 @@ import {
 import type { AppCoverageRow } from '../../service/fleet.service';
 import type { Project } from '../../model/project.model';
 import { isTool } from '../../model/workload-list';
+import type { Mark } from '../../stacks/data/real-data';
 import { Tone, providerChip, relativeTime } from '../dashboard/home-state';
 
 export type ListView = 'all' | 'running' | 'attention' | 'no_backup';
@@ -30,6 +31,8 @@ export interface ListRowContext {
   /** Null when the backup read did not answer: the column then says nothing. */
   coverage: ReadonlyMap<string, AppCoverageRow> | null;
   partOf?: { id: string; name: string } | null;
+  /** By stack, for those made with data of another. */
+  realData?: ReadonlyMap<string, Mark>;
   now?: number;
 }
 
@@ -40,6 +43,10 @@ export interface ListRow {
   statusLabel: string;
   subtitle: { text: string; tone: Tone; href: string | null };
   bundle: string | null;
+  /** What a saved stack is made of, each with a row of its own; empty for anything else. */
+  children: ListRow[];
+  /** Set for a stack made with data of another. */
+  realData: Mark | null;
   tool: boolean;
   partOf: { id: string; name: string } | null;
   project: Project | null;
@@ -90,6 +97,10 @@ export function primaryOf(group: AppGroupView): Application | undefined {
 }
 
 export function originOf(app: Application | undefined, group?: AppGroupView): string {
+  if (group?.units) {
+    const origins = new Set(group.units.map((unit) => originOf(primaryOf(unit), unit)));
+    return origins.size === 1 ? [...origins][0] : 'Several';
+  }
   if (!app) return '—';
   if (group?.catalogSlug || group?.catalogInstallId || app.catalogSlug || app.catalogInstallId) {
     return 'Catalog';
@@ -243,9 +254,10 @@ function subtitleOf({
   endpointBroken,
 }: SubtitleInput): ListRow['subtitle'] {
   if (ATTENTION_STATUSES.has(status)) {
-    const reason = failureReason(primary);
+    const failing = group.units && group.components.find((c) => c.status === status);
+    const reason = failureReason(failing ?? primary);
     return {
-      text: [getStatusLabel(status), reason].filter(Boolean).join(' · '),
+      text: [getStatusLabel(status), failing?.name, reason].filter(Boolean).join(' · '),
       tone: statusTone(status),
       href: null,
     };
@@ -297,9 +309,22 @@ function rowTone(status: string, attention: boolean): Tone {
   return status === ApplicationStatusEnum.Failed ? 'danger' : 'warn';
 }
 
-function bundleLabel(composed: boolean, version: string | null | undefined): string | null {
-  if (!composed) return null;
-  return version ? `Bundle · v${version}` : 'Bundle';
+function bundleLabel(group: AppGroupView, version: string | null | undefined): string | null {
+  if (group.units) {
+    return `Stack · ${group.units.length} component${group.units.length === 1 ? '' : 's'}`;
+  }
+  if (group.type !== 'composed') return null;
+  return version ? `Stack · v${version}` : 'Stack';
+}
+
+function releasedAtOf(group: AppGroupView, primary: Application | undefined): string {
+  const released = group.units
+    ? group.components
+        .map((c) => c.lastDeployedAt)
+        .filter((d): d is string => !!d)
+        .sort((a, b) => b.localeCompare(a))[0]
+    : primary?.lastDeployedAt;
+  return released ?? group.createdAt;
 }
 
 export function buildListRow(group: AppGroupView, ctx: ListRowContext): ListRow {
@@ -333,7 +358,7 @@ export function buildListRow(group: AppGroupView, ctx: ListRowContext): ListRow 
   const usageTitle = usageTitleOf(cpu, memory, composed);
 
   const backup = backupOf(group, ctx.coverage, now);
-  const releasedAt = primary?.lastDeployedAt ?? group.createdAt;
+  const releasedAt = releasedAtOf(group, primary);
   const version = primary?.catalogVersion;
 
   return {
@@ -342,7 +367,9 @@ export function buildListRow(group: AppGroupView, ctx: ListRowContext): ListRow 
     tone: rowTone(status, attention),
     statusLabel: getStatusLabel(status),
     subtitle,
-    bundle: bundleLabel(composed, version),
+    bundle: bundleLabel(group, version),
+    children: (group.units ?? []).map((unit) => buildListRow(unit, { ...ctx, partOf: null })),
+    realData: (group.stackId && ctx.realData?.get(group.stackId)) || null,
     tool: isTool(primary),
     partOf: ctx.partOf ?? null,
     project: ctx.project,
@@ -364,7 +391,13 @@ export function buildListRow(group: AppGroupView, ctx: ListRowContext): ListRow 
     attention,
     noBackup: backup.noBackup,
     running: status === ApplicationStatusEnum.Running,
-    searchText: [group.name, host, primary?.imageRef ?? '', ...group.components.map((c) => c.slug)]
+    searchText: [
+      group.name,
+      host,
+      primary?.imageRef ?? '',
+      ...group.components.map((c) => c.slug),
+      ...(group.units ?? []).map((unit) => unit.name),
+    ]
       .join(' ')
       .toLowerCase(),
   };

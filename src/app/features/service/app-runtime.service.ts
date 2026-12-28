@@ -205,7 +205,9 @@ export class AppRuntimeService {
       this.watchRollout(appId, 'scale');
       return true;
     } catch (err: unknown) {
-      this.errorData.set(this.extractErrorMessage(err, 'Failed to update replicas'));
+      const message = this.extractErrorMessage(err, 'Failed to update replicas');
+      this.errorData.set(message);
+      this.toast.showError({ title: 'Replicas not changed', message });
       return false;
     } finally {
       this.savingReplicasData.set(false);
@@ -221,7 +223,9 @@ export class AppRuntimeService {
       this.watchRollout(appId, 'restart');
       return true;
     } catch (err: unknown) {
-      this.errorData.set(this.extractErrorMessage(err, 'Failed to restart application'));
+      const message = this.extractErrorMessage(err, 'Failed to restart application');
+      this.errorData.set(message);
+      this.toast.showError({ title: 'Not restarted', message });
       return false;
     } finally {
       this.savingRestartData.set(false);

@@ -7,10 +7,20 @@
  * https://openapi-generator.tech
  * Do not edit the class manually.
  */
+import { KeptServiceDto } from './keptServiceDto';
+import { RemovedServiceDto } from './removedServiceDto';
 import { DeployOperationDto } from './deployOperationDto';
 
 
 export interface DeleteApplicationResponseDto { 
     operation: DeployOperationDto;
+    /**
+     * Databases and other services the application created for itself, removed with it together with their data.
+     */
+    servicesRemoved: Array<RemovedServiceDto>;
+    /**
+     * Services the application created for itself that are left running, with their data.
+     */
+    servicesKept: Array<KeptServiceDto>;
 }
 

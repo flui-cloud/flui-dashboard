@@ -11,7 +11,9 @@ function stacksWith(stacks: TopologyStackDto[], apps: TopologyAppDto[]): Topolog
     const members = stack.appIds.map((id) => byId.get(id)).filter((a): a is TopologyAppDto => !!a);
     if (!members.length) return [];
     const status = SEVERITY.find((s) => members.some((a) => a.status === s)) ?? 'running';
-    return [{ ...stack, appIds: members.map((a) => a.id), status }];
+    const appIds = members.map((a) => a.id);
+    const primaryAppId = appIds.includes(stack.primaryAppId) ? stack.primaryAppId : appIds[0];
+    return [{ ...stack, primaryAppId, appIds, status }];
   });
 }
 
@@ -46,29 +48,60 @@ function withCapacities(
   };
 }
 
-/** A new or redeployed app, in its stack: an existing one gains it, a new one is made for it. */
-function withDeployed(topology: TopologyResponseDto, app: TopologyAppDto): TopologyResponseDto {
+/** An app in its stack: one on the map gains it, and a new one is made for it. */
+function placed(
+  topology: TopologyResponseDto,
+  app: TopologyAppDto,
+  made: Pick<TopologyStackDto, 'name' | 'type' | 'savedStackId'>,
+): TopologyResponseDto {
   const others = topology.apps.filter((a) => a.id !== app.id);
   const known = topology.stacks.some((s) => s.id === app.stackId);
+  const elsewhere = topology.stacks.map((s) =>
+    s.id !== app.stackId && s.appIds.includes(app.id)
+      ? { ...s, appIds: s.appIds.filter((id) => id !== app.id) }
+      : s,
+  );
   const stacks = known
-    ? topology.stacks.map((s) =>
+    ? elsewhere.map((s) =>
         s.id === app.stackId && !s.appIds.includes(app.id)
           ? { ...s, appIds: [...s.appIds, app.id] }
           : s,
       )
     : [
-        ...topology.stacks,
+        ...elsewhere,
         {
           id: app.stackId,
           clusterId: app.clusterId,
-          name: app.displayName,
-          type: 'standalone' as const,
+          ...made,
           primaryAppId: app.id,
           appIds: [app.id],
           status: app.status,
         },
       ];
   return withApps({ ...topology, stacks }, [...others, app]);
+}
+
+/** Somebody grouped the app, took it out, or gave its stack another name. */
+function withStackChange(
+  topology: TopologyResponseDto,
+  { appId, stackId, stackName, stackSaved }: TopologyEvent['data'],
+): TopologyResponseDto {
+  const app = topology.apps.find((a) => a.id === appId);
+  if (!app || !stackId) return topology;
+  const name = stackName ?? app.displayName;
+  const moved = placed(
+    topology,
+    { ...app, stackId },
+    {
+      name,
+      type: stackSaved || !stackId.startsWith('app:') ? 'composed' : 'standalone',
+      ...(stackSaved ? { savedStackId: stackId } : {}),
+    },
+  );
+  return {
+    ...moved,
+    stacks: moved.stacks.map((s) => (s.id === stackId && s.name !== name ? { ...s, name } : s)),
+  };
 }
 
 /** The snapshot after one change from the stream; the same object when nothing applies. */
@@ -89,7 +122,11 @@ export function applyTopologyEvent(
         scalingNote: data.scalingNote ?? null,
       });
     case 'app.deployed':
-      return data.app ? withDeployed(topology, data.app) : topology;
+      return data.app
+        ? placed(topology, data.app, { name: data.app.displayName, type: 'standalone' })
+        : topology;
+    case 'app.stack_changed':
+      return withStackChange(topology, data);
     case 'app.removed':
       return data.appId
         ? withApps(

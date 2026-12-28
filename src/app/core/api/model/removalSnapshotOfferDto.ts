@@ -13,6 +13,10 @@ export interface RemovalSnapshotOfferDto {
     serviceName: string;
     block: string;
     /**
+     * Pass it back in `services` when asking for the removal: a service that appeared in the meantime is then left.
+     */
+    installId?: string;
+    /**
      * The application row of the attached block.
      */
     applicationId: string;

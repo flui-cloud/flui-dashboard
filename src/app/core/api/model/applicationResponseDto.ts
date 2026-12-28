@@ -14,6 +14,10 @@ import { AvailabilityEntryDto } from './availabilityEntryDto';
 
 export interface ApplicationResponseDto { 
     id: string;
+    /**
+     * Only after a change to the settings: they were saved, but the release that would apply them was not started, and this says why.
+     */
+    notApplied?: string;
     name: string;
     slug: string;
     description?: string;
@@ -142,13 +146,21 @@ export interface ApplicationResponseDto {
      */
     catalogVersion?: string;
     /**
-     * Set only within a composed-app group response: true for the component that is the face of the bundle (owns the public endpoint). Undefined in flat listings.
+     * Set only within a composed-app group response: true for the component that is the face of the stack (owns the public endpoint). Undefined in flat listings.
      */
     isPrimary?: boolean;
     /**
-     * Set only within a composed-app group response: the bundle display name (e.g. \"Nextcloud\") this component belongs to. Undefined in flat listings.
+     * Set only within a composed-app group response: the stack display name (e.g. \"Nextcloud\") this component belongs to. Undefined in flat listings.
      */
     composedAppName?: string;
+    /**
+     * Set only within a saved stack in the grouped response: the name this component has in the stack. Undefined in flat listings.
+     */
+    componentName?: string;
+    /**
+     * The temporary instance of a stack this application was made for. Undefined for a permanent one.
+     */
+    stackInstanceId?: string;
     /**
      * Present on the read paths the interface drives (one application, and a cluster’s list). Absent elsewhere rather than guessed.
      */

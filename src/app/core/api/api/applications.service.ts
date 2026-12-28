@@ -35,6 +35,10 @@ import { ApplicationResponseDto } from '../model/applicationResponseDto';
 // @ts-ignore
 import { AvailableVersionsResponseDto } from '../model/availableVersionsResponseDto';
 // @ts-ignore
+import { BuildReportingDto } from '../model/buildReportingDto';
+// @ts-ignore
+import { BuildReportingRepairDto } from '../model/buildReportingRepairDto';
+// @ts-ignore
 import { CreateApplicationDto } from '../model/createApplicationDto';
 // @ts-ignore
 import { CreateApplicationResponseDto } from '../model/createApplicationResponseDto';
@@ -49,9 +53,17 @@ import { DeployFromYamlDto } from '../model/deployFromYamlDto';
 // @ts-ignore
 import { DeployFromYamlResponseDto } from '../model/deployFromYamlResponseDto';
 // @ts-ignore
+import { PromoteApplicationDto } from '../model/promoteApplicationDto';
+// @ts-ignore
+import { PromotionPreviewDto } from '../model/promotionPreviewDto';
+// @ts-ignore
 import { RemovalPreviewDto } from '../model/removalPreviewDto';
 // @ts-ignore
+import { RepairBuildReportingDto } from '../model/repairBuildReportingDto';
+// @ts-ignore
 import { RollbackApplicationDto } from '../model/rollbackApplicationDto';
+// @ts-ignore
+import { SupersededBuildDto } from '../model/supersededBuildDto';
 // @ts-ignore
 import { UpdateApplicationDto } from '../model/updateApplicationDto';
 
@@ -181,6 +193,160 @@ export class ApplicationsService extends BaseService {
         return this.httpClient.request<AppRemovalResponseDto>('delete', `${basePath}${localVarPath}`,
             {
                 context: localVarHttpContext,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * See what promoting a version of another application would do
+     * Changes nothing. Says which exact image would be released here, why it cannot be, what a person has to accept first, and what stays different between the two applications.
+     * @endpoint get /api/v1/applications/{id}/promote/{sourceId}
+     * @param id Application that would receive it
+     * @param sourceId Application the version comes from, in any project. It may be in a temporary instance of the stack of the one that receives it
+     * @param revisionNumber Version of the source application to promote, by its revision number. The one in use when left out.
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public applicationPromotionControllerPreview(id: string, sourceId: string, revisionNumber?: number, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<PromotionPreviewDto>;
+    public applicationPromotionControllerPreview(id: string, sourceId: string, revisionNumber?: number, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<PromotionPreviewDto>>;
+    public applicationPromotionControllerPreview(id: string, sourceId: string, revisionNumber?: number, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<PromotionPreviewDto>>;
+    public applicationPromotionControllerPreview(id: string, sourceId: string, revisionNumber?: number, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        if (id === null || id === undefined) {
+            throw new Error('Required parameter id was null or undefined when calling applicationPromotionControllerPreview.');
+        }
+        if (sourceId === null || sourceId === undefined) {
+            throw new Error('Required parameter sourceId was null or undefined when calling applicationPromotionControllerPreview.');
+        }
+
+        let localVarQueryParameters = new OpenApiHttpParams(this.encoder);
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'revisionNumber',
+            <any>revisionNumber,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        let localVarHeaders = this.defaultHeaders;
+
+        // authentication (bearer) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('bearer', 'Authorization', localVarHeaders, 'Bearer ');
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/applications/${this.configuration.encodeParam({name: "id", value: id, in: "path", style: "simple", explode: false, dataType: "string", dataFormat: undefined})}/promote/${this.configuration.encodeParam({name: "sourceId", value: sourceId, in: "path", style: "simple", explode: false, dataType: "string", dataFormat: undefined})}`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<PromotionPreviewDto>('get', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
+                params: localVarQueryParameters.toHttpParams(),
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * Promote a version of another application
+     * Releases here, without building, the exact image another application ran. An ordinary release: it is in the history, says where it came from and can be rolled back. Only the image goes over. A version tried in a temporary instance goes one component at a time, and &#x60;alsoToRelease&#x60; of the preview lists the ones left.
+     * @endpoint post /api/v1/applications/{id}/promote/{sourceId}
+     * @param id Application that receives it
+     * @param sourceId Application the version comes from, in any project. It may be in a temporary instance of the stack of the one that receives it
+     * @param promoteApplicationDto 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public applicationPromotionControllerPromote(id: string, sourceId: string, promoteApplicationDto: PromoteApplicationDto, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: undefined, context?: HttpContext, transferCache?: boolean}): Observable<any>;
+    public applicationPromotionControllerPromote(id: string, sourceId: string, promoteApplicationDto: PromoteApplicationDto, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: undefined, context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<any>>;
+    public applicationPromotionControllerPromote(id: string, sourceId: string, promoteApplicationDto: PromoteApplicationDto, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: undefined, context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<any>>;
+    public applicationPromotionControllerPromote(id: string, sourceId: string, promoteApplicationDto: PromoteApplicationDto, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: undefined, context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        if (id === null || id === undefined) {
+            throw new Error('Required parameter id was null or undefined when calling applicationPromotionControllerPromote.');
+        }
+        if (sourceId === null || sourceId === undefined) {
+            throw new Error('Required parameter sourceId was null or undefined when calling applicationPromotionControllerPromote.');
+        }
+        if (promoteApplicationDto === null || promoteApplicationDto === undefined) {
+            throw new Error('Required parameter promoteApplicationDto was null or undefined when calling applicationPromotionControllerPromote.');
+        }
+
+        let localVarHeaders = this.defaultHeaders;
+
+        // authentication (bearer) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('bearer', 'Authorization', localVarHeaders, 'Bearer ');
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Content-Type', httpContentTypeSelected);
+        }
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/applications/${this.configuration.encodeParam({name: "id", value: id, in: "path", style: "simple", explode: false, dataType: "string", dataFormat: undefined})}/promote/${this.configuration.encodeParam({name: "sourceId", value: sourceId, in: "path", style: "simple", explode: false, dataType: "string", dataFormat: undefined})}`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<any>('post', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
+                body: promoteApplicationDto,
                 responseType: <any>responseType_,
                 ...(withCredentials ? { withCredentials } : {}),
                 headers: localVarHeaders,
@@ -1646,18 +1812,19 @@ export class ApplicationsService extends BaseService {
 
     /**
      * Delete an application
-     * Queues an async delete job that removes K8s resources and soft-deletes the application. Track progress via the returned operation (polling or WebSocket subscribe:application).
+     * Queues the removal of the application and of its data. The databases and other services it created for itself go too when &#x60;services&#x60; names them, with their data; the others stay, and the answer lists them. One that another application uses always stays. &#x60;GET /applications/:id/removal-preview&#x60; gives the ids. The application reads &#x60;deleting&#x60; until nothing of it is left on the cluster; asking again returns the removal in progress. Track progress via the returned operation (polling or WebSocket subscribe:application).
      * @endpoint delete /api/v1/applications/{id}
      * @param id Application ID
      * @param onlyThis \&#39;true\&#39; removes this component alone from a composed install
+     * @param services Install ids of the services to remove with it, as the removal preview gives them, separated by commas. Without it, none is removed.
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      * @param options additional options
      */
-    public applicationsControllerDelete(id: string, onlyThis?: string, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<DeleteApplicationResponseDto>;
-    public applicationsControllerDelete(id: string, onlyThis?: string, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<DeleteApplicationResponseDto>>;
-    public applicationsControllerDelete(id: string, onlyThis?: string, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<DeleteApplicationResponseDto>>;
-    public applicationsControllerDelete(id: string, onlyThis?: string, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+    public applicationsControllerDelete(id: string, onlyThis?: string, services?: string, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<DeleteApplicationResponseDto>;
+    public applicationsControllerDelete(id: string, onlyThis?: string, services?: string, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<DeleteApplicationResponseDto>>;
+    public applicationsControllerDelete(id: string, onlyThis?: string, services?: string, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<DeleteApplicationResponseDto>>;
+    public applicationsControllerDelete(id: string, onlyThis?: string, services?: string, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
         if (id === null || id === undefined) {
             throw new Error('Required parameter id was null or undefined when calling applicationsControllerDelete.');
         }
@@ -1668,6 +1835,15 @@ export class ApplicationsService extends BaseService {
             localVarQueryParameters,
             'onlyThis',
             <any>onlyThis,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'services',
+            <any>services,
             QueryParamStyle.Form,
             true,
         );
@@ -2634,19 +2810,20 @@ export class ApplicationsService extends BaseService {
     }
 
     /**
-     * List applications grouped by composed-app bundle
+     * List applications grouped by stack
      * Like the flat listing, but composed catalog installs collapse their component apps into a single entry (with aggregated status and the primary URL). Standalone apps are groups of one. Both the dashboard and CLI render from this shape.
      * @endpoint get /api/v1/clusters/{clusterId}/applications/grouped
      * @param clusterId Cluster ID
      * @param refresh Reconcile application status from K8s before returning (default: false)
+     * @param stacks Show each saved stack as one group, with its &#x60;stackId&#x60; (default: false, which groups by install only)
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      * @param options additional options
      */
-    public applicationsControllerListGroupedByCluster(clusterId: string, refresh?: boolean, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<Array<ApplicationGroupDto>>;
-    public applicationsControllerListGroupedByCluster(clusterId: string, refresh?: boolean, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<Array<ApplicationGroupDto>>>;
-    public applicationsControllerListGroupedByCluster(clusterId: string, refresh?: boolean, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<Array<ApplicationGroupDto>>>;
-    public applicationsControllerListGroupedByCluster(clusterId: string, refresh?: boolean, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+    public applicationsControllerListGroupedByCluster(clusterId: string, refresh?: boolean, stacks?: boolean, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<Array<ApplicationGroupDto>>;
+    public applicationsControllerListGroupedByCluster(clusterId: string, refresh?: boolean, stacks?: boolean, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<Array<ApplicationGroupDto>>>;
+    public applicationsControllerListGroupedByCluster(clusterId: string, refresh?: boolean, stacks?: boolean, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<Array<ApplicationGroupDto>>>;
+    public applicationsControllerListGroupedByCluster(clusterId: string, refresh?: boolean, stacks?: boolean, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
         if (clusterId === null || clusterId === undefined) {
             throw new Error('Required parameter clusterId was null or undefined when calling applicationsControllerListGroupedByCluster.');
         }
@@ -2657,6 +2834,15 @@ export class ApplicationsService extends BaseService {
             localVarQueryParameters,
             'refresh',
             <any>refresh,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'stacks',
+            <any>stacks,
             QueryParamStyle.Form,
             true,
         );
@@ -3159,6 +3345,140 @@ export class ApplicationsService extends BaseService {
     }
 
     /**
+     * Replace the shared secret and bring its applications in step
+     * Writes a new value to the repository on GitHub, then to every application whose workflow reads it. Nothing is committed, built or released. If another Flui installation deploys from the same repository, its shared secret changes too and its builds stop reporting back until it is repaired there. Flui cannot tell whether there is one.
+     * @endpoint post /api/v1/applications/{id}/build-reporting/repair
+     * @param id 
+     * @param repairBuildReportingDto 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public buildReportingControllerRepair(id: string, repairBuildReportingDto: RepairBuildReportingDto, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<BuildReportingRepairDto>;
+    public buildReportingControllerRepair(id: string, repairBuildReportingDto: RepairBuildReportingDto, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<BuildReportingRepairDto>>;
+    public buildReportingControllerRepair(id: string, repairBuildReportingDto: RepairBuildReportingDto, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<BuildReportingRepairDto>>;
+    public buildReportingControllerRepair(id: string, repairBuildReportingDto: RepairBuildReportingDto, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        if (id === null || id === undefined) {
+            throw new Error('Required parameter id was null or undefined when calling buildReportingControllerRepair.');
+        }
+        if (repairBuildReportingDto === null || repairBuildReportingDto === undefined) {
+            throw new Error('Required parameter repairBuildReportingDto was null or undefined when calling buildReportingControllerRepair.');
+        }
+
+        let localVarHeaders = this.defaultHeaders;
+
+        // authentication (bearer) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('bearer', 'Authorization', localVarHeaders, 'Bearer ');
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Content-Type', httpContentTypeSelected);
+        }
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/applications/${this.configuration.encodeParam({name: "id", value: id, in: "path", style: "simple", explode: false, dataType: "string", dataFormat: undefined})}/build-reporting/repair`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<BuildReportingRepairDto>('post', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
+                body: repairBuildReportingDto,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * Whether the builds of this application can report back
+     * Applications of one repository used to share a single secret, and adding one could cut the others off. This only says so; nothing is changed until somebody starts the repair.
+     * @endpoint get /api/v1/applications/{id}/build-reporting
+     * @param id 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public buildReportingControllerView(id: string, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<BuildReportingDto>;
+    public buildReportingControllerView(id: string, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<BuildReportingDto>>;
+    public buildReportingControllerView(id: string, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<BuildReportingDto>>;
+    public buildReportingControllerView(id: string, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        if (id === null || id === undefined) {
+            throw new Error('Required parameter id was null or undefined when calling buildReportingControllerView.');
+        }
+
+        let localVarHeaders = this.defaultHeaders;
+
+        // authentication (bearer) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('bearer', 'Authorization', localVarHeaders, 'Bearer ');
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/applications/${this.configuration.encodeParam({name: "id", value: id, in: "path", style: "simple", explode: false, dataType: "string", dataFormat: undefined})}/build-reporting`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<BuildReportingDto>('get', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
      * Apply the change a crash diagnosis proposes
      * Applies the resource change a diagnosis proposes (today: a higher memory limit after an out-of-memory kill) and marks the diagnosis resolved. Refused when the diagnosis proposes nothing Flui can apply, or was already resolved.
      * @endpoint post /api/v1/applications/{id}/crash-diagnoses/{diagnosisId}/apply
@@ -3612,6 +3932,75 @@ export class ApplicationsService extends BaseService {
         return this.httpClient.request<any>('get', `${basePath}${localVarPath}`,
             {
                 context: localVarHttpContext,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * Applications that run an older build than the newest one
+     * Among the applications you can see that release every new build of their branch, those that run something else. Nothing is changed: deploy the application again to bring it to the newest build.
+     * @endpoint get /api/v1/applications/superseded-builds
+     * @param clusterId 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public supersededBuildsControllerList(clusterId?: string, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<Array<SupersededBuildDto>>;
+    public supersededBuildsControllerList(clusterId?: string, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<Array<SupersededBuildDto>>>;
+    public supersededBuildsControllerList(clusterId?: string, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<Array<SupersededBuildDto>>>;
+    public supersededBuildsControllerList(clusterId?: string, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+
+        let localVarQueryParameters = new OpenApiHttpParams(this.encoder);
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'clusterId',
+            <any>clusterId,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        let localVarHeaders = this.defaultHeaders;
+
+        // authentication (bearer) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('bearer', 'Authorization', localVarHeaders, 'Bearer ');
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/applications/superseded-builds`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<Array<SupersededBuildDto>>('get', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
+                params: localVarQueryParameters.toHttpParams(),
                 responseType: <any>responseType_,
                 ...(withCredentials ? { withCredentials } : {}),
                 headers: localVarHeaders,

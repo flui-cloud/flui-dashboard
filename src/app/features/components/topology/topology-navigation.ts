@@ -1,5 +1,7 @@
 import { Params } from '@angular/router';
 import { TopologyResponseDto } from '../../../core/api/model/topologyResponseDto';
+import { opensTab } from '../../model/app-access';
+import { stackLink, stackQuery } from '../../stacks/data/stack-links';
 import { TopologyFocus, TopologyViewState } from './topology-state';
 
 export interface TopologyDestination {
@@ -140,6 +142,18 @@ function stackDestinations(
 ): TopologyDestinations {
   const stack = t.stacks.find((s) => s.id === focus.id);
   if (!stack || guest) return NONE;
+  if (stack.savedStackId) {
+    const project = t.apps.find((a) => stack.appIds.includes(a.id) && a.projectId)?.projectId;
+    return {
+      open: {
+        label: 'Open stack',
+        commands: stackLink(stack.savedStackId),
+        queryParams: stackQuery(project),
+      },
+      quick: [],
+      drills: [],
+    };
+  }
   const open =
     stack.type === 'composed'
       ? {
@@ -172,7 +186,7 @@ function appDestinations(
       appTab(app.id, 'logs', 'Logs'),
       appTab(app.id, 'resources', 'Resources'),
       appTab(app.id, 'configuration', 'Configuration'),
-      appTab(app.id, 'gateway', 'Gateway'),
+      ...(opensTab(app, 'gateway') ? [appTab(app.id, 'gateway', 'Gateway')] : []),
     ],
     drills,
   };
@@ -211,5 +225,12 @@ function linkDestinations(
   if (!link?.to.appId || link.source !== 'gateway-route') return NONE;
   const drills = [pathOf({ type: 'app', id: link.to.appId })];
   if (guest) return forGuest(drills);
-  return { open: appTab(link.to.appId, 'gateway', 'Open route'), quick: [], drills };
+  const to = t.apps.find((a) => a.id === link.to.appId);
+  return {
+    open: opensTab(to, 'gateway')
+      ? appTab(link.to.appId, 'gateway', 'Open route')
+      : appTab(link.to.appId, 'overview', 'Open app'),
+    quick: [],
+    drills,
+  };
 }

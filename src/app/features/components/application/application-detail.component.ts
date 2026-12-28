@@ -24,6 +24,8 @@ import { statusToneOf } from '../dashboard/home-state';
 import { ApplicationService } from '../../service/application.service';
 import { ApplicationMonitoringService } from '../../service/application-monitoring.service';
 import { AppHealthChecksService } from '../../service/app-health-checks.service';
+import { STACKS_ROUTE, instanceLink, stackQuery } from '../../stacks/data/stack-links';
+import { TemporaryTag } from '../../stacks/ui/temporary-tag';
 import { AppRuntimeService } from '../../service/app-runtime.service';
 import { CrashDiagnosesService } from '../../service/crash-diagnoses.service';
 import { AppRuntimeWebSocketService } from '../../service/app-runtime-websocket.service';
@@ -43,7 +45,7 @@ import {
   WorkloadList,
   workloadListOf,
 } from '../../model/workload-list';
-import { accessOf, allowsTab } from '../../model/app-access';
+import { accessOf, allowsTab, opensTab } from '../../model/app-access';
 import { CurrentSurfaceService } from '../../../core/services/current-surface.service';
 import {
   ApplicationSurfaceInput,
@@ -63,6 +65,7 @@ interface TabItem {
 @Component({
   selector: 'app-application-detail',
   imports: [
+    TemporaryTag,
     LowerCasePipe,
     MaskIdPipe,
     RouterModule,
@@ -141,8 +144,8 @@ export class ApplicationDetailComponent implements OnDestroy {
     // A tab the caller may not open, reached by its address, lands on the overview instead of a refusal.
     effect(() => {
       const tab = this.activeTab();
-      const access = this.access();
-      if (tab && tab !== 'overview' && access && !allowsTab(access, tab)) {
+      const app = this.application();
+      if (tab && tab !== 'overview' && app && !opensTab(app, tab)) {
         void this.router.navigate(['overview'], { relativeTo: this.route, replaceUrl: true });
       }
     });
@@ -247,8 +250,7 @@ export class ApplicationDetailComponent implements OnDestroy {
         { label: 'Messaging', route: 'messaging', icon: 'lucideMessagesSquare' },
       );
     }
-    const access = accessOf(app);
-    return baseTabs.filter((t) => allowsTab(access, t.route));
+    return baseTabs.filter((t) => opensTab(app, t.route));
   });
 
   readonly access = computed(() => accessOf(this.application()));
@@ -267,15 +269,21 @@ export class ApplicationDetailComponent implements OnDestroy {
     }),
   );
 
+  protected readonly instanceLink = instanceLink;
+  protected readonly instanceQuery = stackQuery;
+
   protected readonly breadcrumb = computed(() => {
     const app = this.application();
     const list = app ? workloadListOf(app) : this.lastKnownList();
     const crumbs: Crumb[] = [{ label: WORKLOAD_LIST_LABEL[list], link: WORKLOAD_LIST_ROUTE[list] }];
     const returnTo = this.route.snapshot.queryParamMap.get('returnTo');
-    if (returnTo) {
-      const group = this.appService
-        .applicationGroups()
-        .find((g) => g.components.some((c) => c.id === app?.id));
+    if (app?.stackInstanceId) {
+      crumbs.push({ label: 'Temporary instance', link: instanceLink(app.stackInstanceId) });
+    } else if (returnTo) {
+      const groups = returnTo.startsWith(`${STACKS_ROUTE}/`)
+        ? this.appService.listedGroups()
+        : this.appService.applicationGroups();
+      const group = groups.find((g) => g.components.some((c) => c.id === app?.id));
       const name = this.title() ?? app?.name;
       if (group && group.name !== name) crumbs.push({ label: group.name, link: returnTo });
     }

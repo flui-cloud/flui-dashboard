@@ -21,17 +21,19 @@ import { availabilityFact, backupBand } from './app-recap-view';
             <span class="text-fl-body-sm text-fl-ink-muted">{{ availability().sub }}</span>
           }
         </div>
-        <div class="flex flex-col gap-1">
-          <span class="text-fl-caption text-fl-ink-muted">Backups</span>
-          <app-recap-backup-band
-            [band]="band()"
-            [protectionLoaded]="store.protectionLoaded()"
-            [runState]="store.runState()"
-            [appId]="app().id"
-            recapPath=""
-            (backUp)="store.backUpNow($event)"
-          />
-        </div>
+        @if (!app().stackInstanceId) {
+          <div class="flex flex-col gap-1">
+            <span class="text-fl-caption text-fl-ink-muted">Backups</span>
+            <app-recap-backup-band
+              [band]="band()"
+              [protectionLoaded]="store.protectionLoaded()"
+              [runState]="store.runState()"
+              [appId]="app().id"
+              recapPath=""
+              (backUp)="store.backUpNow($event)"
+            />
+          </div>
+        }
       </div>
     </fl-panel>
   `,

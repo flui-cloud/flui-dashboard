@@ -1,7 +1,13 @@
 import { Component, OnDestroy, OnInit, computed, effect, inject, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { BackupService } from '../../../service/backup.service';
-import { BackupJob, formatBytes } from '../../../model/backup.models';
+import {
+  BackupArtifact,
+  BackupJob,
+  formatBytes,
+  isStored,
+  lastBackupFrom,
+} from '../../../model/backup.models';
 import {
   formatDuration,
   formatLocalDateTime,
@@ -11,6 +17,9 @@ import {
 import { BackupStatusBadgeComponent } from '../shared/status-badge.component';
 import { BackupProgressModalComponent } from '../shared/progress-modal.component';
 import { CurrentSurfaceService } from '../../../../core/services/current-surface.service';
+import { PermissionService } from '../../../../core/services/permission.service';
+import { ToastService } from '../../../../shared/services/toast.service';
+import { ConfirmService } from '../../../../ui/overlays/confirm';
 import { MaskIdPipe } from '../../../../shared/pipes/mask-id.pipe';
 import { Crumb } from '../../../../ui/patterns/breadcrumb';
 import { FlAlert } from '../../../../ui/patterns/alert';
@@ -114,18 +123,45 @@ import {
         @if (j.artifact; as a) {
           <fl-panel title="Artifact">
             <ng-container panelActions>
-              @if (a.engineClass === 'database') {
+              @if (mayDelete(a)) {
+                <button
+                  flButton="ghost"
+                  size="sm"
+                  type="button"
+                  [disabled]="deleting()"
+                  (click)="remove(a)"
+                  data-testid="delete-last-backup"
+                >
+                  {{ deleting() ? 'Deleting…' : 'Delete' }}
+                </button>
+              }
+              @if (a.engineClass === 'database' && isStored(a) && !a.metadata?.deletionAskedAt) {
                 <a
                   flButton
                   size="sm"
                   [routerLink]="['/management/backup/restore/new']"
-                  [queryParams]="{ artifact: a.id, kind: 'database' }"
+                  [queryParams]="{ artifact: a.id, kind: 'database', job: j.id }"
                 >
                   Restore into a new database
                 </a>
               }
             </ng-container>
+            @if (a.metadata?.deletionAskedAt) {
+              <fl-alert
+                class="mb-3 block"
+                tone="warning"
+                title="Not deleted yet"
+                data-testid="being-deleted"
+                >{{ notYet() }}</fl-alert
+              >
+            }
+            @if (refused(); as reason) {
+              <fl-alert class="mb-3 block" tone="error" title="Not deleted">{{ reason }}</fl-alert>
+            }
             <fl-key-value>
+              @if (from(a); as where) {
+                <fl-kv-item key="Last backup of">{{ where }}</fl-kv-item>
+              }
               <fl-kv-item key="Size">{{ size(a.sizeBytes) }}</fl-kv-item>
               <fl-kv-item key="Items">{{ a.itemCount || '—' }}</fl-kv-item>
               <fl-kv-item key="Expires">
@@ -202,6 +238,61 @@ export class JobDetailComponent implements OnInit, OnDestroy {
   protected readonly job = signal<BackupJob | null>(null);
   protected readonly loaded = signal(false);
   protected readonly opId = signal<string | null>(null);
+
+  private readonly router = inject(Router);
+  private readonly confirm = inject(ConfirmService);
+  private readonly toast = inject(ToastService);
+  private readonly permissions = inject(PermissionService);
+  protected readonly from = lastBackupFrom;
+  protected readonly deleting = signal(false);
+  protected readonly notYet = signal(
+    'Its storage did not answer. It cannot be restored any more, and Flui goes on trying to delete it.',
+  );
+  protected readonly refused = signal<string | null>(null);
+  protected readonly isStored = isStored;
+
+  /** Any other may be what later backups are built on. */
+  protected mayDelete(artifact: BackupArtifact): boolean {
+    return (
+      !!lastBackupFrom(artifact) && isStored(artifact) && this.permissions.can('cluster:destroy')
+    );
+  }
+
+  protected async remove(artifact: BackupArtifact): Promise<void> {
+    const agreed = await this.confirm.confirm({
+      title: 'Delete this backup?',
+      body: `It is the last backup of ${lastBackupFrom(artifact)}. Nothing else holds what is in it. It cannot be undone.`,
+      confirmLabel: 'Delete',
+      destructive: true,
+    });
+    if (!agreed || this.deleting()) return;
+    this.deleting.set(true);
+    this.refused.set(null);
+    try {
+      const { deleted, reason } = await this.backup.deleteLastBackup(artifact.id);
+      if (deleted) {
+        this.toast.showSuccess('The backup is deleted');
+        await this.router.navigate(['/management/backup/jobs']);
+        return;
+      }
+      if (reason) this.notYet.set(reason);
+      this.job.update(
+        (job) =>
+          job && {
+            ...job,
+            artifact: {
+              ...artifact,
+              metadata: { ...artifact.metadata, deletionAskedAt: new Date().toISOString() },
+            },
+          },
+      );
+    } catch (error) {
+      const said = (error as { error?: { message?: unknown } } | null)?.error?.message;
+      this.refused.set(typeof said === 'string' ? said : 'Flui could not delete it. Try again.');
+    } finally {
+      this.deleting.set(false);
+    }
+  }
 
   protected stops(j: BackupJob): Array<{ volume: string; seconds: number }> {
     return Object.entries(j.metadata?.stoppedSeconds ?? {}).map(([volume, seconds]) => ({

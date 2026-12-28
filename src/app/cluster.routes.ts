@@ -77,6 +77,13 @@ export const clusterRoutes: Routes = [
           ),
       },
       {
+        path: 'leftovers',
+        loadComponent: () =>
+          import('./features/components/cluster/cluster-leftovers-tab.component').then(
+            (m) => m.ClusterLeftoversTabComponent,
+          ),
+      },
+      {
         path: 'availability',
         loadComponent: () =>
           import('./features/components/cluster/cluster-ha-tab.component').then(

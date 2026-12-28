@@ -11,6 +11,8 @@ import { FleetCoverage, FleetReadState, FleetService } from '../../service/fleet
 import { ApplicationMetricsService } from '../../../core/api/api/applicationMetrics.service';
 import { CurrentSurfaceService } from '../../../core/services/current-surface.service';
 import { SandboxService } from '../../../core/services/sandbox.service';
+import { CopiedStacks } from '../../stacks/data/copied-stacks.service';
+import { StackAccess } from '../../stacks/data/stack-access';
 import { AppGroupView, Application } from '../../model/application.models';
 
 const app = (id: string, over: Partial<Application> = {}): Application =>
@@ -49,6 +51,8 @@ describe('ApplicationsListComponent', () => {
   let routeData: { list: string };
   let routeQuery: Record<string, string>;
   let navigate: jasmine.Spy;
+  const listedGroups = signal<AppGroupView[]>([]);
+  const marksIn = jasmine.createSpy('marksIn');
   const coverageState = signal<FleetReadState>('ready');
   const coverage = signal<FleetCoverage | null>(null);
 
@@ -111,7 +115,7 @@ describe('ApplicationsListComponent', () => {
         },
       ],
     });
-    const groups = [group(healthy), group(failed), group(db), group(kuma), bundle];
+    listedGroups.set([group(healthy), group(failed), group(db), group(kuma), bundle]);
     await TestBed.configureTestingModule({
       imports: [ApplicationsListComponent],
       providers: [
@@ -119,7 +123,7 @@ describe('ApplicationsListComponent', () => {
           provide: ApplicationService,
           useValue: {
             applications: signal([healthy, failed, db, kuma, umami, umamiDb]),
-            applicationGroups: signal(groups),
+            listedGroups,
             loading: signal(false),
             backgroundRefreshing: signal(false),
             errorMessage: signal(null),
@@ -167,6 +171,8 @@ describe('ApplicationsListComponent', () => {
               }),
           },
         },
+        { provide: CopiedStacks, useValue: { marksIn } },
+        { provide: StackAccess, useValue: { mayCreate: signal(false), mayImport: signal(false) } },
         { provide: CurrentSurfaceService, useValue: { set: () => undefined } },
         {
           provide: SandboxService,
@@ -281,5 +287,62 @@ describe('ApplicationsListComponent', () => {
     expect(fixture.nativeElement.querySelector('[data-testid="add-workload"]')).not.toBeNull();
     await render('system');
     expect(fixture.nativeElement.querySelector('[data-testid="add-workload"]')).toBeNull();
+  });
+
+  describe('a saved stack', () => {
+    const stack = group(healthy, {
+      id: 's1',
+      stackId: 's1',
+      name: 'Shop',
+      projectId: 'p1',
+      type: 'composed' as AppGroupView['type'],
+      primaryComponentId: healthy.id,
+      components: [healthy, umami, umamiDb],
+      units: [group(healthy), bundle],
+    });
+    const text = () => (fixture.nativeElement as HTMLElement).textContent ?? '';
+    const rows = () =>
+      Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr'));
+
+    beforeEach(() => {
+      marksIn.calls.reset();
+      marksIn.and.resolveTo(new Map());
+      listedGroups.set([stack, group(kuma)]);
+    });
+
+    it('says that it was made with data of another, asking once for each project', async () => {
+      marksIn.and.resolveTo(
+        new Map([['s1', { tone: 'error', label: 'Real data, not anonymized' }]]),
+      );
+      await render('applications');
+      expect(marksIn).toHaveBeenCalledOnceWith(['p1']);
+      const marks = fixture.nativeElement.querySelectorAll('[data-testid="app-row-real-data"]');
+      expect(marks).toHaveSize(1);
+      expect(marks[0].textContent).toContain('Real data, not anonymized');
+    });
+
+    it('is one row that says it is a stack, with its components behind a button', async () => {
+      await render('applications');
+      expect(rows()).toHaveSize(2);
+      expect(text()).toContain('Stack · 2 components');
+      const toggle = fixture.nativeElement.querySelector('[data-testid="app-row-toggle"]');
+      expect(toggle.getAttribute('aria-expanded')).toBe('false');
+      toggle.click();
+      fixture.detectChanges();
+      expect(rows()).toHaveSize(4);
+      expect(text()).toContain('umami');
+    });
+
+    it('opens on its own page, and its components on theirs', async () => {
+      await render('applications');
+      fixture.componentInstance.openRecap('s1');
+      expect(navigate).toHaveBeenCalledWith(['/apps/stacks', 's1'], {
+        queryParams: { project: 'p1' },
+      });
+      fixture.componentInstance.openRecap('g-umami');
+      expect(navigate).toHaveBeenCalledWith(['/apps/recap', 'g-umami'], {
+        queryParams: { from: 'applications' },
+      });
+    });
   });
 });

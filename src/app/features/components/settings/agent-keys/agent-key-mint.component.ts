@@ -29,6 +29,7 @@ export interface MintRequest {
   expiresAt?: string;
   applicationIds?: string[];
   projectIds?: string[];
+  temporaryInstancesOnly?: boolean;
 }
 
 const LIFETIMES: { id: string; label: string; days: number | null }[] = [
@@ -172,6 +173,28 @@ const LIFETIMES: { id: string; label: string; days: number | null }[] = [
           }
         </section>
 
+        <section class="flex flex-col gap-2" aria-label="Temporary instances">
+          <h3 class="m-0 text-fl-body-sm font-semibold">Temporary instances</h3>
+          <label class="fl-check">
+            <input
+              type="checkbox"
+              data-testid="toggle-temporary-only"
+              [checked]="temporaryOnly()"
+              (change)="temporaryOnly.set(!temporaryOnly())"
+            />
+            Only temporary instances
+          </label>
+          @if (temporaryOnly()) {
+            <p class="m-0 text-fl-body-sm text-fl-ink-muted">
+              It creates, updates and removes temporary instances. Everything else it only reads,
+              without data or secrets.
+              @if (limitToApps() && !limitToProjects()) {
+                With applications alone it cannot create one: grant a project too.
+              }
+            </p>
+          }
+        </section>
+
         @if (error(); as e) {
           <fl-alert tone="error" title="Key not created">
             <span data-testid="mint-error">{{ e }}</span>
@@ -222,6 +245,7 @@ export class AgentKeyMintComponent {
   private readonly appPicker = viewChild<AgentKeyApplicationPickerComponent>('appPicker');
   protected readonly limitToProjects = signal(false);
   protected readonly pickedProjects = signal<string[]>([]);
+  protected readonly temporaryOnly = signal(false);
   private readonly projectPicker = viewChild<AgentKeyProjectPickerComponent>('projectPicker');
 
   constructor() {
@@ -277,6 +301,7 @@ export class AgentKeyMintComponent {
       expiresAt: days === null ? undefined : new Date(Date.now() + days * 86_400_000).toISOString(),
       applicationIds: this.limitToApps() ? this.pickedApps() : undefined,
       projectIds: this.limitToProjects() ? this.pickedProjects() : undefined,
+      temporaryInstancesOnly: this.temporaryOnly() || undefined,
     });
   }
 
@@ -290,5 +315,6 @@ export class AgentKeyMintComponent {
     this.limitToProjects.set(false);
     this.pickedProjects.set([]);
     this.projectPicker()?.reset();
+    this.temporaryOnly.set(false);
   }
 }

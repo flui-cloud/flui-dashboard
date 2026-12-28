@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed, fakeAsync, flush } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { OwnServerClusterService } from '../../service/own-server-cluster.service';
+import { CopiesService } from '../../stacks/data/copies.service';
 import { SshAccessService, SshAccessView } from '../../service/ssh-access.service';
 import { ClusterDeleteDialog, lockedOnceGivenBack } from './cluster-delete-dialog';
 
@@ -38,6 +39,7 @@ describe('deleting a cluster', () => {
     let fixture: ComponentFixture<ClusterDeleteDialog>;
     let get: jasmine.Spy;
     let uninstallCommand: jasmine.Spy;
+    let onCluster: jasmine.Spy;
     const page = () => fixture.nativeElement as HTMLElement;
     const testid = (id: string) => page().querySelector(`[data-testid="${id}"]`);
 
@@ -47,6 +49,7 @@ describe('deleting a cluster', () => {
         providers: [
           { provide: SshAccessService, useValue: { get } },
           { provide: OwnServerClusterService, useValue: { uninstallCommand } },
+          { provide: CopiesService, useValue: { onCluster } },
         ],
       });
       fixture = TestBed.createComponent(ClusterDeleteDialog);
@@ -60,6 +63,7 @@ describe('deleting a cluster', () => {
 
     beforeEach(() => {
       get = jasmine.createSpy('get').and.returnValue(of(view()));
+      onCluster = jasmine.createSpy('onCluster').and.resolveTo([]);
       uninstallCommand = jasmine.createSpy('uninstallCommand').and.resolveTo({
         command: "echo 'abc' | base64 -d | sudo sh",
         rootCommand: '',
@@ -102,6 +106,24 @@ describe('deleting a cluster', () => {
       expect(testid('give-back-by-hand-toggle')).toBeNull();
       expect(page().textContent).toContain('It cannot be undone.');
       expect(get).not.toHaveBeenCalled();
+      expect(testid('cluster-instances')).toBeNull();
+    }));
+
+    it('lists the temporary instances that are lost with it', fakeAsync(() => {
+      onCluster.and.resolveTo([
+        { id: 'i-1', name: 'Shop · try-1', state: 'ready' },
+        { id: 'i-2', name: 'Shop · try-2', state: 'removal_blocked' },
+      ]);
+      open(false);
+      expect(onCluster).toHaveBeenCalledWith('c-1');
+      expect(testid('cluster-instances')?.textContent).toContain('Shop · try-1');
+      expect(testid('cluster-instances')?.textContent).toContain('Removal blocked');
+    }));
+
+    it('says so when they could not be read', fakeAsync(() => {
+      onCluster.and.rejectWith(new Error('down'));
+      open(false);
+      expect(testid('cluster-instances-unread')).not.toBeNull();
     }));
   });
 });

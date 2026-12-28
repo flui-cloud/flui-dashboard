@@ -1,4 +1,14 @@
-import { Component, OnDestroy, OnInit, computed, effect, inject, signal } from '@angular/core';
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  computed,
+  effect,
+  inject,
+  resource,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { provideIcons } from '@ng-icons/core';
@@ -56,8 +66,11 @@ import {
   ApplicationsListShowcaseComponent,
   showcaseNote,
 } from './applications-list-showcase.component';
+import { ApplicationsListSupersededComponent } from './applications-list-superseded.component';
 import { ApplicationsListTableComponent } from './applications-list-table.component';
 import { ApplicationsListToolbarComponent } from './applications-list-toolbar.component';
+import { CopiedStacks } from '../../stacks/data/copied-stacks.service';
+import { stackLink, stackQuery } from '../../stacks/data/stack-links';
 import { AddScope, AddWorkloadMenuComponent } from './add-workload-menu.component';
 
 @Component({
@@ -66,6 +79,7 @@ import { AddScope, AddWorkloadMenuComponent } from './add-workload-menu.componen
     ApplicationsListToolbarComponent,
     ApplicationsListTableComponent,
     ApplicationsListShowcaseComponent,
+    ApplicationsListSupersededComponent,
     AddWorkloadMenuComponent,
     FlPageHeader,
     FlPanel,
@@ -104,6 +118,10 @@ import { AddScope, AddWorkloadMenuComponent } from './add-workload-menu.componen
         <fl-alert tone="error" title="Could not load the list">{{ errorMessage() }}</fl-alert>
       }
 
+      @if (list() === 'applications') {
+        <app-applications-list-superseded />
+      }
+
       <fl-panel [flush]="true">
         <app-applications-list-toolbar
           panelToolbar
@@ -135,6 +153,7 @@ import { AddScope, AddWorkloadMenuComponent } from './add-workload-menu.componen
           <app-applications-list-table
             [rows]="ownRows()"
             [nameHeader]="list() === 'data' ? 'Data store' : 'Application'"
+            [search]="filtersState().search"
             (open)="openRecap($event)"
           />
         }
@@ -163,6 +182,7 @@ export class ApplicationsListComponent implements OnInit, OnDestroy {
   private readonly currentSurface = inject(CurrentSurfaceService);
   private readonly sandbox = inject(SandboxService);
   private readonly installPrompt = inject(InstallPromptService);
+  private readonly copied = inject(CopiedStacks);
 
   readonly list = signal<WorkloadList>(
     isWorkloadList(this.route.snapshot.data['list'])
@@ -190,7 +210,7 @@ export class ApplicationsListComponent implements OnInit, OnDestroy {
   emptyTitle = computed(() => this.copy().emptyTitle);
   emptySubtitle = computed(() => this.copy().emptySubtitle);
 
-  allGroups = this.appService.applicationGroups;
+  allGroups = this.appService.listedGroups;
 
   private readonly entries = computed(() => workloadEntries(this.allGroups(), this.list()));
 
@@ -216,6 +236,19 @@ export class ApplicationsListComponent implements OnInit, OnDestroy {
     return new Map(coverage.applications.map((r) => [r.applicationId, r]));
   });
 
+  /** Asked only of the projects that have a saved stack, and again when one more is there. */
+  private readonly stacksOf = computed(() =>
+    this.allGroups()
+      .flatMap((g) => (g.stackId && g.projectId ? [`${g.projectId}/${g.stackId}`] : []))
+      .sort((a, b) => a.localeCompare(b))
+      .join(),
+  );
+  private readonly realData = resource({
+    params: () => this.stacksOf() || undefined,
+    loader: ({ params }) =>
+      this.copied.marksIn([...new Set(params.split(',').map((s) => s.split('/')[0]))]),
+  });
+
   private readonly rowsById = computed(() => {
     const clusters = new Map(this.clusterService.clusters().map((c) => [c.id, c]));
     const projects = new Map(this.projects.projects().map((p) => [p.id, p]));
@@ -224,6 +257,7 @@ export class ApplicationsListComponent implements OnInit, OnDestroy {
     const now = Date.now();
     const rows = new Map<string, ListRow>();
     const partOf = this.partOfById();
+    const realData = this.realData.hasValue() ? this.realData.value() : undefined;
     for (const g of this.listGroups()) {
       const cluster = clusters.get(g.clusterId);
       const projectId = this.projectIdOf(g);
@@ -239,6 +273,7 @@ export class ApplicationsListComponent implements OnInit, OnDestroy {
           usage,
           coverage,
           partOf: partOf.get(g.id) ?? null,
+          realData,
           now,
         }),
       );
@@ -366,7 +401,10 @@ export class ApplicationsListComponent implements OnInit, OnDestroy {
     this.currentSurface.set(null);
   }
 
+  private readonly superseded = viewChild(ApplicationsListSupersededComponent);
+
   async refreshApplications() {
+    void this.superseded()?.refresh();
     try {
       await this.appService.loadApplications();
     } catch (error) {
@@ -405,6 +443,13 @@ export class ApplicationsListComponent implements OnInit, OnDestroy {
   }
 
   openRecap(id: string) {
+    const stack = this.allGroups().find((g) => g.stackId === id);
+    if (stack) {
+      this.router.navigate(stackLink(id), {
+        queryParams: stackQuery(this.projectIdOf(stack)),
+      });
+      return;
+    }
     if (this.partOfById().has(id)) {
       this.router.navigate(['/apps/applications', id]);
       return;

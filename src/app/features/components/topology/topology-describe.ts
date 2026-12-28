@@ -2,7 +2,16 @@ import { TopologyResponseDto } from '../../../core/api/model/topologyResponseDto
 import { TopologyLinkDto } from '../../../core/api/model/topologyLinkDto';
 import { TopologyInboundRuleDto } from '../../../core/api/model/topologyInboundRuleDto';
 import { TopologyFocus } from './topology-state';
-import { cpu, memory, overlayLabel, percent, rps, statusLabel, toneOf } from './topology-format';
+import {
+  cpu,
+  memory,
+  overlayLabel,
+  percent,
+  rps,
+  statusLabel,
+  temporaryWord,
+  toneOf,
+} from './topology-format';
 import { isFailing } from './topology-graph';
 import { shortName } from './topology-tiles';
 
@@ -206,7 +215,7 @@ function describeApp(t: Snapshot, id: string): InspectorView {
   const talksTo = t.links.filter((l) => l.from.appId === a.id && l.to.appId);
   const calledBy = t.links.filter((l) => l.to.appId === a.id && l.from.appId);
   return {
-    kind: 'App',
+    kind: ['App', temporaryWord(a)].filter(Boolean).join(' · '),
     title: a.displayName,
     subtitle: `${clusterNameIn(t, a.clusterId)} · ${a.exposure}`,
     status: statusLabel(a.status),

@@ -43,6 +43,10 @@ export interface AppRemovalResponseDto {
      * The same sentence the preview gives, as it stood the moment the removal started. Null only when the removal provably took no storage.
      */
     dataWarning?: string;
+    /**
+     * The services left running, and why. Null when there are none.
+     */
+    keptNote?: string;
 }
 export namespace AppRemovalResponseDto {
     export const RemovedEnum = {

@@ -69,6 +69,20 @@ export function reachLine(row: Pick<KeyRow, 'appNames' | 'projectNames'>): strin
   return `Limited to ${appNames!.join(', ')}.`;
 }
 
+export function temporaryLimitQuestion(key: ApiKeyResponseDto): ConfirmOptions {
+  return key.temporaryInstancesOnly
+    ? {
+        title: `Lift the limit of ${key.name}?`,
+        body: 'It will be able to change permanent applications too, within its permissions. It keeps working with no change on its side.',
+        confirmLabel: 'Lift the limit',
+      }
+    : {
+        title: `Limit ${key.name} to temporary instances?`,
+        body: 'It will create, update and remove temporary instances, and only read everything else, without data or secrets. It keeps working with no change on its side.',
+        confirmLabel: 'Limit the key',
+      };
+}
+
 export function revokeQuestion(
   key: ApiKeyResponseDto,
   catalogue: PermissionGroupDto[],

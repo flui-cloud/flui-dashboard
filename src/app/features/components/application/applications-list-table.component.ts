@@ -1,4 +1,4 @@
-import { Component, input, output } from '@angular/core';
+import { Component, computed, input, output, signal } from '@angular/core';
 import { FlTable } from '../../../ui/patterns/table';
 import { ApplicationListRowComponent } from './application-list-row.component';
 import { ListRow } from './applications-list-rows';
@@ -25,7 +25,23 @@ import { ListRow } from './applications-list-rows';
         </thead>
         <tbody>
           @for (row of rows(); track row.id) {
-            <tr app-application-list-row [row]="row" (open)="open.emit($event)"></tr>
+            <tr
+              app-application-list-row
+              [row]="row"
+              [expanded]="opened().has(row.id)"
+              (open)="open.emit($event)"
+              (toggled)="toggle($event)"
+            ></tr>
+            @if (opened().has(row.id)) {
+              @for (child of row.children; track child.id) {
+                <tr
+                  app-application-list-row
+                  [row]="child"
+                  [nested]="true"
+                  (open)="open.emit($event)"
+                ></tr>
+              }
+            }
           }
         </tbody>
       </table>
@@ -35,5 +51,28 @@ import { ListRow } from './applications-list-rows';
 export class ApplicationsListTableComponent {
   readonly nameHeader = input('Application');
   readonly rows = input.required<ListRow[]>();
+  /** What is searched for: a stack opens by itself when one of its components is the match. */
+  readonly search = input('');
   readonly open = output<string>();
+
+  private readonly chosen = signal<ReadonlyMap<string, boolean>>(new Map());
+
+  protected readonly opened = computed(() => {
+    const term = this.search().trim().toLowerCase();
+    const chosen = this.chosen();
+    return new Set(
+      this.rows()
+        .filter(
+          (row) =>
+            chosen.get(row.id) ??
+            (!!term && row.children.some((child) => child.searchText.includes(term))),
+        )
+        .map((row) => row.id),
+    );
+  });
+
+  protected toggle(id: string): void {
+    const open = this.opened().has(id);
+    this.chosen.update((chosen) => new Map(chosen).set(id, !open));
+  }
 }

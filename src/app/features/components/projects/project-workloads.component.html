@@ -253,6 +253,15 @@
   </div>
 </ng-template>
 
+@if (pendingDeleteGroup(); as group) {
+  <app-delete-dialog
+    [group]="group"
+    [primary]="pendingAppDelete()"
+    [askNow]="true"
+    (closed)="pendingAppDelete.set(null)"
+  />
+}
+
 <ng-template #projectForm>
   <app-project-form
     [project]="form.editing()"

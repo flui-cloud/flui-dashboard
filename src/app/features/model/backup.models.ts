@@ -149,7 +149,33 @@ export interface BackupArtifact {
   manifestSummary?: Record<string, unknown>;
   encryptionMode: EncryptionMode;
   locations: BackupArtifactLocation[];
+  /** `deletionAskedAt`: it cannot be restored any more, and Flui goes on trying to delete it. */
+  metadata?: { deletionAskedAt?: string } | null;
   createdAt: string;
+}
+
+/** Whether anything can be read back: a location may be planned, or have failed. */
+export const isStored = ({ locations }: BackupArtifact): boolean =>
+  !!locations?.some(({ state }) => state === 'available' || state === 'verified');
+
+/** Of a database, made right before Flui removed the temporary instance it was in. */
+interface LastBackupOrigin {
+  code: string;
+  stack: string | null;
+  component: string;
+  pullRequest?: { repository: string; number: number };
+}
+
+/** Where a last backup came from, or null for any other. */
+export function lastBackupFrom({ manifestSummary }: BackupArtifact): string | null {
+  if (manifestSummary?.['kind'] !== 'last-backup') return null;
+  const from = manifestSummary['lastBackup'] as LastBackupOrigin | undefined;
+  if (!from) return 'A temporary instance';
+  const of = from.stack ? ` of ${from.stack}` : '';
+  const pull = from.pullRequest
+    ? `, pull request #${from.pullRequest.number} of ${from.pullRequest.repository}`
+    : '';
+  return `${from.component} in the temporary instance ${from.code}${of}${pull}`;
 }
 
 export interface RestoreJob {

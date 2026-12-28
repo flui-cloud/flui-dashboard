@@ -331,7 +331,7 @@ describe('AppRecapComponent', () => {
       expect(block).toContain('External client');
       expect(block).toContain('Use from another app');
       expect(q('[data-testid="recap-activity"]').textContent).toContain('db: Application created');
-      expect(q('[data-testid="danger-line"]').textContent).toContain('Delete bundle');
+      expect(q('[data-testid="danger-line"]').textContent).toContain('Delete stack');
     });
   });
 });

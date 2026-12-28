@@ -14,6 +14,7 @@ import { provideIcons } from '@ng-icons/core';
 import { lucideExternalLink, lucideRotateCcw } from '@ng-icons/lucide';
 import { firstValueFrom } from 'rxjs';
 
+import { shortCommit, shortImageId, withoutDigest } from '../../model/image-ref';
 import { AppReleaseService } from '../../service/app-release.service';
 import { ApplicationReleaseDto } from '../../../core/api/model/applicationReleaseDto';
 import { AppBuildsService } from '../../../core/api/api/appBuilds.service';
@@ -63,6 +64,12 @@ const STATUS_TONE: Record<string, StatusTone> = {
               @if (r.imageRef) {
                 <span [title]="r.imageRef">{{ shortImage(r.imageRef) }}</span>
               }
+            </p>
+          }
+
+          @if (artifacts().length) {
+            <p class="text-fl-body-sm text-fl-ink-muted" [title]="r.digest ?? ''">
+              {{ artifacts().join(' · ') }}
             </p>
           }
 
@@ -165,7 +172,17 @@ export class AppLatestReleaseCardComponent implements OnChanges {
     }
   }
 
-  shortImage(ref: string): string {
+  protected readonly artifacts = computed(() => {
+    const release = this.release();
+    return [
+      release?.commitSha ? `Commit ${shortCommit(release.commitSha)}` : null,
+      release?.digest ? `Image ${shortImageId(release.digest)}` : null,
+      release?.digest === null ? 'The exact image is not known' : null,
+    ].filter((part) => !!part);
+  });
+
+  shortImage(imageRef: string): string {
+    const ref = withoutDigest(imageRef);
     const colonIdx = ref.lastIndexOf(':');
     if (colonIdx > 0 && ref.length > 48) {
       const repo = ref.slice(0, colonIdx);

@@ -136,7 +136,7 @@ import { hasPublicEndpoint } from '../../model/app-exposure';
                   </span>
                 }
               }
-              @if (!readOnly()) {
+              @if (!readOnly() && !a.stackInstanceId) {
                 <a [routerLink]="['../dns']" class="fl-link mt-1 text-fl-body-sm">Manage</a>
               }
             </span>

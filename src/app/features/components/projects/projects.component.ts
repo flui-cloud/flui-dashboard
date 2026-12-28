@@ -23,10 +23,11 @@ import { FlPanel } from '../../../ui/patterns/panel';
 import { FlTable } from '../../../ui/patterns/table';
 import { FlEmptyState } from '../../../ui/patterns/states';
 import { FlActionsMenu, MenuAction } from '../../../ui/overlays/actions-menu';
-import { ConfirmService } from '../../../ui/overlays/confirm';
 import { FlButton } from '../../../ui/primitives/button';
 import { FlIcon } from '../../../ui/primitives/icon';
 import { FlTag } from '../../../ui/primitives/tag';
+import { ProjectLimitsDialogs } from '../../stacks/ui/project-limits-dialog';
+import { ProjectDeletion } from './project-deletion';
 import { ProjectFormComponent } from './project-form.component';
 import { ProjectFormDialog } from './project-form-dialog';
 import { buildSections, clusterNamesOf, filterGroups } from './project-workloads-sections';
@@ -44,19 +45,13 @@ const DELETE: MenuAction = {
   danger: true,
   separatorBefore: true,
 };
-const EMPTY_ACTIONS: readonly MenuAction[] = [EDIT, DELETE];
-const BUSY_ACTIONS: readonly MenuAction[] = [
-  EDIT,
-  { ...DELETE, disabled: true, hint: 'Holds applications' },
-];
-const PLATFORM_ACTIONS: readonly MenuAction[] = [
-  EDIT,
-  { ...DELETE, disabled: true, hint: 'Holds platform applications' },
-];
+const LIMITS: MenuAction = { id: 'limits', label: 'Limit temporary instances' };
 
-function actionsFor(occupied: boolean, workloads: number): readonly MenuAction[] {
-  if (!occupied) return EMPTY_ACTIONS;
-  return workloads > 0 ? BUSY_ACTIONS : PLATFORM_ACTIONS;
+function actionsFor(project: Project, occupied: boolean, workloads: number): readonly MenuAction[] {
+  const change = project.instanceLimits === undefined ? [EDIT] : [EDIT, LIMITS];
+  if (!occupied) return [...change, DELETE];
+  const hint = workloads > 0 ? 'Holds applications' : 'Holds platform applications';
+  return [...change, { ...DELETE, disabled: true, hint }];
 }
 
 interface ProjectRow {
@@ -217,7 +212,8 @@ export class ProjectsComponent implements OnInit, OnDestroy {
   private readonly clusterService = inject(ClusterService);
   private readonly perms = inject(PermissionService);
   private readonly currentSurface = inject(CurrentSurfaceService);
-  private readonly confirm = inject(ConfirmService);
+  private readonly deletion = inject(ProjectDeletion);
+  private readonly limits = inject(ProjectLimitsDialogs);
   protected readonly form = inject(ProjectFormDialog);
 
   private readonly formTemplate = viewChild.required<TemplateRef<unknown>>('projectForm');
@@ -259,7 +255,7 @@ export class ProjectsComponent implements OnInit, OnDestroy {
             workloads: inProject.length,
             empty: !busy,
             clusters: clusterNamesOf(inProject, this.clusterName).join(', '),
-            actions: actionsFor(busy, inProject.length),
+            actions: actionsFor(project, busy, inProject.length),
           },
         ];
       },
@@ -331,16 +327,7 @@ export class ProjectsComponent implements OnInit, OnDestroy {
 
   protected onAction(row: ProjectRow, action: string): void {
     if (action === 'edit') this.form.open(this.formTemplate(), row.project);
-    else if (action === 'delete' && row.empty) void this.askDelete(row.project);
-  }
-
-  async askDelete(p: Project): Promise<void> {
-    const ok = await this.confirm.confirm({
-      title: `Delete ${p.name}`,
-      body: 'The project has no workloads and is removed. This cannot be undone.',
-      confirmLabel: 'Delete project',
-      destructive: true,
-    });
-    if (ok) this.projects.remove(p.id);
+    else if (action === 'limits') this.limits.open(row.project);
+    else if (action === 'delete' && row.empty) void this.deletion.ask(row.project);
   }
 }

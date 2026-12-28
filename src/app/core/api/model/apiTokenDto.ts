@@ -23,6 +23,10 @@ export interface ApiTokenDto {
      */
     credential_type: ApiTokenDto.CredentialTypeEnum;
     /**
+     * What this credential is used for
+     */
+    purpose: ApiTokenDto.PurposeEnum;
+    /**
      * Label for this credential
      */
     label: string;
@@ -51,6 +55,13 @@ export namespace ApiTokenDto {
         BearerToken: 'bearer_token'
     } as const;
     export type CredentialTypeEnum = typeof CredentialTypeEnum[keyof typeof CredentialTypeEnum];
+    export const PurposeEnum = {
+        Compute: 'compute',
+        ObjectStorage: 'object_storage',
+        Inference: 'inference',
+        Dns: 'dns'
+    } as const;
+    export type PurposeEnum = typeof PurposeEnum[keyof typeof PurposeEnum];
 }
 
 

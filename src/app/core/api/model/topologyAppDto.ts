@@ -15,6 +15,10 @@ export interface TopologyAppDto {
     clusterId: string;
     stackId: string;
     /**
+     * The temporary instance of a stack it was made for. Undefined for a permanent application.
+     */
+    stackInstanceId?: string;
+    /**
      * Equal across clusters for the same app, so its replicas can be read together
      */
     groupKey: string;

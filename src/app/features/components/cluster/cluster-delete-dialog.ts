@@ -9,6 +9,9 @@ import { FlButton } from '../../../ui/primitives/button';
 import { FlIcon } from '../../../ui/primitives/icon';
 import { FlSpinner } from '../../../ui/primitives/spinner';
 import { OwnServerClusterService } from '../../service/own-server-cluster.service';
+import { CopiesService } from '../../stacks/data/copies.service';
+import { HeldInstance } from '../../stacks/data/held-instances';
+import { HeldInstancesList } from '../../stacks/ui/held-instances-list';
 import { SshAccessService, SshAccessView } from '../../service/ssh-access.service';
 
 /** Servers no key of the person opens and whose SSH refuses passwords: once given back, only the provider console gets in. */
@@ -21,7 +24,7 @@ export function lockedOnceGivenBack(view: SshAccessView | null): string[] {
 
 @Component({
   selector: 'app-cluster-delete-dialog',
-  imports: [CdkTrapFocus, FormsModule, FlButton, FlIcon, FlSpinner],
+  imports: [CdkTrapFocus, FormsModule, FlButton, FlIcon, FlSpinner, HeldInstancesList],
   providers: [provideIcons({ lucideX, lucideCopy, lucideCheck })],
   template: `
     <div
@@ -66,6 +69,25 @@ export function lockedOnceGivenBack(view: SshAccessView | null): string[] {
           } @else {
             <p>
               This removes the cluster, its nodes and everything running on it. It cannot be undone.
+            </p>
+          }
+          @if (instances(); as held) {
+            @if (held.length > 0) {
+              <div class="fl-stack" data-testid="cluster-instances">
+                <p class="text-fl-warning">
+                  {{
+                    held.length === 1
+                      ? 'This temporary instance is lost too, with the data inside it:'
+                      : 'These temporary instances are lost too, with the data inside them:'
+                  }}
+                </p>
+                <app-held-instances-list [held]="held" />
+              </div>
+            }
+          } @else if (instancesUnread()) {
+            <p class="text-fl-warning" data-testid="cluster-instances-unread">
+              Its temporary instances could not be read. Any that run here are lost too, with their
+              data.
             </p>
           }
           <label class="fl-check">
@@ -142,6 +164,7 @@ export class ClusterDeleteDialog implements OnInit {
   private readonly sshAccess = inject(SshAccessService);
   private readonly ownServer = inject(OwnServerClusterService);
   private readonly clipboard = inject(Clipboard);
+  private readonly copies = inject(CopiesService);
 
   readonly name = input.required<string>();
   readonly clusterId = input<string | null>(null);
@@ -153,6 +176,8 @@ export class ClusterDeleteDialog implements OnInit {
 
   private readonly access = signal<SshAccessView | null>(null);
   protected readonly locked = computed(() => lockedOnceGivenBack(this.access()));
+  protected readonly instances = signal<readonly HeldInstance[] | null>(null);
+  protected readonly instancesUnread = signal(false);
   protected readonly byHandOpen = signal(false);
   protected readonly command = signal<string | null>(null);
   protected readonly commandError = signal<string | null>(null);
@@ -160,7 +185,12 @@ export class ClusterDeleteDialog implements OnInit {
 
   ngOnInit(): void {
     const id = this.clusterId();
-    if (!this.ownServers() || !id) return;
+    if (!id) return;
+    this.copies.onCluster(id).then(
+      (held) => this.instances.set(held),
+      () => this.instancesUnread.set(true),
+    );
+    if (!this.ownServers()) return;
     firstValueFrom(this.sshAccess.get(id)).then(
       (view) => this.access.set(view),
       () => this.access.set(null),

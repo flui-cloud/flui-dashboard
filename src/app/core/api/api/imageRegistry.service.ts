@@ -22,6 +22,8 @@ import { AddFluiTagDto } from '../model/addFluiTagDto';
 import { GhcrTagDto } from '../model/ghcrTagDto';
 // @ts-ignore
 import { ImageResponseDto } from '../model/imageResponseDto';
+// @ts-ignore
+import { ImageVersionDeletedDto } from '../model/imageVersionDeletedDto';
 
 // @ts-ignore
 import { BASE_PATH, COLLECTION_FORMATS }                     from '../variables';
@@ -115,7 +117,7 @@ export class ImageRegistryService extends BaseService {
 
     /**
      * Delete a GHCR image version
-     * Permanently deletes a container version from GitHub Packages. Refuses to delete the currently deployed version or the image of the latest release; pass force&#x3D;true to override the latest-release guard. The currently-deployed guard is never bypassable.
+     * Permanently deletes a container version from GitHub Packages. Refuses to delete the currently deployed version, and one that a rollback to a recent release would need unless force&#x3D;true. The answer lists the releases that can no longer be restored.
      * @endpoint delete /api/v1/image-registry/apps/{appId}/ghcr/{versionId}
      * @param appId 
      * @param versionId 
@@ -124,10 +126,10 @@ export class ImageRegistryService extends BaseService {
      * @param reportProgress flag to report request and response progress.
      * @param options additional options
      */
-    public imageRegistryControllerDeleteGhcrVersion(appId: string, versionId: number, force: string, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: undefined, context?: HttpContext, transferCache?: boolean}): Observable<any>;
-    public imageRegistryControllerDeleteGhcrVersion(appId: string, versionId: number, force: string, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: undefined, context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<any>>;
-    public imageRegistryControllerDeleteGhcrVersion(appId: string, versionId: number, force: string, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: undefined, context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<any>>;
-    public imageRegistryControllerDeleteGhcrVersion(appId: string, versionId: number, force: string, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: undefined, context?: HttpContext, transferCache?: boolean}): Observable<any> {
+    public imageRegistryControllerDeleteGhcrVersion(appId: string, versionId: number, force: string, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<ImageVersionDeletedDto>;
+    public imageRegistryControllerDeleteGhcrVersion(appId: string, versionId: number, force: string, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<ImageVersionDeletedDto>>;
+    public imageRegistryControllerDeleteGhcrVersion(appId: string, versionId: number, force: string, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<ImageVersionDeletedDto>>;
+    public imageRegistryControllerDeleteGhcrVersion(appId: string, versionId: number, force: string, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
         if (appId === null || appId === undefined) {
             throw new Error('Required parameter appId was null or undefined when calling imageRegistryControllerDeleteGhcrVersion.');
         }
@@ -155,6 +157,7 @@ export class ImageRegistryService extends BaseService {
         localVarHeaders = this.configuration.addCredentialToHeaders('bearer', 'Authorization', localVarHeaders, 'Bearer ');
 
         const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json'
         ]);
         if (localVarHttpHeaderAcceptSelected !== undefined) {
             localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
@@ -178,7 +181,7 @@ export class ImageRegistryService extends BaseService {
 
         let localVarPath = `/api/v1/image-registry/apps/${this.configuration.encodeParam({name: "appId", value: appId, in: "path", style: "simple", explode: false, dataType: "string", dataFormat: undefined})}/ghcr/${this.configuration.encodeParam({name: "versionId", value: versionId, in: "path", style: "simple", explode: false, dataType: "number", dataFormat: undefined})}`;
         const { basePath, withCredentials } = this.configuration;
-        return this.httpClient.request<any>('delete', `${basePath}${localVarPath}`,
+        return this.httpClient.request<ImageVersionDeletedDto>('delete', `${basePath}${localVarPath}`,
             {
                 context: localVarHttpContext,
                 params: localVarQueryParameters.toHttpParams(),

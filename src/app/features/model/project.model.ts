@@ -1,3 +1,5 @@
+import type { ProjectLimits } from '../stacks/data/instance-limits';
+
 export interface Project {
   id: string;
   name: string;
@@ -6,6 +8,8 @@ export interface Project {
   color?: string | null;
   /** Set on a person's personal project, where their apps go by default. */
   ownerUserId?: string | null;
+  /** Its own limits for temporary instances; null follows the installation. Absent on an API without them. */
+  instanceLimits?: ProjectLimits | null;
 }
 
 export interface ProjectOption {

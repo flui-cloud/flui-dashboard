@@ -28,6 +28,10 @@ export interface CreateRestoreJobDto {
      * PG_PITR only: ISO-8601 instant to recover to; omit for latest (end of WAL).
      */
     recoveryTargetTime?: string;
+    /**
+     * That the caller knows this is the last backup of a temporary instance: what it holds was written by the code that ran there, and restoring it runs it with full rights in the new database. Without it such a backup is refused, and the refusal says which instance it comes from. It asks for an approval every time.
+     */
+    fromTemporaryInstance?: boolean;
 }
 export namespace CreateRestoreJobDto {
     export const TargetKindEnum = {

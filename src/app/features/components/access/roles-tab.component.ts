@@ -5,6 +5,12 @@ import { FlTable } from '../../../ui/patterns/table';
 import { IamService } from '../../service/iam.service';
 import { RoleDef } from '../../model/iam.model';
 
+/** Two that read alike and are not: reading data where it is, and making another place that holds it. */
+const MEANING: Record<string, string> = {
+  'data:access': 'Reach the data of an application where it is',
+  'data:copy': 'Copy that data into another application',
+};
+
 @Component({
   selector: 'app-roles-tab',
   imports: [FlPanel, FlEmptyState, FlTable],
@@ -61,7 +67,12 @@ import { RoleDef } from '../../model/iam.model';
             <tbody>
               @for (p of permissions(); track p) {
                 <tr>
-                  <td class="fl-mono">{{ p }}</td>
+                  <td>
+                    <span class="fl-mono">{{ p }}</span>
+                    @if (meaning[p]; as said) {
+                      <span class="block text-fl-caption text-fl-ink-muted">{{ said }}</span>
+                    }
+                  </td>
                   @for (r of iam.roles(); track r.key) {
                     <td>
                       <label class="fl-check">
@@ -81,6 +92,7 @@ import { RoleDef } from '../../model/iam.model';
 })
 export class RolesTabComponent {
   protected readonly iam = inject(IamService);
+  protected readonly meaning = MEANING;
 
   protected readonly permissions = computed(() => {
     const seen = new Set<string>();

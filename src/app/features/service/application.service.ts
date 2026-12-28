@@ -13,6 +13,7 @@ import {
   AppGroupView,
   DeployWizardConfiguration,
   DeploymentProgress,
+  standaloneGroupOf,
 } from '../model/application.models';
 import { ApplicationsService } from '../../core/api/api/applications.service';
 import { ClusterService } from './cluster.service';
@@ -21,6 +22,14 @@ import {
   OperationProgressEvent,
 } from './app-runtime-websocket.service';
 import { NotificationService } from '../../core/services/notification.service';
+import { RemovalOutcome, outcomeOf, outcomeText } from '../model/removal-preview';
+import {
+  StackRecord,
+  holdsInstalls,
+  installsApart,
+  stackRecordsOf,
+  withStacks,
+} from '../model/stack-groups';
 import { workloadListCounts } from '../model/workload-list';
 import { AppConfigService } from '../../core/services/app-config.service';
 
@@ -37,6 +46,14 @@ export interface RemovalPreviewVolume {
   attributedBy: string;
 }
 
+/** A database or service the application created for itself, which is removed with it. */
+export interface RemovedServiceOffer {
+  serviceName: string;
+  block: string;
+  installId?: string | null;
+  applicationId: string;
+}
+
 export interface RemovalPreview {
   removes: 'catalog-install' | 'application';
   label: string;
@@ -47,6 +64,9 @@ export interface RemovalPreview {
   volumesKnown: boolean;
   dataWarning: string | null;
   note?: string;
+  snapshotOffer?: RemovedServiceOffer[];
+  /** Services left running, and why. Missing altogether from an API that does not say. */
+  keptNote?: string | null;
   backupNote?: string | null;
 }
 
@@ -131,7 +151,7 @@ const STATUS_SEVERITY: ApplicationStatus[] = [
   ApplicationStatusEnum.Running,
 ];
 
-function aggregateStatus(statuses: ApplicationStatus[]): ApplicationStatus {
+export function aggregateStatus(statuses: ApplicationStatus[]): ApplicationStatus {
   for (const candidate of STATUS_SEVERITY) {
     if (statuses.includes(candidate)) return candidate;
   }
@@ -173,6 +193,7 @@ export class ApplicationService {
   // State signals
   private readonly applicationsList = signal<Application[]>([]);
   private readonly bundleMeta = signal<Record<string, BundleMeta>>({});
+  private readonly stackRecords = signal<StackRecord[]>([]);
   private readonly selectedApplicationSignal = signal<Application | null>(null);
   private readonly isLoading = signal<boolean>(false);
   private readonly error = signal<string | null>(null);
@@ -237,25 +258,21 @@ export class ApplicationService {
       });
     }
     for (const app of standalone) {
-      groups.push({
-        id: app.id,
-        type: ApplicationGroupTypeEnum.Standalone,
-        name: app.name,
-        status: app.status,
-        category: app.category,
-        clusterId: app.clusterId,
-        catalogSlug: app.catalogSlug,
-        catalogInstallId: app.catalogInstallId,
-        projectId: app.projectId ?? null,
-        createdAt: app.createdAt,
-        components: [app],
-        _sort: new Date(app.createdAt).getTime(),
-      });
+      groups.push({ ...standaloneGroupOf(app), _sort: new Date(app.createdAt).getTime() });
     }
 
     groups.sort((a, b) => b._sort - a._sort);
     return groups.map(({ _sort, ...g }) => g);
   });
+
+  /**
+   * The same groups with each saved stack shown as one. Pages that act on an
+   * application or an install keep reading `applicationGroups`: a stack is
+   * never what gets deleted or managed there.
+   */
+  readonly listedGroups = computed(() =>
+    withStacks(this.applicationGroups(), this.stackRecords(), aggregateStatus),
+  );
 
   /**
    * An application in the showcase arrives without its cluster (the API keeps
@@ -323,7 +340,7 @@ export class ApplicationService {
         .length,
   );
 
-  readonly workloadListCounts = computed(() => workloadListCounts(this.applicationGroups()));
+  readonly workloadListCounts = computed(() => workloadListCounts(this.listedGroups()));
 
   readonly userTotalAppsCount = computed(
     () => this.databasesCount() + this.applicationsCount() + this.toolsCount(),
@@ -372,25 +389,24 @@ export class ApplicationService {
       const validClusters = clusters.filter((c) => !!c.id);
 
       const results = await Promise.allSettled(
-        validClusters.map((cluster) =>
-          firstValueFrom(
-            this.applicationsApi.applicationsControllerListGroupedByCluster(cluster.id!, refresh),
-          ),
-        ),
+        validClusters.map((cluster) => this.fetchGroups(cluster.id!, refresh)),
       );
 
       const allApps: Application[] = [];
       const meta: Record<string, BundleMeta> = {};
+      const stacks: StackRecord[] = [];
       for (const [index, result] of results.entries()) {
-        if (result.status !== 'fulfilled' || !Array.isArray(result.value)) continue;
+        if (result.status !== 'fulfilled') continue;
         const askedCluster = validClusters[index].id!;
-        for (const group of result.value) {
+        stacks.push(...result.value.stacks);
+        for (const group of result.value.groups) {
           allApps.push(...withClusterOf(group.components, askedCluster));
           const bundle = bundleMetaOf(group);
           if (bundle) meta[bundle.installId] = bundle.meta;
         }
       }
       this.bundleMeta.set(meta);
+      this.stackRecords.set(stacks);
 
       const filtered = allApps.filter(
         (a) => a.status !== 'deleted' && !this._deletedAppIds.has(a.id),
@@ -418,6 +434,25 @@ export class ApplicationService {
     } finally {
       if (setLoadingState) this.isLoading.set(false);
     }
+  }
+
+  /** An API without stacks ignores what is asked about them and answers as it always did. */
+  private async fetchGroups(
+    clusterId: string,
+    refresh: boolean,
+  ): Promise<{ groups: ApplicationGroupDto[]; stacks: StackRecord[] }> {
+    const answer = await firstValueFrom(
+      this.applicationsApi.applicationsControllerListGroupedByCluster(clusterId, refresh, true),
+    );
+    const groups = Array.isArray(answer) ? answer : [];
+    const stacks = stackRecordsOf(groups);
+    if (!holdsInstalls(groups)) return { groups, stacks };
+    const byInstall = await firstValueFrom(
+      this.applicationsApi.applicationsControllerListGroupedByCluster(clusterId, false),
+    ).catch(() => null);
+    if (Array.isArray(byInstall)) return { groups: byInstall, stacks };
+    const known = this.bundleMeta();
+    return { groups: groups.flatMap((g) => installsApart(g, (id) => known[id])), stacks };
   }
 
   /**
@@ -465,9 +500,12 @@ export class ApplicationService {
    * Delete an application — initiates async deletion, tracks via WebSocket
    * with polling as fallback. WS is subscribed BEFORE the API call to avoid
    * race conditions where the operation completes before subscription is live.
+   *
+   * `services` holds the removal to the databases a person was shown.
    */
-  async deleteApplication(id: string): Promise<void> {
+  async deleteApplication(id: string, services?: string): Promise<RemovalOutcome> {
     this.error.set(null);
+    const statusBefore = this.applicationsList().find((a) => a.id === id)?.status;
 
     try {
       const appName =
@@ -499,11 +537,14 @@ export class ApplicationService {
         },
       });
 
-      const response = await firstValueFrom(this.applicationsApi.applicationsControllerDelete(id));
+      const response = await firstValueFrom(
+        this.applicationsApi.applicationsControllerDelete(id, undefined, services),
+      );
 
+      const outcome = outcomeOf(response);
       this.notificationService.add({
         title: `Deleting ${appName}`,
-        body: 'The application is being removed.',
+        body: ['The application is being removed.', outcomeText(outcome)].join(' ').trim(),
         link: { label: 'View applications', route: '/apps/applications' },
         type: 'info',
         source: 'websocket',
@@ -514,10 +555,13 @@ export class ApplicationService {
       if (operationId) {
         this._pollDeleteOperation(id, operationId, cancelled, appName);
       }
+      return outcome;
     } catch (error: any) {
       const errorMessage =
         error?.error?.message || error?.message || 'Failed to delete application';
       console.error('Failed to delete application:', error);
+      this._deletingAppIds.delete(id);
+      if (statusBefore) this._updateAppStatus(id, statusBefore);
       this.error.set(errorMessage);
       throw error;
     }
@@ -605,7 +649,7 @@ export class ApplicationService {
     }
 
     if (operationId) {
-      this._pollUninstallOperation(ids, operationId, { value: false }, bundleName ?? 'Bundle');
+      this._pollUninstallOperation(ids, operationId, { value: false }, bundleName ?? 'Stack');
     }
   }
 
@@ -623,7 +667,7 @@ export class ApplicationService {
       cancelled.value = true;
       this.notificationService.add({
         title: `${bundleName} deleted`,
-        body: 'The bundle and all its components have been removed.',
+        body: 'The stack and all its components have been removed.',
         link: { label: 'View applications', route: '/apps/applications' },
         type: 'success',
         source: 'websocket',
@@ -675,6 +719,7 @@ export class ApplicationService {
     },
   ): Promise<string | null> {
     this.error.set(null);
+    const before = this.statusOf(id);
     this._updateAppStatus(id, ApplicationStatusEnum.Updating);
     try {
       const result = await firstValueFrom(
@@ -694,7 +739,7 @@ export class ApplicationService {
     } catch (error: any) {
       const msg = error?.error?.message || error?.message || 'Deploy failed';
       this.error.set(msg);
-      this._updateAppStatus(id, ApplicationStatusEnum.Failed);
+      if (before) this._updateAppStatus(id, before);
       throw error;
     }
   }
@@ -734,6 +779,7 @@ export class ApplicationService {
 
   async rollback(id: string, revisionNumber: number, reason?: string): Promise<void> {
     this.error.set(null);
+    const before = this.statusOf(id);
     this._updateAppStatus(id, ApplicationStatusEnum.RollingBack);
     try {
       await firstValueFrom(
@@ -745,7 +791,7 @@ export class ApplicationService {
     } catch (error: any) {
       const msg = error?.error?.message || error?.message || 'Rollback failed';
       this.error.set(msg);
-      this._updateAppStatus(id, ApplicationStatusEnum.Failed);
+      if (before) this._updateAppStatus(id, before);
       throw error;
     }
   }
@@ -759,6 +805,13 @@ export class ApplicationService {
       this.error.set(msg);
       throw error;
     }
+  }
+
+  /** A release that is refused changes nothing of what runs. */
+  private statusOf(id: string): Application['status'] | undefined {
+    const selected = this.selectedApplicationSignal();
+    const app = selected?.id === id ? selected : this.applicationsList().find((a) => a.id === id);
+    return app?.status;
   }
 
   private _updateAppStatus(id: string, status: Application['status']): void {

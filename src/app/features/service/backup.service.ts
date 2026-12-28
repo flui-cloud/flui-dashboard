@@ -483,11 +483,24 @@ export class BackupService {
     }
   }
 
-  /** A database backup into a new database; works when the original is gone. */
+  /** Only of a temporary instance. `deleted` is false while its storage does not answer. Throws what the API answered. */
+  async deleteLastBackup(artifactId: string): Promise<{ deleted: boolean; reason: string | null }> {
+    return firstValueFrom(this.api.backupArtifactsControllerDeleteLastBackup(artifactId));
+  }
+
+  /**
+   * A database backup into a new database; works when the original is gone. One
+   * of a temporary instance is only restored once somebody agreed to that.
+   */
   async restoreDatabase(
     artifactId: string,
-    body: { name: string; clusterId?: string; recoveryTargetTime?: string },
-  ): Promise<CreateRestoreResult | null> {
+    body: {
+      name: string;
+      clusterId?: string;
+      recoveryTargetTime?: string;
+      fromTemporaryInstance?: true;
+    },
+  ): Promise<CreateRestoreResult | 'from-temporary-instance' | null> {
     try {
       const res = (await firstValueFrom(
         this.http.post<RestoreJob>(
@@ -504,6 +517,7 @@ export class BackupService {
         });
       return { restore: res, operationId };
     } catch (err: any) {
+      if (err?.error?.code === 'BACKUP_FROM_TEMPORARY_INSTANCE') return 'from-temporary-instance';
       this._error.set(err?.error?.message ?? 'Failed to start restore');
       return null;
     }

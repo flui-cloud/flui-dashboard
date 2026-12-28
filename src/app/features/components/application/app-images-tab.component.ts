@@ -11,6 +11,7 @@ import { AppDeployStateService } from '../../service/app-deploy-state.service';
 import { ImageRegistryFeatureService } from '../../service/image-registry.service';
 import { ToastService } from '../../../shared/services/toast.service';
 import { AvailableVersionDto } from '../../../core/api/model/availableVersionDto';
+import { LostRevisionDto } from '../../../core/api/model/lostRevisionDto';
 import { AvailableVersionsResponseDto } from '../../../core/api/model/availableVersionsResponseDto';
 import { FlPanel } from '../../../ui/patterns/panel';
 import { FlTable } from '../../../ui/patterns/table';
@@ -96,12 +97,7 @@ import { AppReleaseDeleteDialog } from './app-release-delete-dialog';
     }
 
     @if (statusMessage(); as m) {
-      <fl-alert
-        [tone]="m.type === 'error' ? 'error' : 'info'"
-        [title]="m.type === 'error' ? 'Release failed' : 'Release started'"
-      >
-        {{ m.text }}
-      </fl-alert>
+      <fl-alert title="Release started">{{ m }}</fl-alert>
     }
 
     <app-current-release
@@ -201,6 +197,7 @@ import { AppReleaseDeleteDialog } from './app-release-delete-dialog';
       <app-release-delete-dialog
         [version]="dt"
         [deleting]="deletingVersionId() !== null"
+        [needed]="neededByRollback()"
         [(force)]="forceOverride"
         (cancelled)="cancelDelete()"
         (confirm)="confirmDelete()"
@@ -211,6 +208,7 @@ import { AppReleaseDeleteDialog } from './app-release-delete-dialog';
       <app-release-deploy-dialog
         [version]="target"
         [busy]="busy()"
+        [error]="deployError()"
         (cancelled)="cancelDeploy()"
         (confirm)="confirmDeploy($event)"
       />
@@ -226,8 +224,9 @@ export class AppImagesTabComponent implements OnInit {
   private readonly toast = inject(ToastService);
 
   busy = signal(false);
-  statusMessage = signal<{ text: string; type: 'success' | 'error' } | null>(null);
+  statusMessage = signal<string | null>(null);
   deployTarget = signal<AvailableVersionDto | null>(null);
+  protected readonly deployError = signal<string | null>(null);
 
   showAll = signal(false);
 
@@ -294,6 +293,7 @@ export class AppImagesTabComponent implements OnInit {
 
   deleteTarget = signal<AvailableVersionDto | null>(null);
   forceOverride = signal<boolean>(false);
+  protected readonly neededByRollback = signal(false);
   deletingVersionId = signal<number | null>(null);
 
   isReleasing(v: AvailableVersionDto): boolean {
@@ -362,6 +362,7 @@ export class AppImagesTabComponent implements OnInit {
   openDeploy(v: AvailableVersionDto): void {
     if (this.isCurrentRow(v)) return;
     this.statusMessage.set(null);
+    this.deployError.set(null);
     this.deployTarget.set(v);
   }
 
@@ -373,6 +374,7 @@ export class AppImagesTabComponent implements OnInit {
   openDelete(v: AvailableVersionDto): void {
     if (v.isCurrentlyDeployed || v.versionId == null) return;
     this.forceOverride.set(false);
+    this.neededByRollback.set(!!v.isLatestRelease);
     this.deleteTarget.set(v);
   }
 
@@ -385,11 +387,19 @@ export class AppImagesTabComponent implements OnInit {
   async confirmDelete(): Promise<void> {
     const v = this.deleteTarget();
     if (v?.versionId == null || !this.appId) return;
-    const force = !!v.isLatestRelease && this.forceOverride();
+    const force = this.neededByRollback() && this.forceOverride();
     this.deletingVersionId.set(v.versionId);
     try {
-      await this.imageRegistry.deleteGhcrVersion(this.appId, v.versionId, force);
-      this.toast.showSuccess(`Image ${v.tag} deleted from GHCR.`);
+      const lost = await this.imageRegistry.deleteGhcrVersion(this.appId, v.versionId, force);
+      if (lost.length) {
+        this.toast.showWarning({
+          title: `Image ${v.tag} deleted`,
+          message: lostText(lost),
+          persistent: true,
+        });
+      } else {
+        this.toast.showSuccess(`Image ${v.tag} deleted from GHCR.`);
+      }
       this.deleteTarget.set(null);
       this.forceOverride.set(false);
       await this.versioning.loadAvailableVersions(this.appId);
@@ -402,9 +412,8 @@ export class AppImagesTabComponent implements OnInit {
         );
         this.deleteTarget.set(null);
         await this.versioning.loadAvailableVersions(this.appId);
-      } else if (status === 400 && /latest release/i.test(msg)) {
-        this.forceOverride.set(false);
-        this.toast.showWarning('This is the latest release. Confirm the override to proceed.');
+      } else if (status === 400 && !force && /latest release|force=true/i.test(msg)) {
+        this.neededByRollback.set(true);
       } else if (status === 404) {
         this.toast.showInfo('Version no longer present on GHCR.');
         this.deleteTarget.set(null);
@@ -422,6 +431,7 @@ export class AppImagesTabComponent implements OnInit {
     if (!target || !this.appId) return;
     this.busy.set(true);
     this.statusMessage.set(null);
+    this.deployError.set(null);
     try {
       const opId = await this.appService.deploy(this.appId, {
         imageRef: target.imageRef,
@@ -436,17 +446,20 @@ export class AppImagesTabComponent implements OnInit {
           targetDigest: target.digest ?? null,
         });
       }
-      this.statusMessage.set({
-        text: 'Release in progress. The image will become current once the rollout finishes.',
-        type: 'success',
-      });
+      this.statusMessage.set(
+        'Release in progress. The image will become current once the rollout finishes.',
+      );
     } catch (e: any) {
-      this.statusMessage.set({
-        text: e?.error?.message ?? e?.message ?? 'Release failed',
-        type: 'error',
-      });
+      this.deployError.set(e?.error?.message ?? e?.message ?? 'Release failed');
     } finally {
       this.busy.set(false);
     }
   }
+}
+
+function lostText(lost: readonly LostRevisionDto[]): string {
+  const names = lost.map((r) => `#${r.revisionNumber}`);
+  return names.length === 1
+    ? `Revision ${names[0]} can no longer be restored.`
+    : `Revisions ${names.join(', ')} can no longer be restored.`;
 }

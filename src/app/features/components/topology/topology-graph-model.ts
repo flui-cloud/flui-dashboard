@@ -1,6 +1,6 @@
 import { TopologyAppDto } from '../../../core/api/model/topologyAppDto';
 import { TopologyLinkDto } from '../../../core/api/model/topologyLinkDto';
-import { StatusTone, toneOf } from './topology-format';
+import { StatusTone, temporaryWord, toneOf } from './topology-format';
 import { TopologyFocus, TopologyViewState } from './topology-state';
 
 export const FAILING_ERROR_PCT = 5;
@@ -189,7 +189,7 @@ export function bundleAcross(
 export function appNode(a: TopologyAppDto, sub: string, center = false): GraphNode {
   return node('app', a.id, {
     label: a.displayName,
-    sub,
+    sub: [temporaryWord(a), sub].filter(Boolean).join(' · '),
     tone: toneOf(a.status),
     focus: { type: 'app', id: a.id },
     drill: {

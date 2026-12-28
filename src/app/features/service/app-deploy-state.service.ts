@@ -7,6 +7,7 @@ import {
   OperationFailedEvent,
   OperationProgressEvent,
 } from './app-runtime-websocket.service';
+import { digestIn, withoutDigest } from '../model/image-ref';
 import { AppVersioningService } from './app-versioning.service';
 
 export interface DeployInFlight {
@@ -87,8 +88,10 @@ export class AppDeployStateService {
   isReleasing(v: AvailableVersionDto): boolean {
     const df = this.deployInFlightSig();
     if (!df) return false;
-    if (df.targetDigest && v.digest) return df.targetDigest === v.digest;
-    return df.targetImageRef === v.imageRef;
+    const target = df.targetDigest ?? digestIn(df.targetImageRef);
+    const offered = v.digest ?? digestIn(v.imageRef);
+    if (target && offered) return target === offered;
+    return withoutDigest(df.targetImageRef) === withoutDigest(v.imageRef);
   }
 
   isCurrentRow(v: AvailableVersionDto): boolean {

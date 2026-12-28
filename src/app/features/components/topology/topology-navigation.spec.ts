@@ -32,6 +32,19 @@ describe('where topology elements lead', () => {
     ]);
   });
 
+  it('opens a saved stack on its own page, in the project it belongs to', () => {
+    const saved = {
+      ...t,
+      apps: t.apps.map((a) => (a.id === 'a-web' ? { ...a, projectId: 'p-shop' } : a)),
+      stacks: t.stacks.map((s) => (s.id === 'i-shop' ? { ...s, savedStackId: 'i-shop' } : s)),
+    };
+    expect(destinationsFor({ type: 'stack', id: 'i-shop' }, saved, false).open).toEqual({
+      label: 'Open stack',
+      commands: ['/apps/stacks', 'i-shop'],
+      queryParams: { project: 'p-shop' },
+    });
+  });
+
   it('opens an app with its working tabs one click away', () => {
     const d = destinationsFor({ type: 'app', id: 'a-web' }, t, false);
     expect(d.open?.commands).toEqual(['/apps/applications', 'a-web', 'overview']);
@@ -41,6 +54,14 @@ describe('where topology elements lead', () => {
       'configuration',
       'gateway',
     ]);
+  });
+
+  it('does not lead to the routes of an app whose temporary instance holds them', () => {
+    const apps = t.apps.map((a) => (a.id === 'a-web' ? { ...a, stackInstanceId: 'i1' } : a));
+    const held = { ...t, apps };
+    const quick = destinationsFor({ type: 'app', id: 'a-web' }, held, false).quick;
+    expect(quick.map((q) => q.commands[2])).toEqual(['logs', 'resources', 'configuration']);
+    expect(destinationsFor({ type: 'link', id: 'l-in' }, held, false).open?.label).toBe('Open app');
   });
 
   it('opens a gateway link on the route, and nothing for a declared link', () => {

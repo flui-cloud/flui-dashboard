@@ -36,7 +36,7 @@ import { FlSpinner } from '../../../ui/primitives/spinner';
       }
 
       @if (runtimeService.error(); as error) {
-        <fl-alert tone="error" title="Runtime status request failed">{{ error }}</fl-alert>
+        <fl-alert tone="error" title="Request failed">{{ error }}</fl-alert>
       }
 
       @if (!readOnly()) {

@@ -20,6 +20,7 @@ export namespace TopologyStreamMessageDto {
         AppScaled: 'app.scaled',
         AppDeployed: 'app.deployed',
         AppRemoved: 'app.removed',
+        AppStackChanged: 'app.stack_changed',
         ServerAdded: 'server.added',
         ServerRemoved: 'server.removed',
         ServerCapacity: 'server.capacity',

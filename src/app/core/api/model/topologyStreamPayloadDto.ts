@@ -45,6 +45,18 @@ export interface TopologyStreamPayloadDto {
      */
     scalingNote?: string | null;
     /**
+     * app.stack_changed: the group the app is drawn in now
+     */
+    stackId?: string;
+    /**
+     * app.stack_changed
+     */
+    stackName?: string;
+    /**
+     * app.stack_changed: true for a saved stack, false for an app or install in none
+     */
+    stackSaved?: boolean;
+    /**
      * server.* events
      */
     clusterId?: string;

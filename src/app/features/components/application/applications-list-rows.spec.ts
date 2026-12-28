@@ -198,7 +198,7 @@ describe('applications list rows', () => {
     expect(row.ready.text).toBe('2 / 2');
     expect(row.cpu).toBe(30);
     expect(row.memory).toBe(40);
-    expect(row.bundle).toBe('Bundle · v2.1');
+    expect(row.bundle).toBe('Stack · v2.1');
     expect(row.origin).toBe('Catalog');
   });
 

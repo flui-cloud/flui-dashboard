@@ -24,6 +24,13 @@
       @if (!access()?.showcase) {
         <fl-tag headerStatus>{{ getCategoryDisplayLabel(app.category) | lowercase }}</fl-tag>
       }
+      @if (app.stackInstanceId && app.projectId) {
+        <app-temporary-tag
+          headerStatus
+          [instanceId]="app.stackInstanceId"
+          [projectId]="app.projectId"
+        />
+      }
       @if (app.id) {
         <fl-copy-id
           headerMeta
@@ -70,6 +77,18 @@
       </ng-container>
     </fl-page-header>
 
+    @if (app.stackInstanceId) {
+      <fl-alert title="Part of a temporary instance" data-testid="in-an-instance">
+        It goes away with the instance, which also gives it its address. It has no backups.
+        <a
+          alertActions
+          class="fl-link"
+          [routerLink]="instanceLink(app.stackInstanceId)"
+          [queryParams]="instanceQuery(app.projectId)"
+          >Open the instance</a
+        >
+      </fl-alert>
+    }
     @if (app.status === 'deleted') {
       <fl-alert title="Deleted"
         >This application has been deleted and is no longer active.</fl-alert
@@ -78,6 +97,11 @@
     @if (app.status === 'failed' && app.reconciliationError) {
       <fl-alert tone="error" title="Deploy failed">
         <span class="whitespace-pre-wrap break-words">{{ app.reconciliationError }}</span>
+      </fl-alert>
+    }
+    @if (app.notApplied) {
+      <fl-alert tone="warning" title="Saved, not running yet" data-testid="not-applied">
+        {{ app.notApplied }}
       </fl-alert>
     }
     @if (runtimeService.runtime()?.waitingForRoom; as wait) {

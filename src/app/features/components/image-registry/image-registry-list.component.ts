@@ -6,6 +6,7 @@ import { provideIcons } from '@ng-icons/core';
 import { lucideImage, lucideRefreshCw, lucideSearch, lucideTag, lucideX } from '@ng-icons/lucide';
 import { ImageRegistryFeatureService } from '../../service/image-registry.service';
 import { ApplicationService } from '../../service/application.service';
+import { withoutDigest } from '../../model/image-ref';
 import { ImageResponseDto } from '../../../core/api/model/imageResponseDto';
 import { FluiTagManagerComponent } from './flui-tag-manager.component';
 import { CurrentSurfaceService } from '../../../core/services/current-surface.service';
@@ -255,7 +256,7 @@ export class ImageRegistryListComponent implements OnInit, OnDestroy {
         imageLabel: this.truncateRef(img.imageRef),
         title: 'Delete image',
         message: `Permanently delete ${this.truncateRef(img.imageRef)}? This cannot be undone.`,
-        typeToConfirm: img.imageRef.split('/').at(-1),
+        typeToConfirm: withoutDigest(img.imageRef).split('/').at(-1),
         action: async () => {
           await this.service.deleteImage(img.id);
         },
