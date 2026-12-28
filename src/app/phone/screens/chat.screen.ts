@@ -286,6 +286,8 @@ export class ChatScreen implements OnDestroy {
 
   private atEnd = true;
   private watcher?: MutationObserver;
+  /** The place gets smaller when a question or the keyboard comes up. */
+  private readonly resized = new ResizeObserver(() => this.toEnd());
 
   constructor() {
     this.now.follow();
@@ -299,7 +301,9 @@ export class ChatScreen implements OnDestroy {
     effect(() => {
       const place = this.scroller()?.nativeElement;
       this.watcher?.disconnect();
+      this.resized.disconnect();
       if (!place) return;
+      this.resized.observe(place);
       this.atEnd = true;
       this.watcher = new MutationObserver(() => {
         wireMarkdown(place);
@@ -311,6 +315,7 @@ export class ChatScreen implements OnDestroy {
 
   ngOnDestroy(): void {
     this.watcher?.disconnect();
+    this.resized.disconnect();
   }
 
   protected say(text: string): void {

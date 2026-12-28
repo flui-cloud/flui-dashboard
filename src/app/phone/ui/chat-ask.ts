@@ -1,4 +1,13 @@
-import { Component, DestroyRef, computed, effect, inject, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { Router } from '@angular/router';
 import { AssistantConfirmCardComponent } from '../../features/components/assistant/assistant-confirm-card.component';
 import { FlDialogFocus } from '../../ui/overlays/dialog-focus';
@@ -6,6 +15,7 @@ import { FlIcon } from '../../ui/primitives/icon';
 
 /** The answer comes up where the composer was: a tap meant for it must not answer. */
 export const ARMED_AFTER_MS = 600;
+const ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 /** What the assistant wants to do, asked from the bottom of the screen. */
 @Component({
@@ -14,6 +24,7 @@ export const ARMED_AFTER_MS = 600;
   host: { class: 'fa-ask' },
   template: `
     @if (shown()) {
+      <div #room style="flex: none" [style.height.px]="covered()"></div>
       <div
         class="fa-sheet"
         role="dialog"
@@ -23,7 +34,7 @@ export const ARMED_AFTER_MS = 600;
         (dismissed)="shown.set(false)"
         (click)="$event.target === $event.currentTarget && shown.set(false)"
       >
-        <section class="fa-sheet__body" tabindex="-1" cdkFocusInitial>
+        <section #sheet class="fa-sheet__body" tabindex="-1" cdkFocusInitial>
           @if (asks().length > 1) {
             <h2 class="fa-sheet__title" data-testid="ask-count">
               {{ asks().length }} things to approve
@@ -46,15 +57,17 @@ export const ARMED_AFTER_MS = 600;
                   }
                 </p>
               }
-              @if ((details() || !ask.said) && ask.args.length) {
-                <dl class="fa-facts" data-testid="ask-facts">
-                  @for (entry of ask.args; track entry[0]) {
-                    <div>
-                      <dt>{{ entry[0] }}</dt>
-                      <dd>{{ entry[1] }}</dd>
-                    </div>
-                  }
-                </dl>
+              @if (details() ? ask.args : ask.plain; as facts) {
+                @if (facts.length) {
+                  <dl class="fa-facts" data-testid="ask-facts">
+                    @for (entry of facts; track entry[0]) {
+                      <div>
+                        <dt>{{ entry[0] }}</dt>
+                        <dd>{{ entry[1] }}</dd>
+                      </div>
+                    }
+                  </dl>
+                }
               }
               @if (ask.nameToType; as name) {
                 <label class="fa-type">
@@ -127,22 +140,32 @@ export class ChatAsk extends AssistantConfirmCardComponent {
   protected readonly asks = computed(() =>
     this.pending().map((action) => {
       const said = action.request?.sentence.trim();
+      const args = this.argEntries(action.arguments);
       return {
         id: action.toolCallId,
-        said: !!said,
         title: titleOf(said || action.label || this.fallbackLabel(action.name, action.arguments)),
-        args: this.argEntries(action.arguments),
+        args,
+        /** What the title leaves out; an id tells a person nothing. */
+        plain: said ? [] : args.filter(([, value]) => !ID.test(value)),
         nameToType: action.request?.nameToType,
         priced: !!action.request?.estimateNote,
         path: pathOf(action.request?.decideUrl),
       };
     }),
   );
-  protected readonly hasDetails = computed(() => this.asks().some((a) => a.said && a.args.length));
+  protected readonly hasDetails = computed(() =>
+    this.asks().some((a) => a.args.length > a.plain.length),
+  );
   protected readonly says = computed(() => {
     if (this.asks().length > 1) return `Approve all ${this.asks().length}`;
     return this.isDestructive() ? 'Yes, do it' : 'Approve';
   });
+
+  /** The conversation stays in sight above the sheet: the answer depends on it. */
+  protected readonly covered = signal(0);
+  private readonly room = viewChild<ElementRef<HTMLElement>>('room');
+  private readonly sheet = viewChild<ElementRef<HTMLElement>>('sheet');
+  private readonly resized = new ResizeObserver(() => this.measure());
 
   private arming: ReturnType<typeof setTimeout> | undefined;
 
@@ -152,7 +175,15 @@ export class ChatAsk extends AssistantConfirmCardComponent {
       this.pending();
       this.open();
     });
-    inject(DestroyRef).onDestroy(() => clearTimeout(this.arming));
+    effect(() => {
+      const sheet = this.sheet()?.nativeElement;
+      this.resized.disconnect();
+      if (sheet) this.resized.observe(sheet);
+    });
+    inject(DestroyRef).onDestroy(() => {
+      clearTimeout(this.arming);
+      this.resized.disconnect();
+    });
   }
 
   protected open(): void {
@@ -160,6 +191,12 @@ export class ChatAsk extends AssistantConfirmCardComponent {
     this.armed.set(false);
     clearTimeout(this.arming);
     this.arming = setTimeout(() => this.armed.set(true), ARMED_AFTER_MS);
+  }
+
+  private measure(): void {
+    const room = this.room()?.nativeElement.getBoundingClientRect();
+    const sheet = this.sheet()?.nativeElement.getBoundingClientRect();
+    if (room && sheet) this.covered.set(Math.max(0, Math.round(room.bottom - sheet.top)));
   }
 
   protected see(path: string): void {

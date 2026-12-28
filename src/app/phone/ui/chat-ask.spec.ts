@@ -58,6 +58,16 @@ describe('what the assistant asks on the phone', () => {
     expect(decided).toEqual([{ approved: ['api', 'web'] }]);
   });
 
+  it('keeps an identifier behind Details, and shows what says something', () => {
+    build([
+      action('one', { arguments: { id: 'c2c823f4-dd01-4603-83fd-d43aa02ab5a1', replicas: 3 } }),
+    ]);
+    expect(find('ask-facts')?.textContent?.trim()).toBe('replicas3');
+    find('details')!.click();
+    fixture.detectChanges();
+    expect(find('ask-facts')?.textContent).toContain('c2c823f4');
+  });
+
   it('does not take the tap that was meant for what it covered', () => {
     build([action('api')]);
     find('approve')!.click();
