@@ -1,3 +1,5 @@
+import { signal } from '@angular/core';
+import { InboxStore } from '../../../core/services/inbox.store';
 import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideHttpClient, withXhr } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
@@ -151,6 +153,7 @@ describe('the agents section', () => {
       providers: [
         provideHttpClient(withXhr()),
         provideHttpClientTesting(),
+        { provide: InboxStore, useValue: { latest: signal([]) } },
         { provide: AgentCycleService, useValue: cycle },
         { provide: ApiAuthService, useValue: keys },
         { provide: CLOSE_TAB, useValue: closeTab },

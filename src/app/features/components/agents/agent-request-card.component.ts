@@ -1,6 +1,7 @@
 import { formatDate } from '@angular/common';
 import {
   Component,
+  DestroyRef,
   LOCALE_ID,
   OnInit,
   computed,
@@ -28,6 +29,7 @@ import { FlLoadingState } from '../../../ui/patterns/states';
 import { FlButton } from '../../../ui/primitives/button';
 import { FlIcon } from '../../../ui/primitives/icon';
 import { ConfirmOptions, ConfirmService } from '../../../ui/overlays/confirm';
+import { ToastService } from '../../../shared/services/toast.service';
 import { riskOf } from './agent-request-risk';
 import { isChoice, requestInView } from './request-in-view';
 import { RequestLines } from './request-lines';
@@ -191,6 +193,8 @@ export class AgentRequestCardComponent implements OnInit {
   private readonly cycle = inject(AgentCycleService);
   private readonly confirmer = inject(ConfirmService);
   private readonly locale = inject(LOCALE_ID);
+  private readonly toasts = inject(ToastService);
+  private gone = false;
 
   readonly proposal = input.required<AgentProposal>();
   readonly agentName = input<string | null>(null);
@@ -277,6 +281,10 @@ export class AgentRequestCardComponent implements OnInit {
     return { ...view, what: view.what || 'A request with no sentence' };
   });
 
+  constructor() {
+    inject(DestroyRef).onDestroy(() => (this.gone = true));
+  }
+
   ngOnInit(): void {
     this.price();
   }
@@ -306,6 +314,12 @@ export class AgentRequestCardComponent implements OnInit {
     const proposal = this.proposal();
     const risk: ConfirmOptions | null = riskOf(proposal, decision, this.facts());
     if (risk && !(await this.confirmer.confirm(risk))) return;
+    if (this.gone) {
+      this.toasts.showWarning(
+        'Nothing was sent: this request was already answered, or it ran out of time.',
+      );
+      return;
+    }
     this.decide.emit({
       id: proposal.id,
       decision,

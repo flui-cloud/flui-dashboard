@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { AgentProposal, PROPOSAL_STATUS, ProposalDecision } from '../../model/agent-cycle.models';
 import { AgentCycleService } from '../../service/agent-cycle.service';
+import { ToastService } from '../../../shared/services/toast.service';
 import { ConfirmService } from '../../../ui/overlays/confirm';
 import { inView } from '../../stacks/testing/in-view';
 import { AgentRequestCardComponent } from './agent-request-card.component';
@@ -80,6 +81,22 @@ describe('one request, and the answers on offer', () => {
       expect(inView(fixture.nativeElement)).not.toContain('All the words of the API.');
       expect(fixture.nativeElement.textContent).toContain('All the words of the API.');
     });
+  });
+
+  it('says that nothing was sent when the request is gone by the time it is confirmed', async () => {
+    await build({ confirmByName: true, nameToType: 'my-api', offersAlways: false });
+    let yes!: (answer: boolean) => void;
+    confirm.and.returnValue(new Promise<boolean>((resolve) => (yes = resolve)));
+    const said = spyOn(TestBed.inject(ToastService), 'showWarning');
+    const sent = jasmine.createSpy('sent');
+    fixture.componentInstance.decide.subscribe(sent);
+    find('allow-once')!.click();
+    fixture.destroy();
+    yes(true);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(sent).not.toHaveBeenCalled();
+    expect(said).toHaveBeenCalled();
   });
 
   describe('three choices, not two', () => {
