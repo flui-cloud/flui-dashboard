@@ -1,4 +1,12 @@
+/* An iPhone drags the whole page past its edges, tabs included, even when it is no taller than the screen. */
+html:has(.fl-shell--phone),
+html:has(.fl-shell--phone) body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
 .fl-shell--phone {
+  position: fixed;
+  inset: 0 0 auto;
   background: var(--fa-paper);
   color: var(--fa-ink);
   font-size: 17px;
