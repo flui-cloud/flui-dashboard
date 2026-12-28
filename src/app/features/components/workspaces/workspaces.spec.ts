@@ -263,6 +263,16 @@ describe('Workspaces on screen', () => {
     });
   });
 
+  it('says where a new one runs when there is nothing to choose, and why it cannot', async () => {
+    delete params['id'];
+    const { find } = await show(WorkspaceFormComponent);
+    expect(find('where')!.textContent).toContain('main');
+    api['Options'].and.returnValue(of({ ...options, clusters: [] }));
+    const none = await show(WorkspaceFormComponent);
+    expect(none.find('where')).toBeNull();
+    expect(none.host.textContent).toContain('No cluster can run it yet');
+  });
+
   it('is deleted only by its name', async () => {
     const { press } = await show(WorkspaceFormComponent);
     await press('delete');
