@@ -31,22 +31,20 @@ export class StacksService {
   /** Reads a stack; an address can name a project it left or the caller no longer reaches, so the others are tried too. */
   async read(stackId: string, projectId: string | null): Promise<StackDetail> {
     let missing: unknown = null;
-    if (projectId) {
-      try {
-        return await firstValueFrom(this.api.stacksControllerGet(projectId, stackId));
-      } catch (error) {
-        if (!isGone(error) && !isForbidden(error)) throw error;
-        missing = error;
-      }
-    }
-    for (const place of await this.projectIds()) {
-      if (place === projectId) continue;
+    const readIn = async (place: string): Promise<StackDetail | null> => {
       try {
         return await firstValueFrom(this.api.stacksControllerGet(place, stackId));
       } catch (error) {
         if (!isGone(error) && !isForbidden(error)) throw error;
         missing ??= error;
+        return null;
       }
+    };
+    const named = projectId ? await readIn(projectId) : null;
+    if (named) return named;
+    for (const place of await this.projectIds()) {
+      const found = place === projectId ? null : await readIn(place);
+      if (found) return found;
     }
     throw missing ?? new HttpErrorResponse({ status: 404 });
   }

@@ -165,24 +165,21 @@ export function removalText({ lastBackup, removesNow }: Removal): {
   readonly yes: string;
 } {
   const all = removesNow ?? [];
-  if (!all.length || all.some(saysNothing)) {
-    const who = all.length ? `${goAway(all.length)} away now` : 'Some instances may go away now';
-    return lastBackup
-      ? { title: `${who}, backed up where possible`, yes: EVEN_WITHOUT }
-      : { title: `${who}, with their data`, yes: 'Remove them with their data' };
-  }
+  if (!all.length || all.some(saysNothing)) return untoldText(all.length, !!lastBackup);
   const count = (fate: Fate): number => all.filter((one) => fateOf(one) === fate).length;
   const [stays, kept, hidden] = [count('stays'), count('kept'), count('hidden')];
   const going = all.length - stays - hidden;
   const loseThem = lastBackup || kept ? EVEN_WITHOUT : 'Remove them with their data';
-  const andStay = stays ? `. ${stays} ${stays === 1 ? 'stays' : 'stay'} until you choose` : '';
+  const untilYouChoose = `${stays === 1 ? 'stays' : 'stay'} until you choose`;
+  const andStay = stays ? `. ${stays} ${untilYouChoose}` : '';
+  if (!going && !hidden) {
+    return {
+      title: `${instances(stays)} ${untilYouChoose}`,
+      yes: 'Leave them there until I choose',
+    };
+  }
   if (!going) {
-    return hidden
-      ? { title: `${instances(hidden)} may go, not visible to you${andStay}`, yes: loseThem }
-      : {
-          title: `${instances(stays)} ${stays === 1 ? 'stays' : 'stay'} until you choose`,
-          yes: 'Leave them there until I choose',
-        };
+    return { title: `${instances(hidden)} may go, not visible to you${andStay}`, yes: loseThem };
   }
   const andMayGo = hidden ? `. ${hidden} may go, not visible to you` : '';
   const after = andMayGo + andStay;
@@ -196,14 +193,26 @@ export function removalText({ lastBackup, removesNow }: Removal): {
   if (!lastBackup && !kept) {
     return { title: `${title}, with their data${after}`, yes: loseThem };
   }
-  const without = [
+  return { title: `${title}, ${withoutBackup(count, going)}${after}`, yes: loseThem };
+}
+
+/** Flui did not say what becomes of each. */
+function untoldText(howMany: number, lastBackup: boolean): { title: string; yes: string } {
+  const who = howMany ? `${goAway(howMany)} away now` : 'Some instances may go away now';
+  return lastBackup
+    ? { title: `${who}, backed up where possible`, yes: EVEN_WITHOUT }
+    : { title: `${who}, with their data`, yes: 'Remove them with their data' };
+}
+
+const withoutBackup = (count: (fate: Fate) => number, going: number): string =>
+  [
     { of: count('lost'), what: 'without a backup' },
     { of: count('maybe'), what: 'maybe without a backup' },
     { of: count('unknown'), what: 'with backup unknown' },
-  ].filter(({ of }) => of);
-  const which = without.map(({ of, what }) => (of === going ? what : `${of} ${what}`)).join(', ');
-  return { title: `${title}, ${which}${after}`, yes: loseThem };
-}
+  ]
+    .filter(({ of }) => of)
+    .map(({ of, what }) => (of === going ? what : `${of} ${what}`))
+    .join(', ');
 
 const EVEN_WITHOUT = 'Remove them, even without a backup';
 const instances = (count: number): string => `${count} ${count === 1 ? 'instance' : 'instances'}`;

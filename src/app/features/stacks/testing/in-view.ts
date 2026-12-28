@@ -14,8 +14,8 @@ function textOf(root: Element): string {
   while (nodes.nextNode()) texts.push(nodes.currentNode.textContent ?? '');
   return texts
     .join(' ')
-    .replace(/\s+/g, ' ')
-    .replace(/ (?=[.,:;)])/g, '')
-    .replace(/\( /g, '(')
+    .replaceAll(/\s+/g, ' ')
+    .replaceAll(/ (?=[.,:;)])/g, '')
+    .replaceAll('( ', '(')
     .trim();
 }

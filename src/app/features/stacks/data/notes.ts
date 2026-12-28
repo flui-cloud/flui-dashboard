@@ -49,9 +49,9 @@ export function shownOf({ notes, noted }: Told, rules: NoteRules): NotesShown {
       const says = saysOf({ noted: told }, code);
       return says.length ? [{ code, title: title(says.length), says }] : [];
     });
-  const known = [...Object.keys(inView), ...Object.keys(toDo), ...closed];
+  const known = new Set([...Object.keys(inView), ...Object.keys(toDo), ...closed]);
   const unknown = told
-    .filter(({ code }) => !known.includes(code))
+    .filter(({ code }) => !known.has(code))
     .map(({ code, message }): NoteInView => {
       const { first, rest } = parted(message);
       return { code, title: first, says: rest ? [rest] : [] };

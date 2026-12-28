@@ -28,16 +28,7 @@ export function stackErrorText(
   if ((doing === 'change' || doing === 'compose') && isUnanswered(error)) return CHANGE_UNANSWERED;
   if (error.status === 0) return NOT_REACHED;
   const said = (error.error as { message?: unknown } | null)?.message;
-  if (error.status === 403) {
-    if (doing === 'read') return 'You may not see this stack.';
-    if (doing === 'export' || doing === 'import') return refusalText(error, NOT_ALLOWED[doing]);
-    const slug = typeof said === 'string' ? /application '([^']+)'/.exec(said)?.[1] : undefined;
-    if (!slug) return 'You do not have permission to change this stack.';
-    const name = nameOf?.(slug) ?? slug;
-    return doing === 'compose'
-      ? `You may not change ${name}. Take it out and save again.`
-      : `You may not change ${name}, which is in this stack.`;
-  }
+  if (error.status === 403) return forbiddenText(error, said, { doing, nameOf });
   if (error.status === 404 && doing === 'import') {
     return 'This project is no longer here. Choose another one.';
   }
@@ -47,6 +38,21 @@ export function stackErrorText(
   if (typeof said === 'string' && said.trim()) return said.trim();
   if (Array.isArray(said) && said.length) return said.map(String).join(' ');
   return 'Something went wrong on the server. Try again in a moment.';
+}
+
+function forbiddenText(
+  error: HttpErrorResponse,
+  said: unknown,
+  { doing, nameOf }: StackAttempt,
+): string {
+  if (doing === 'read') return 'You may not see this stack.';
+  if (doing === 'export' || doing === 'import') return refusalText(error, NOT_ALLOWED[doing]);
+  const slug = typeof said === 'string' ? /application '([^']+)'/.exec(said)?.[1] : undefined;
+  if (!slug) return 'You do not have permission to change this stack.';
+  const name = nameOf?.(slug) ?? slug;
+  return doing === 'compose'
+    ? `You may not change ${name}. Take it out and save again.`
+    : `You may not change ${name}, which is in this stack.`;
 }
 
 const UNANSWERED = new Set([0, 502, 503, 504]);
