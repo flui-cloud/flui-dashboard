@@ -9,6 +9,7 @@ import { MaskModeService } from '../../core/services/mask-mode.service';
 import { SandboxService } from '../../core/services/sandbox.service';
 import { SystemAppsPreference } from '../../core/services/system-apps-preference.service';
 import { FLUI_CORE_REPO_URL } from '../../core/utils/install-flui';
+import { PhoneDialogService } from '../../features/components/account/phone-dialog.service';
 import { PlatformVersionService } from '../../features/service/platform-version.service';
 import { QuickSshService } from '../../features/service/quick-ssh.service';
 import { ToastService } from '../../shared/services/toast.service';
@@ -116,6 +117,17 @@ import { userBadge } from './user-badge';
           <a class="fl-menu__item" cdkMenuItem routerLink="/account">Account</a>
         }
         <a class="fl-menu__item" cdkMenuItem routerLink="/settings">Settings</a>
+        @if (!visitor() && !layout.narrow()) {
+          <button
+            type="button"
+            class="fl-menu__item"
+            cdkMenuItem
+            data-testid="on-your-phone"
+            (cdkMenuItemTriggered)="onPhone.open()"
+          >
+            Flui on your phone
+          </button>
+        }
         <div class="fl-menu__sep" role="separator"></div>
         <button
           type="button"
@@ -173,6 +185,7 @@ export class ConsoleTopbar implements OnInit {
   protected readonly ssh = inject(QuickSshService);
   protected readonly mask = inject(MaskModeService);
   protected readonly layout = inject(LayoutService);
+  protected readonly onPhone = inject(PhoneDialogService);
   protected readonly systemApps = inject(SystemAppsPreference);
 
   readonly navOpen = input(false);

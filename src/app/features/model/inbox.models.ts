@@ -29,3 +29,7 @@ export function statusOf(item: Pick<InboxItemDto, 'state' | 'tone'>): InboxItemS
   if (item.state !== 'info' && item.state !== 'attention') return status;
   return { ...status, tone: TONE[item.tone] };
 }
+
+/** Something went wrong and nobody has looked at it yet. */
+export const isAlarm = (item: Pick<InboxItemDto, 'state' | 'read'>): boolean =>
+  !item.read && (item.state === 'attention' || item.state === 'failed');

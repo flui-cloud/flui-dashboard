@@ -8,6 +8,7 @@ import { FlField } from '../../../ui/patterns/field';
 import { FlPanel } from '../../../ui/patterns/panel';
 import { FlTable } from '../../../ui/patterns/table';
 import { FlButton } from '../../../ui/primitives/button';
+import { FlQr } from '../../../ui/patterns/qr';
 import { FlStatus } from '../../../ui/primitives/status';
 import {
   AccountOverview,
@@ -39,6 +40,7 @@ export function requirementMet(rule: string, password: string, minLength: number
   selector: 'app-account-security',
   host: { class: 'fl-stack' },
   imports: [
+    FlQr,
     AccountDevicesComponent,
     FormsModule,
     NgTemplateOutlet,
@@ -60,7 +62,6 @@ export class AccountSecurityComponent implements OnInit {
 
   protected readonly policy = signal<PasswordPolicy | null>(null);
   protected readonly totp = signal<TotpRegistration | null>(null);
-  protected readonly totpQr = signal<string | null>(null);
   protected readonly askingTotpPassword = signal(false);
   protected readonly pending = signal<Pending | null>(null);
   protected readonly busy = signal(false);
@@ -116,20 +117,6 @@ export class AccountSecurityComponent implements OnInit {
     this.totpPassword = '';
   }
 
-  private drawQr(uri: string): void {
-    this.totpQr.set(null);
-    import('qrcode')
-      .then((lib) => {
-        const qr = (lib as unknown as { default?: typeof lib }).default ?? lib;
-        return qr.toDataURL(uri, { margin: 1, width: 176, errorCorrectionLevel: 'M' });
-      })
-      .then((url) => this.totpQr.set(url))
-      .catch((error: unknown) => {
-        console.warn('The QR code could not be drawn', error);
-        this.totpQr.set(null);
-      });
-  }
-
   startTotp(): void {
     const password = this.overview().security.password ? this.totpPassword : undefined;
     if (password === '') return;
@@ -143,7 +130,6 @@ export class AccountSecurityComponent implements OnInit {
           this.busy.set(false);
           this.cancelTotp();
           this.totp.set(reg);
-          this.drawQr(reg.uri);
         },
         error: (err) => {
           this.busy.set(false);

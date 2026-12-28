@@ -9,12 +9,14 @@ import {
   lucideSquarePlus,
 } from '@ng-icons/lucide';
 import { AppInstallService } from '../../../core/services/app-install.service';
+import { LayoutService } from '../../../core/services/layout.service';
 import { PushService, PushStatus } from '../../../core/services/push.service';
 import { FlSegmented } from '../../../ui/patterns/filter-bar';
 import { FlAlert } from '../../../ui/patterns/alert';
 import { FlPanel } from '../../../ui/patterns/panel';
 import { FlButton } from '../../../ui/primitives/button';
 import { FlIcon } from '../../../ui/primitives/icon';
+import { PhoneDialogService } from './phone-dialog.service';
 
 const LOOK: Record<PushStatus, { icon: string; note: string; tone: string }> = {
   on: { icon: 'lucideBellRing', note: 'On', tone: 'on' },
@@ -113,6 +115,16 @@ const LOOK: Record<PushStatus, { icon: string; note: string; tone: string }> = {
             </div>
           }
         </li>
+        @if (!layout.narrow()) {
+          <li class="fl-device" data-testid="on-your-phone">
+            <span class="fl-device__icon"><fl-icon name="lucideSmartphone" [size]="20" /></span>
+            <span class="fl-device__text">
+              Flui on your phone
+              <span class="fl-row-link__note block">Scan a code to add it</span>
+            </span>
+            <button flButton type="button" (click)="onPhone.open()">Show code</button>
+          </li>
+        }
         @if (install.installed() || install.canAsk() || install.byHand()) {
           <li class="fl-device" data-testid="install">
             <span class="fl-device__icon" [attr.data-tone]="install.installed() ? 'on' : 'off'">
@@ -151,6 +163,8 @@ const LOOK: Record<PushStatus, { icon: string; note: string; tone: string }> = {
 export class ThisDeviceComponent implements OnInit {
   protected readonly push = inject(PushService);
   protected readonly install = inject(AppInstallService);
+  protected readonly layout = inject(LayoutService);
+  protected readonly onPhone = inject(PhoneDialogService);
   protected readonly help = signal(false);
   protected readonly steps = signal(false);
   protected readonly look = computed(() => LOOK[this.push.status()]);

@@ -4,8 +4,8 @@ import { firstValueFrom } from 'rxjs';
 import { PAGE_NAVIGATOR, PAGE_RELOAD } from '../utils/page-navigator';
 import { AuthService, SignInState } from './auth.service';
 
-/** Pages that are themselves part of signing in: sending them to sign in would loop. */
-const SIGN_IN_PAGES = ['/login', '/auth/callback', '/try'];
+/** Pages for somebody not signed in yet: sending them to sign in would loop, or lose the page. */
+const SIGN_IN_PAGES = ['/login', '/auth/callback', '/try', '/get-app'];
 
 /**
  * A session that ended elsewhere: signed out in another tab, revoked, run out.

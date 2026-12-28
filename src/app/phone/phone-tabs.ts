@@ -4,6 +4,7 @@ import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { InboxStore } from '../core/services/inbox.store';
 import { SandboxService } from '../core/services/sandbox.service';
+import { isAlarm } from '../features/model/inbox.models';
 import { ConsoleNav } from '../layout/console/console-nav';
 import { PhoneTab, monitorItems, phoneTabOf } from '../layout/console/phone-nav';
 import { FlIcon } from '../ui/primitives/icon';
@@ -59,6 +60,10 @@ export class PhoneTabs {
   );
   protected readonly current = computed(() => phoneTabOf(this.url(), this.nav.sections()));
 
+  private readonly forYou = computed(
+    () => this.inbox.waiting() + this.inbox.latest().filter(isAlarm).length,
+  );
+
   protected readonly tabs = computed<Tab[]>(() => {
     const monitor = this.sandbox.guest() ? monitorItems(this.nav.sections())[0]?.link : '/monitor';
     const tab = (id: PhoneTab, label: string, icon: string, link: string, waiting = 0): Tab => ({
@@ -75,7 +80,7 @@ export class PhoneTabs {
         ? [tab('agents', 'Agents', 'lucideSquareTerminal', '/workspaces')]
         : []),
       ...(this.inbox.available()
-        ? [tab('approvals', 'Approvals', 'lucideCircleCheckBig', '/inbox', this.inbox.waiting())]
+        ? [tab('approvals', 'Inbox', 'lucideInbox', '/inbox', this.forYou())]
         : []),
       tab('all', 'All', 'lucideLayoutGrid', '/more'),
     ];

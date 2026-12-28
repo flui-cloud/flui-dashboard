@@ -29,6 +29,8 @@ export class PushService {
 
   readonly busy = this._busy.asReadonly();
   readonly problem = this._problem.asReadonly();
+  /** Before it, `status` cannot tell off from on. */
+  readonly known = computed(() => this.state() !== null);
   readonly everything = computed(() => this.state()?.everything ?? false);
   readonly status = computed<PushStatus>(() => {
     if (this.auth.holdsToken() || this.state()?.available === false) return 'none';

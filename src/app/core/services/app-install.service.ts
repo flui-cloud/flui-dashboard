@@ -10,7 +10,9 @@ interface InstallQuestion extends Event {
 @Injectable({ providedIn: 'root' })
 export class AppInstallService {
   private readonly question = signal<InstallQuestion | null>(null);
-  private readonly _installed = signal(opensAsApp());
+  /** This page is the app itself, not a browser showing it. */
+  readonly openedAsApp = opensAsApp();
+  private readonly _installed = signal(this.openedAsApp);
 
   readonly installed = this._installed.asReadonly();
   /** The browser has its own question to ask. */

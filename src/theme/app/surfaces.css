@@ -212,6 +212,7 @@
   margin: 0;
   max-width: 280px;
   color: var(--fa-muted);
+  text-wrap: balance;
 }
 .fa-wait {
   display: block;

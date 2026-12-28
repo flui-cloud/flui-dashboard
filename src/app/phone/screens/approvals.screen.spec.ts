@@ -4,7 +4,10 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { Subject, of, throwError } from 'rxjs';
 import { AuthService as ApiAuthService } from '../../core/api/api/auth.service';
 import { AuthService } from '../../core/services/auth.service';
+import { InboxItemDto } from '../../core/api/model/inboxItemDto';
 import { InboxStore } from '../../core/services/inbox.store';
+import { PushService } from '../../core/services/push.service';
+import { SandboxService } from '../../core/services/sandbox.service';
 import {
   CLOSE_TAB,
   RETURN_TO_AGENT_DELAY_MS,
@@ -33,6 +36,8 @@ describe('the approvals of the phone', () => {
   let cycle: jasmine.SpyObj<AgentCycleService>;
   let closeTab: jasmine.Spy;
   const stale = signal(false);
+  const latest = signal<InboxItemDto[]>([]);
+  const markRead = jasmine.createSpy('markRead').and.resolveTo();
 
   const all = (id: string): HTMLButtonElement[] =>
     Array.from(fixture.nativeElement.querySelectorAll(`[data-testid="${id}"]`));
@@ -52,6 +57,11 @@ describe('the approvals of the phone', () => {
       providers: [
         provideRouter([]),
         { provide: AgentCycleService, useValue: cycle },
+        {
+          provide: PushService,
+          useValue: { status: signal('none'), known: signal(true), look: async () => undefined },
+        },
+        { provide: SandboxService, useValue: { visitor: signal(null) } },
         { provide: CLOSE_TAB, useValue: closeTab },
         { provide: ConfirmService, useValue: { confirm: async () => true } },
         { provide: AuthService, useValue: { currentUser: signal(null) } },
@@ -59,7 +69,8 @@ describe('the approvals of the phone', () => {
         {
           provide: InboxStore,
           useValue: {
-            latest: signal([]),
+            latest,
+            markRead,
             stale,
             problem: signal(null),
             show: () => undefined,
@@ -82,6 +93,8 @@ describe('the approvals of the phone', () => {
   beforeEach(() => {
     jasmine.clock().install();
     stale.set(false);
+    latest.set([]);
+    markRead.calls.reset();
     closeTab = jasmine.createSpy('closeTab').and.returnValue(false);
     cycle = jasmine.createSpyObj<AgentCycleService>('AgentCycleService', [
       'listProposals',
@@ -155,5 +168,43 @@ describe('the approvals of the phone', () => {
     wait(RETURN_TO_AGENT_DELAY_MS);
     expect(closeTab).toHaveBeenCalled();
     expect(all('return-to-agent')[0].textContent).toContain('Go back to your agent');
+  });
+
+  const item = (id: string, over: Partial<InboxItemDto>) =>
+    ({
+      id,
+      title: id,
+      kind: 'alert',
+      state: 'attention',
+      tone: 'error',
+      read: false,
+      archived: false,
+      changedAt: new Date().toISOString(),
+      ...over,
+    }) as InboxItemDto;
+
+  it('puts what went wrong above the rest until it has been opened', () => {
+    latest.set([
+      item('done', { state: 'done' }),
+      item('new', { body: 'access denied', link: '/management/backup/overview' }),
+      item('seen', { read: true }),
+    ]);
+    build([]);
+    const alarms = fixture.nativeElement.querySelectorAll('[data-testid="alarm"]');
+    expect(alarms.length).toBe(1);
+    expect(alarms[0].textContent).toContain('access denied');
+    expect(all('notice').length).toBe(2);
+    expect(text()).not.toContain('Nothing waits for you');
+  });
+
+  it('shows the first of many alarms, all on request, and takes them as read at once', () => {
+    latest.set(Array.from({ length: 7 }, (_, i) => item(`a${i}`, {})));
+    build([]);
+    expect(all('alarm').length).toBe(5);
+    all('every-alarm')[0].click();
+    fixture.detectChanges();
+    expect(all('alarm').length).toBe(7);
+    all('seen')[0].click();
+    expect(markRead).toHaveBeenCalledOnceWith(['a0', 'a1', 'a2', 'a3', 'a4', 'a5', 'a6']);
   });
 });

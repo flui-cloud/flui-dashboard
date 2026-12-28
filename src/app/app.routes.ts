@@ -31,6 +31,11 @@ export const routes: Routes = [
     title: 'Auth - flui.cloud',
   },
   {
+    path: 'get-app',
+    loadComponent: () => import('./phone/screens/get-app.screen').then((m) => m.GetAppScreen),
+    title: 'Flui on your phone - flui.cloud',
+  },
+  {
     path: 'gateway-login',
     canActivate: [authGuard],
     loadComponent: () =>

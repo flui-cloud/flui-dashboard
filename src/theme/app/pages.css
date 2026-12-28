@@ -141,3 +141,58 @@ body:has(.fl-shell--phone) .fl-dialog__footer .fl-btn {
 .fl-shell--phone .fl-step__name {
   font-size: 17px;
 }
+/* Where the code on the dashboard leads: a page of its own, outside the app. */
+.fa-get {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  box-sizing: border-box;
+  padding: env(safe-area-inset-top) 24px calc(16px + env(safe-area-inset-bottom));
+  background: var(--fa-paper);
+  color: var(--fa-ink);
+  font-size: 17px;
+  line-height: 24px;
+}
+.fa-get__main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  text-align: center;
+}
+.fa-get__mark {
+  border-radius: 20px;
+}
+.fa-get__go {
+  width: 100%;
+  max-width: 320px;
+}
+.fa-get__steps {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  max-width: 320px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fa-get__step {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: var(--fa-ground);
+  font-weight: 600;
+  text-align: left;
+}
+.fa-get__step .fa-disc {
+  width: 40px;
+  height: 40px;
+  border-radius: 20px;
+  background: var(--fa-accent-soft);
+  color: var(--fa-accent);
+}

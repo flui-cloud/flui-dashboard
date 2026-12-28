@@ -22,6 +22,7 @@
 @import './console/states.css';
 @import './console/overlays.css';
 @import './console/popover.css';
+@import './console/qr.css';
 @import './console/palette.css';
 @import './console/tabbar.css';
 @import './console/operators.css';

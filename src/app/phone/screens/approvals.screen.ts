@@ -20,15 +20,17 @@ import {
   subjectOf,
 } from '../../features/model/agent-cycle.models';
 import { formatTimeSince } from '../../features/model/dns.models';
-import { statusOf } from '../../features/model/inbox.models';
+import { isAlarm, statusOf } from '../../features/model/inbox.models';
 import { FlIcon } from '../../ui/primitives/icon';
 import { StatusTone } from '../../ui/primitives/status';
 import { ApprovalCard } from '../ui/approval-card';
 import { PhoneBar } from '../ui/bar';
 import { PHONE_ICONS } from '../ui/icons';
+import { NotifyOffer } from '../ui/notify-offer';
 
 /** The next request takes the place of the one just answered: a second tap must not reach it. */
 export const COOLING_MS = 800;
+const FIRST_ALARMS = 5;
 
 const LOOKS: Record<StatusTone, { icon: string; disc: string }> = {
   success: { icon: 'lucideCheck', disc: 'good' },
@@ -41,11 +43,11 @@ const LOOKS: Record<StatusTone, { icon: string; disc: string }> = {
 /** What waits for an answer, and below it what happened lately. Opening it answers nothing. */
 @Component({
   selector: 'app-approvals-screen',
-  imports: [RouterLink, FlIcon, ApprovalCard, PhoneBar],
+  imports: [RouterLink, FlIcon, ApprovalCard, NotifyOffer, PhoneBar],
   providers: [PHONE_ICONS, AgentRequestsStore],
   host: { class: 'fa-screen fa-screen--ground' },
   template: `
-    <app-bar title="Approvals" />
+    <app-bar title="Inbox" />
     <div class="fa-body fa-body--cards">
       @if (requests.answerError() ?? inbox.problem(); as said) {
         <p class="fa-note" role="alert">{{ said }}</p>
@@ -62,6 +64,7 @@ const LOOKS: Record<StatusTone, { icon: string; disc: string }> = {
           {{ how === 'closing' ? 'Back to your agent' : 'Done. Go back to your agent.' }}
         </p>
       }
+      <app-notify-offer />
       @for (request of requests.waiting(); track request.id; let first = $first) {
         <app-approval-card
           [proposal]="request"
@@ -135,6 +138,55 @@ const LOOKS: Record<StatusTone, { icon: string; disc: string }> = {
             </div>
           }
         </article>
+      }
+
+      @if (alarms().length) {
+        <div style="display: flex; align-items: center; justify-content: space-between">
+          <h2 class="fa-heading" style="margin-top: 8px">Needs a look</h2>
+          <button
+            type="button"
+            class="fa-btn fa-btn--plain fa-btn--link"
+            style="padding: 0 8px"
+            (click)="seen()"
+            data-testid="seen"
+          >
+            Mark as read
+          </button>
+        </div>
+        <ul class="fa-list fa-card fa-card--rows" aria-label="Needs a look">
+          @for (item of shownAlarms(); track item.id) {
+            <li>
+              <a
+                class="fa-line fa-line--tall"
+                [routerLink]="item.path"
+                [queryParams]="item.query"
+                (click)="inbox.markRead([item.id])"
+                data-testid="alarm"
+              >
+                <span class="fa-disc fa-disc--{{ item.look.disc }}"
+                  ><fl-icon [name]="item.look.icon" [size]="16"
+                /></span>
+                <span class="fa-line__text">
+                  <span class="fa-notice fa-line__name--strong">{{ item.title }}</span>
+                  <span class="fa-line__note">{{ item.body ?? item.since }}</span>
+                </span>
+                @if (item.path) {
+                  <fl-icon name="lucideChevronRight" [size]="18" />
+                }
+              </a>
+            </li>
+          }
+        </ul>
+        @if (alarms().length > shownAlarms().length) {
+          <button
+            type="button"
+            class="fa-btn fa-btn--soft"
+            (click)="everyAlarm.set(true)"
+            data-testid="every-alarm"
+          >
+            Show all {{ alarms().length }}
+          </button>
+        }
       }
 
       @if (requests.loading() && !requests.all().length) {
@@ -229,18 +281,24 @@ export class ApprovalsScreen implements OnInit {
       .filter((i) => i.state === 'waiting' && !drawn.some((id) => i.link?.includes(id)))
       .map(toRow);
   });
+  protected readonly alarms = computed(() => this.inbox.latest().filter(isAlarm).map(toRow));
+  protected readonly everyAlarm = signal(false);
+  protected readonly shownAlarms = computed(() =>
+    this.everyAlarm() ? this.alarms() : this.alarms().slice(0, FIRST_ALARMS),
+  );
   protected readonly nothing = computed(
     () =>
       !this.requests.loadError() &&
       !this.inbox.stale() &&
       !this.requests.waiting().length &&
       !this.others().length &&
+      !this.alarms().length &&
       !this.settled().length,
   );
   protected readonly lately = computed(() =>
     this.inbox
       .latest()
-      .filter((i) => i.state !== 'waiting')
+      .filter((i) => i.state !== 'waiting' && !isAlarm(i))
       .map(toRow),
   );
 
@@ -300,6 +358,10 @@ export class ApprovalsScreen implements OnInit {
     }, RETURN_TO_AGENT_DELAY_MS);
   }
 
+  protected seen(): void {
+    void this.inbox.markRead(this.alarms().map((i) => i.id));
+  }
+
   protected clear(): void {
     void this.inbox.archive(
       this.lately()
@@ -314,6 +376,7 @@ function toRow(item: InboxItemDto) {
   return {
     id: item.id,
     title: item.title,
+    body: item.body,
     read: item.read,
     state: item.state,
     since: formatTimeSince(item.changedAt),

@@ -135,16 +135,12 @@
         Scan the code with your authenticator app, or add the secret by hand, then type the code it
         shows.
       </p>
-      @if (totpQr(); as qr) {
-        <img
-          [src]="qr"
-          alt="Authenticator app QR code"
-          width="176"
-          height="176"
-          class="self-start rounded-fl-md border border-fl-border bg-fl-surface p-2"
-          data-testid="totp-qr"
-        />
-      }
+      <fl-qr
+        class="self-start"
+        [text]="reg.uri"
+        label="Authenticator app QR code"
+        data-testid="totp-qr"
+      />
       <code
         class="fl-mono block break-all rounded-fl-md border border-fl-border bg-fl-surface-subtle px-3 py-2"
         data-testid="totp-secret"
