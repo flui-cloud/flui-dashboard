@@ -51,7 +51,7 @@ const job = {
 const options = {
   allowed: true,
   max: 2,
-  sizes: [{ name: 'small', label: 'Small', cpus: 1, memoryMi: 1536 }],
+  sizes: [{ name: 'small', label: 'Small', cpus: 1, memoryMi: 1280 }],
   clusters: [
     { id: 'c-0', name: 'open', ready: false },
     { id: 'c-1', name: 'main', ready: true },
