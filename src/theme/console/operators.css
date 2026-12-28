@@ -136,22 +136,22 @@
 .fl-more[open] > summary .is-chevron {
   transform: rotate(90deg);
 }
-.fl-steps {
+.fl-trail {
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.fl-step {
+.fl-trail__step {
   position: relative;
   display: grid;
   grid-template-columns: 40px minmax(0, 1fr);
   gap: var(--fl-space-3);
   padding-bottom: var(--fl-space-5);
 }
-.fl-step:last-child {
+.fl-trail__step:last-child {
   padding-bottom: 0;
 }
-.fl-step:not(:last-child)::before {
+.fl-trail__step:not(:last-child)::before {
   content: '';
   position: absolute;
   top: 44px;
@@ -160,19 +160,19 @@
   width: 2px;
   background: var(--fl-border);
 }
-.fl-step__body {
+.fl-trail__body {
   display: flex;
   flex-direction: column;
   gap: 8px;
   padding-top: 2px;
   min-width: 0;
 }
-.fl-step__what {
+.fl-trail__what {
   font-size: 12px;
   line-height: 16px;
   color: var(--fl-ink-muted);
 }
-.fl-step__text {
+.fl-trail__text {
   margin: 0;
   overflow-wrap: anywhere;
   font-size: 15px;

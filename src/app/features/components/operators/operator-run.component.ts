@@ -59,22 +59,22 @@ const LOOK_AGAIN_MS = 2_000;
           [breadcrumb]="[{ label: 'Operators', link: '/operators' }, { label: run.operatorName }]"
         />
 
-        <ol class="fl-steps">
-          <li class="fl-step">
+        <ol class="fl-trail">
+          <li class="fl-trail__step">
             <span
               class="fl-disc fl-disc--{{ run.trigger.kind === 'person' ? 'neutral' : 'error' }}"
             >
               <fl-icon [name]="startedBy()" [size]="20" />
             </span>
-            <div class="fl-step__body" data-testid="step-problem">
-              <span class="fl-step__what">{{
+            <div class="fl-trail__body" data-testid="step-problem">
+              <span class="fl-trail__what">{{
                 (run.trigger.kind === 'person' ? 'You asked' : 'Problem') + ' · ' + since()
               }}</span>
-              <p class="fl-step__text">{{ run.trigger.title }}</p>
+              <p class="fl-trail__text">{{ run.trigger.title }}</p>
             </div>
           </li>
 
-          <li class="fl-step">
+          <li class="fl-trail__step">
             <span class="fl-disc fl-disc--{{ looking() ? 'progress' : 'neutral' }}">
               <fl-icon
                 [name]="looking() ? 'lucideLoaderCircle' : 'lucideSearch'"
@@ -82,8 +82,8 @@ const LOOK_AGAIN_MS = 2_000;
                 [class.is-turning]="looking()"
               />
             </span>
-            <div class="fl-step__body" data-testid="step-looked">
-              <span class="fl-step__what">{{ looking() ? 'Looking' : 'Looked at' }}</span>
+            <div class="fl-trail__body" data-testid="step-looked">
+              <span class="fl-trail__what">{{ looking() ? 'Looking' : 'Looked at' }}</span>
               <div class="flex flex-wrap gap-2">
                 @for (seen of run.looked; track seen.label) {
                   <span class="fl-can"
@@ -97,11 +97,11 @@ const LOOK_AGAIN_MS = 2_000;
           </li>
 
           @if (run.conclusion; as conclusion) {
-            <li class="fl-step">
+            <li class="fl-trail__step">
               <span class="fl-disc"><fl-icon name="lucideLightbulb" [size]="20" /></span>
-              <div class="fl-step__body" data-testid="step-thinks">
-                <span class="fl-step__what">It thinks</span>
-                <p class="fl-step__text">{{ conclusion.headline }}</p>
+              <div class="fl-trail__body" data-testid="step-thinks">
+                <span class="fl-trail__what">It thinks</span>
+                <p class="fl-trail__text">{{ conclusion.headline }}</p>
                 @if (conclusion.advice) {
                   <p class="m-0 text-fl-body-sm text-fl-ink-secondary">{{ conclusion.advice }}</p>
                 }
@@ -116,13 +116,13 @@ const LOOK_AGAIN_MS = 2_000;
           }
 
           @if (request(); as asked) {
-            <li class="fl-step">
+            <li class="fl-trail__step">
               <span class="fl-disc fl-disc--{{ waiting() ? 'warning' : 'neutral' }}"
                 ><fl-icon name="lucideHand" [size]="20"
               /></span>
-              <div class="fl-step__body" data-testid="step-asked">
-                <span class="fl-step__what">{{ waiting() ? 'Asks you' : 'Asked you' }}</span>
-                <p class="fl-step__text">{{ sentence() }}</p>
+              <div class="fl-trail__body" data-testid="step-asked">
+                <span class="fl-trail__what">{{ waiting() ? 'Asks you' : 'Asked you' }}</span>
+                <p class="fl-trail__text">{{ sentence() }}</p>
                 @if (problem(); as said) {
                   <fl-alert tone="error" title="That did not work">{{ said }}</fl-alert>
                 }
@@ -172,7 +172,7 @@ const LOOK_AGAIN_MS = 2_000;
           }
 
           @if (!looking() && !waiting()) {
-            <li class="fl-step">
+            <li class="fl-trail__step">
               <span class="fl-disc fl-disc--{{ result().tone }}">
                 <fl-icon
                   [name]="result().icon"
@@ -180,9 +180,9 @@ const LOOK_AGAIN_MS = 2_000;
                   [class.is-turning]="result().tone === 'progress'"
                 />
               </span>
-              <div class="fl-step__body" data-testid="step-result">
-                <span class="fl-step__what">Result</span>
-                <p class="fl-step__text">{{ result().label }}</p>
+              <div class="fl-trail__body" data-testid="step-result">
+                <span class="fl-trail__what">Result</span>
+                <p class="fl-trail__text">{{ result().label }}</p>
                 @if (detail()) {
                   <details class="fl-more">
                     <summary>
