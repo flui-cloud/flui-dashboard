@@ -1,7 +1,11 @@
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { monitorItems } from '../../layout/console/phone-nav';
+import { ConsoleNav } from '../../layout/console/console-nav';
+import { ClusterService } from '../../features/service/cluster.service';
 import { memoryLevel } from '../../features/model/installation-now.models';
 import { FlIcon } from '../../ui/primitives/icon';
+import { clustersNow } from '../model/clusters-now';
 import { appLink, serverLink } from '../model/condition';
 import { NowStore } from '../model/now.store';
 import { sayDuration, timesUsual } from '../model/usual';
@@ -79,6 +83,18 @@ import { PHONE_ICONS } from '../ui/icons';
           </div>
         }
 
+        @if (clusters(); as all) {
+          <a class="fa-card fa-card--rows" routerLink="/cluster" data-testid="clusters">
+            <span class="fa-line">
+              <span class="fa-disc" [class]="all.well ? 'fa-disc--good' : 'fa-disc--warn'"
+                ><fl-icon [name]="all.well ? 'lucideCheck' : 'lucideTriangleAlert'" [size]="18"
+              /></span>
+              <span class="fa-line__text fa-line__name--strong">{{ all.says }}</span>
+              <fl-icon name="lucideChevronRight" [size]="20" />
+            </span>
+          </a>
+        }
+
         @if (servers().length) {
           <section class="fa-card" aria-labelledby="fa-servers">
             <h2 id="fa-servers" class="fa-heading" style="margin: -4px 0 14px">Server memory</h2>
@@ -111,6 +127,14 @@ import { PHONE_ICONS } from '../ui/icons';
 })
 export class MonitorScreen {
   protected readonly now = inject(NowStore);
+  private readonly nav = inject(ConsoleNav);
+  private readonly clusterList = inject(ClusterService);
+
+  protected readonly clusters = computed(() =>
+    monitorItems(this.nav.sections()).some((i) => i.id === 'clusters')
+      ? clustersNow(this.clusterList.clusters(), !!this.clusterList.listErrorMessage())
+      : null,
+  );
 
   protected readonly unwell = computed(() =>
     this.now.unwell().map((app) => {

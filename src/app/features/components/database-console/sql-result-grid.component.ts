@@ -86,7 +86,7 @@ const JSON_SNIFF_SAMPLE = 50;
         <fl-empty-state [compact]="true" icon="lucideRows3" title="The query returned no rows" />
       } @else {
         <div class="fl-table-wrap max-h-screen overflow-y-auto">
-          <table flTable density="dense">
+          <table flTable density="dense" [grid]="true">
             <thead class="sticky top-0 z-10">
               <tr>
                 @for (c of r.columns; track c.name) {

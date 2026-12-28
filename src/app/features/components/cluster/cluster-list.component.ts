@@ -106,7 +106,13 @@ const STATUS_FILTERS = [
       }
 
       <fl-panel [flush]="true">
-        <div panelToolbar class="fl-toolbar" role="toolbar" aria-label="Filters">
+        <div
+          panelToolbar
+          class="fl-toolbar"
+          [class.fl-not-on-phone]="allClusters().length <= FEW"
+          role="toolbar"
+          aria-label="Filters"
+        >
           <div class="fl-toolbar__group">
             <label class="fl-input">
               <fl-icon name="lucideSearch" [size]="14" />
@@ -287,6 +293,7 @@ export class ClusterListComponent implements OnInit, OnDestroy {
   ClusterStatus = ClusterStatus;
 
   protected readonly statusOptions = STATUS_FILTERS;
+  protected readonly FEW = 4;
 
   protected readonly rowActions: MenuAction[] = [
     { id: 'delete', label: 'Delete cluster', danger: true },

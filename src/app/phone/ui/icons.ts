@@ -1,7 +1,6 @@
 import { provideIcons } from '@ng-icons/core';
 import {
   lucideActivity,
-  lucideAlignLeft,
   lucideArrowUp,
   lucideBell,
   lucideBot,
@@ -14,7 +13,9 @@ import {
   lucideCloudOff,
   lucideDownload,
   lucideHand,
+  lucideHistory,
   lucideInfo,
+  lucideLayoutGrid,
   lucideLoaderCircle,
   lucideLock,
   lucideMessageCircle,
@@ -31,7 +32,6 @@ import {
 
 export const PHONE_ICONS = provideIcons({
   lucideActivity,
-  lucideAlignLeft,
   lucideArrowUp,
   lucideBell,
   lucideBot,
@@ -44,7 +44,9 @@ export const PHONE_ICONS = provideIcons({
   lucideCloudOff,
   lucideDownload,
   lucideHand,
+  lucideHistory,
   lucideInfo,
+  lucideLayoutGrid,
   lucideLoaderCircle,
   lucideLock,
   lucideMessageCircle,

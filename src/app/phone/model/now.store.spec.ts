@@ -24,6 +24,7 @@ const app = (status = 'running') =>
 describe('how everything is right now', () => {
   let store: NowStore;
   let loading: jasmine.Spy;
+  let clusters: jasmine.Spy;
   const apps = signal<AppGroupView[]>([]);
   const unanswered = signal(0);
   const now = signal<InstallationNow | null>(null);
@@ -41,13 +42,14 @@ describe('how everything is right now', () => {
     needs.set('idle');
     guest.set(false);
     loading = jasmine.createSpy('loadApplications').and.resolveTo();
+    clusters = jasmine.createSpy('loadClusters').and.resolveTo();
     TestBed.configureTestingModule({
       providers: [
         {
           provide: ApplicationService,
           useValue: { applicationGroups: apps, unanswered, loadApplications: loading },
         },
-        { provide: ClusterService, useValue: { clusters: signal([]) } },
+        { provide: ClusterService, useValue: { clusters: signal([]), loadClusters: clusters } },
         {
           provide: FleetService,
           useValue: {
@@ -93,6 +95,14 @@ describe('how everything is right now', () => {
       expect(store.known()).toBe('partly');
       expect(store.headline().first).toBe('Flui cannot see everything.');
     }
+  });
+
+  it('reads the clusters again every time, and goes on when they do not answer', async () => {
+    clusters.and.rejectWith(new Error('no'));
+    await store.load();
+    await store.load();
+    expect(clusters).toHaveBeenCalledTimes(2);
+    expect(store.ready()).toBeTrue();
   });
 
   it('speaks of the apps only to whoever may not see the servers', async () => {

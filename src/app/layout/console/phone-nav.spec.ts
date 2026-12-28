@@ -49,8 +49,8 @@ describe('phone navigation', () => {
       ['/apps/recap/42?tab=logs', 'monitor'],
       ['/cluster/42/nodes', 'monitor'],
       ['/scaling', 'monitor'],
-      ['/apps/data', null],
-      ['/more', null],
+      ['/apps/data', 'all'],
+      ['/more', 'all'],
       ['/account', null],
     ];
     for (const [url, tab] of cases)

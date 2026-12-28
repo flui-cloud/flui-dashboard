@@ -22,9 +22,9 @@ export function otherPages(sections: readonly NavSection[]): NavSection[] {
     .filter((s) => s.items.length > 0);
 }
 
-export type PhoneTab = 'chat' | 'monitor' | 'agents' | 'approvals';
+export type PhoneTab = 'chat' | 'monitor' | 'agents' | 'approvals' | 'all';
 
-/** The tab a page is under; the account and what hangs from it are under none. */
+/** The tab a page is under; the account is under none. */
 export function phoneTabOf(url: string, sections: readonly NavSection[]): PhoneTab | null {
   if (under(url, '/assistant')) return 'chat';
   if (['/inbox', '/agents/requests', '/operators/runs'].some((link) => under(url, link))) {
@@ -33,5 +33,6 @@ export function phoneTabOf(url: string, sections: readonly NavSection[]): PhoneT
   if (['/workspaces', '/agents', '/operators'].some((link) => under(url, link))) return 'agents';
   if (under(url, '/monitor') || /^\/apps\/(recap|applications)(\/|\?|$)/.test(url))
     return 'monitor';
-  return monitorItems(sections).some((i) => under(url, i.link)) ? 'monitor' : null;
+  if (monitorItems(sections).some((i) => under(url, i.link))) return 'monitor';
+  return under(url, '/account') ? null : 'all';
 }

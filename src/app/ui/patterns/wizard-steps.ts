@@ -28,7 +28,9 @@ export interface WizardStep {
             }
           </span>
           <span class="fl-step__text">
-            <span class="fl-step__kicker">Step {{ i + 1 }}</span>
+            <span class="fl-step__kicker"
+              >Step {{ i + 1 }}<span class="fl-step__of"> of {{ steps().length }}</span></span
+            >
             @if (i < current()) {
               <button
                 type="button"

@@ -77,6 +77,7 @@ export class PhoneTabs {
       ...(this.inbox.available()
         ? [tab('approvals', 'Approvals', 'lucideCircleCheckBig', '/inbox', this.inbox.waiting())]
         : []),
+      tab('all', 'All', 'lucideLayoutGrid', '/more'),
     ];
   });
 }

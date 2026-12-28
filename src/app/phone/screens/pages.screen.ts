@@ -13,7 +13,7 @@ import { PHONE_ICONS } from '../ui/icons';
   providers: [PHONE_ICONS],
   host: { class: 'fa-screen fa-screen--ground' },
   template: `
-    <app-bar title="Everything" back="/account" />
+    <app-bar title="All" />
     <label class="fa-search">
       <fl-icon name="lucideSearch" [size]="20" />
       <input

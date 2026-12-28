@@ -113,7 +113,12 @@ export class NowStore {
       return;
     }
     if (this.sandbox.guest()) return;
-    await Promise.allSettled([this.installation.load(), this.fleet.loadNeedsYou(), this.look()]);
+    await Promise.allSettled([
+      this.clusters.loadClusters(),
+      this.installation.load(),
+      this.fleet.loadNeedsYou(),
+      this.look(),
+    ]);
   }
 
   private async look(): Promise<void> {

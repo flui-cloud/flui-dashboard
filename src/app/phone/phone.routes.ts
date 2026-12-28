@@ -99,12 +99,7 @@ export const phoneRoutes: Routes = [
     () => import('./screens/account.screen').then((m) => m.AccountScreen),
     false,
   ),
-  screen(
-    'more',
-    'Everything',
-    () => import('./screens/pages.screen').then((m) => m.PagesScreen),
-    false,
-  ),
+  screen('more', 'All', () => import('./screens/pages.screen').then((m) => m.PagesScreen)),
   {
     path: 'account/details',
     canMatch: [onPhone],

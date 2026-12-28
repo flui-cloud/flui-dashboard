@@ -67,7 +67,7 @@ const FOLLOWED_PX = 60;
           (click)="history.set(true)"
           data-testid="conversations"
         >
-          <fl-icon name="lucideAlignLeft" [size]="24" />
+          <fl-icon name="lucideHistory" [size]="24" />
         </button>
         @if (now.projects().length > 1) {
           <label class="fa-pick" style="margin: 0 auto">

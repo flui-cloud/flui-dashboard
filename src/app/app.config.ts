@@ -18,6 +18,7 @@ import { firstValueFrom } from 'rxjs';
 import { routes } from './app.routes';
 import { Configuration } from './core/api';
 import { AppConfigService } from './core/services/app-config.service';
+import { LayoutService } from './core/services/layout.service';
 import { NotificationService } from './core/services/notification.service';
 import { OidcAuthService } from './core/services/oidc-auth.service';
 import { PageLoadService } from './core/services/page-load.service';
@@ -26,6 +27,7 @@ import { AppInstallService } from './core/services/app-install.service';
 import { NewVersionService } from './core/services/new-version.service';
 import { PushService } from './core/services/push.service';
 import { AuthService } from './core/services/auth.service';
+import { TABLES_AS_CARDS } from './ui/patterns/table';
 import { forgetStoredTokens } from './core/utils/stored-tokens';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
 import { dashboardContractInterceptor } from './core/interceptors/dashboard-contract.interceptor';
@@ -39,6 +41,7 @@ registerLocaleData(localeEnGb);
 export const appConfig: ApplicationConfig = {
   providers: [
     { provide: LOCALE_ID, useValue: 'en-GB' },
+    { provide: TABLES_AS_CARDS, useFactory: () => inject(LayoutService).phone },
     provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(
       routes,

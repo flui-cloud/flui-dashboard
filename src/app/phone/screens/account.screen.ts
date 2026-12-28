@@ -122,12 +122,6 @@ interface Line {
       <div class="fa-card fa-card--rows">
         <ul class="fa-list">
           <li>
-            <a class="fa-line" routerLink="/more" data-testid="everything">
-              <span class="fa-line__text">Everything in Flui</span>
-              <fl-icon name="lucideChevronRight" [size]="18" />
-            </a>
-          </li>
-          <li>
             <button type="button" class="fa-line" (click)="layout.toggle()" data-testid="layout">
               <span class="fa-line__text">Open the full dashboard</span>
               <fl-icon name="lucideChevronRight" [size]="18" />

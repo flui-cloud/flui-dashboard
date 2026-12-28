@@ -39,6 +39,9 @@
   font-size: 11px;
   color: var(--fl-ink-muted);
 }
+.fl-step__of {
+  display: none;
+}
 .fl-step__name {
   font-size: 13px;
   color: var(--fl-ink-secondary);

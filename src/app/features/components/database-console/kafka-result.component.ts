@@ -31,7 +31,7 @@ import { formatValue, pretty } from './kafka-format';
               <fl-empty-state [compact]="true" title="No rows" />
             } @else {
               <div class="fl-table-wrap max-h-96 overflow-auto">
-                <table flTable density="dense">
+                <table flTable density="dense" [grid]="true">
                   <thead>
                     <tr>
                       @for (c of r.columns ?? []; track c) {
