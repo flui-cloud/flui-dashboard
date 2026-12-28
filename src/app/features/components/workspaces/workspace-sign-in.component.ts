@@ -1,8 +1,10 @@
-import { Component, input, output } from '@angular/core';
+import { Component, computed, input, output } from '@angular/core';
 import { FlButton } from '../../../ui/primitives/button';
 import { FlIcon } from '../../../ui/primitives/icon';
 import { ScreenSignIn } from '../../model/workspaces.models';
 import { WORKSPACE_ICONS } from './workspace-icons';
+
+const HOST_MAX = 40;
 
 /**
  * The sign-in a program shows as text, as things to press. Flui opens the
@@ -25,8 +27,8 @@ import { WORKSPACE_ICONS } from './workspace-icons';
       target="_blank"
       rel="noopener noreferrer"
       data-testid="sign-in-open"
-      ><fl-icon name="lucideExternalLink" [size]="18" /><span class="truncate"
-        >Open {{ page().host }}</span
+      ><fl-icon name="lucideExternalLink" [size]="18" /><span class="fl-term__host"
+        >Open {{ host() }}</span
       ></a
     >
     @if (page().wantsCode) {
@@ -54,6 +56,11 @@ import { WORKSPACE_ICONS } from './workspace-icons';
 export class WorkspaceSignInComponent {
   readonly page = input.required<ScreenSignIn>();
   readonly open = input(false);
+  /** Cut at the start if at all: who a page belongs to is said at its end. */
+  protected readonly host = computed(() => {
+    const { host } = this.page();
+    return host.length > HOST_MAX ? `…${host.slice(1 - HOST_MAX)}` : host;
+  });
   readonly copied = output<string>();
   readonly paste = output<void>();
   readonly hidden = output<void>();

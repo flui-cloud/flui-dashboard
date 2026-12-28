@@ -70,8 +70,9 @@
 }
 .fl-term--phone .fl-term__sign-in > .fl-btn {
   flex: 1 1 0;
-  height: 50px;
-  padding: 0 8px;
+  height: auto;
+  min-height: 50px;
+  padding: 6px 8px;
   border: 0;
   border-radius: 25px;
   background: var(--fa-night-key);

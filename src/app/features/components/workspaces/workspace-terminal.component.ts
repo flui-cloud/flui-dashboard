@@ -31,6 +31,7 @@ import {
   linksIn,
   pasteable,
   signInOn,
+  stillAsks,
   whyOf,
 } from '../../model/workspaces.models';
 import { WorkspaceHandoffService } from '../../service/workspace-handoff.service';
@@ -52,6 +53,8 @@ const DRAG_PX = 6;
 const READ_EVERY_MS = 250;
 /** A program that is handed the text and Enter at once takes both for the text. */
 const ENTER_AFTER_MS = 200;
+/** Still asking by then, what was sent did not arrive or was not taken. */
+const ASKS_AGAIN_MS = 6_000;
 const PHONE_FONT = '"IBM Plex Mono", Menlo, monospace';
 
 @Component({
@@ -215,13 +218,14 @@ const PHONE_FONT = '"IBM Plex Mono", Menlo, monospace';
       }
     </div>
 
+    <span class="sr-only" role="status">{{ signIn() ? 'Sign in on ' + signIn()!.host : '' }}</span>
     @if (signIn(); as page) {
       <app-workspace-sign-in
         [page]="page"
         [open]="open()"
         (copied)="copy($event)"
         (paste)="pasteCode()"
-        (hidden)="signedIn(page)"
+        (hidden)="hideSignIn(page)"
       />
     }
     @if (layout.phone()) {
@@ -287,7 +291,8 @@ export class WorkspaceTerminalComponent implements AfterViewInit, OnDestroy {
   protected readonly visible = signal({ height: globalThis.innerHeight, top: 0 });
   protected readonly signIn = signal<ScreenSignIn | null>(null);
   private answered = '';
-  private answering = false;
+  private answering: ScreenSignIn | null = null;
+  private asksAgain: ReturnType<typeof setTimeout> | undefined;
   private reader: ReturnType<typeof setTimeout> | undefined;
   private readonly textSize = storedSignal('terminal-text', 14);
   protected selectedAt = 0;
@@ -435,6 +440,7 @@ export class WorkspaceTerminalComponent implements AfterViewInit, OnDestroy {
     this.follow?.unsubscribe();
     clearTimeout(this.saidTimer);
     clearTimeout(this.reader);
+    clearTimeout(this.asksAgain);
     this.watcher?.disconnect();
     this.xterm?.dispose();
     this.xterm = null;
@@ -527,48 +533,69 @@ export class WorkspaceTerminalComponent implements AfterViewInit, OnDestroy {
   }
 
   protected async pasteCode(): Promise<void> {
+    const page = this.signIn();
+    if (!page) return;
     let text: string;
     try {
       text = await navigator.clipboard.readText();
     } catch {
-      this.answering = true;
+      this.answering = page;
       this.reading.set({ text: '', links: [], typing: true });
       return;
     }
-    this.answer(text);
+    this.answer(page, text);
   }
 
   /** Sent as well, being all this screen waits for; anything but a code is not typed at all. */
-  private answer(text: string): void {
-    const page = this.signIn();
+  private answer(page: ScreenSignIn, text: string): void {
     const code = codeIn(text);
-    if (!page?.wantsCode || !this.open()) return;
+    if (!this.open()) {
+      this.say('Nothing was sent: not connected. Try again in a moment');
+      return;
+    }
+    if (this.signIn()?.address !== page.address) {
+      this.say('Nothing was sent: the screen no longer asks for this code');
+      return;
+    }
     if (!code) {
       this.say('Copy the code from the page first');
       return;
     }
     this.xterm?.paste(code);
-    this.signedIn(page);
+    this.setAside(page);
     setTimeout(() => this.session.send('\r'), ENTER_AFTER_MS);
+    clearTimeout(this.asksAgain);
+    this.asksAgain = setTimeout(() => {
+      this.answered = '';
+      this.readSoon();
+    }, ASKS_AGAIN_MS);
     this.focus();
   }
 
-  protected signedIn(page: ScreenSignIn): void {
-    this.answered = page.address;
+  protected hideSignIn(page: ScreenSignIn): void {
+    this.setAside(page);
+    if (!this.layout.phone()) this.focus();
+  }
+
+  private setAside(page: ScreenSignIn): void {
+    this.answered = keyOf(page);
     this.signIn.set(null);
   }
 
   private readSoon(): void {
     this.reader ??= setTimeout(() => {
       this.reader = undefined;
-      const page = signInOn(this.lines(), this.xterm?.cols ?? 80);
-      const shown = page && page.address !== this.answered ? page : null;
-      if (JSON.stringify(shown) !== JSON.stringify(this.signIn())) this.signIn.set(shown);
+      const lines = this.lines();
+      const now = this.signIn();
+      const page = signInOn(lines, this.xterm?.cols ?? 80);
+      const shown = page && keyOf(page) !== this.answered ? page : null;
+      if (now && !shown && stillAsks(now, lines)) return;
+      if (JSON.stringify(shown) !== JSON.stringify(now)) this.signIn.set(shown);
     }, READ_EVERY_MS);
   }
 
   protected closeReading(): void {
-    this.answering = false;
+    this.answering = null;
     this.reading.set(null);
   }
 
@@ -576,7 +603,7 @@ export class WorkspaceTerminalComponent implements AfterViewInit, OnDestroy {
     const answering = this.answering;
     this.closeReading();
     if (answering) {
-      this.answer(text);
+      this.answer(answering, text);
       return;
     }
     this.xterm?.paste(this.clean(text));
@@ -644,6 +671,9 @@ export class WorkspaceTerminalComponent implements AfterViewInit, OnDestroy {
     };
     this.xterm?.reset();
     this.signIn.set(null);
+    this.answered = '';
+    this.answering = null;
+    clearTimeout(this.asksAgain);
     this.session.connect(
       request,
       { cols: this.xterm?.cols ?? 80, rows: this.xterm?.rows ?? 24 },
@@ -709,6 +739,8 @@ export class WorkspaceTerminalComponent implements AfterViewInit, OnDestroy {
     );
   }
 }
+
+const keyOf = ({ address, code }: ScreenSignIn) => `${address} ${code ?? ''}`;
 
 /** What to start is handed over by the page before, never by an address somebody could send. */
 function openingOf(state: unknown): TerminalRequest['opening'] {

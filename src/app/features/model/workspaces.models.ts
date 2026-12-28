@@ -135,7 +135,13 @@ const LINK = /https:\/\/[^\s"'<>`│┃|\\^{}]+/g;
  */
 export function linksIn(lines: readonly string[], cols: number): string[] {
   let text = '';
-  for (const line of lines) text += line.length >= cols ? line : `${line}\n`;
+  let goesOn = '';
+  for (const line of lines) {
+    const next = goesOn && line.startsWith(goesOn) ? line.slice(goesOn.length) : line;
+    const full = line.length >= cols;
+    text += full ? next : `${next}\n`;
+    goesOn = full && /https:\/\/\S*$/.test(text) ? (/^ */.exec(line)?.[0] ?? '') : '';
+  }
   const found = (text.match(LINK) ?? []).map((link) => link.replace(/[.,;:!?)\]]+$/, ''));
   return [...new Set(found)].filter((link) => URL.canParse(link)).reverse();
 }
@@ -151,8 +157,10 @@ export interface ScreenSignIn {
 }
 
 const SIGN_IN_PAGE = /(^|[/.-])(oauth2?|authori[sz]e|device|login|sign-?in|activate)([/.-]|$)/i;
-const WANTS_CODE = /paste[^\n]{0,30}code|code[^\n]{0,30}paste/i;
-const ONE_TIME_CODE = /\b[A-Z0-9]{4}-[A-Z0-9]{4,5}\b/;
+const WANTS_CODE =
+  /\bpaste (the |your |this )?(authori[sz]ation |auth |login |sign-?in |verification )?code\b/i;
+const ONE_TIME_CODE = /\b(?=[A-Z0-9-]*[A-Z])[A-Z0-9]{4}-[A-Z0-9]{4,5}\b/;
+const TAIL = 12;
 
 export function signInOn(lines: readonly string[], cols: number): ScreenSignIn | null {
   const page = linksIn(lines, cols)
@@ -165,8 +173,21 @@ export function signInOn(lines: readonly string[], cols: number): ScreenSignIn |
     address: page.address,
     host: page.url.host,
     wantsCode,
-    code: wantsCode ? null : (ONE_TIME_CODE.exec(text)?.[0] ?? null),
+    code: wantsCode || !/\bcode\b/i.test(text) ? null : (ONE_TIME_CODE.exec(text)?.[0] ?? null),
   };
+}
+
+/**
+ * Whether the screen is still at it, by what is left of it: a keyboard that
+ * opens leaves few lines, and the start of the address may not be among them.
+ */
+export function stillAsks(page: ScreenSignIn, lines: readonly string[]): boolean {
+  const text = lines.join('\n');
+  return (
+    text.replace(/\s+/g, '').includes(page.address.slice(-TAIL)) ||
+    (page.wantsCode && WANTS_CODE.test(text)) ||
+    (!!page.code && text.includes(page.code))
+  );
 }
 
 /** What a sign-in page gives to copy: one word, and never the address of the page itself. */

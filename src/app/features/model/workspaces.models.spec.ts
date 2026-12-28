@@ -6,6 +6,7 @@ import {
   shownCopy,
   shownRun,
   signInOn,
+  stillAsks,
   stateOfWorkspace,
   terminalFor,
 } from './workspaces.models';
@@ -59,13 +60,35 @@ describe('a sign-in shown on the screen', () => {
   });
 
   it('is the code to take there, where a program works that way round', () => {
-    const page = signInOn(['https://github.com/login/device', 'Enter AB12-CD34'], 80);
+    const page = signInOn(
+      ['https://github.com/login/device', 'First copy your one-time code: AB12-CD34'],
+      80,
+    );
     expect(page).toEqual(jasmine.objectContaining({ code: 'AB12-CD34', wantsCode: false }));
   });
 
   it('is nothing for any other address', () => {
     expect(signInOn(['https://shop.example/devices/logins.html'], 80)).toBeNull();
     expect(signInOn(['https://shop.example/a'], 80)).toBeNull();
+  });
+
+  it('is not seen in what only looks like one', () => {
+    const call = ['curl https://x.dev/api/login', 'order 2026-1234, error code 5'];
+    expect(signInOn(call, 80)!.code).toBeNull();
+    const docs = ['https://x.dev/login/help', 'then paste the error code in the report'];
+    expect(signInOn(docs, 80)!.wantsCode).toBeFalse();
+  });
+
+  it('is whole when the program draws it away from the edge', () => {
+    const lines = ['  https://claude.ai/oauth/a?z=12', '  3456789', '  Paste code here'];
+    expect(signInOn(lines, 32)!.address).toBe('https://claude.ai/oauth/a?z=123456789');
+  });
+
+  it('is still there while a keyboard leaves only its last lines', () => {
+    const page = signInOn(['https://claude.ai/oauth/authorize?z-1', 'Paste code here'], 80)!;
+    expect(stillAsks(page, [' Paste code here if prompted', ' >'])).toBeTrue();
+    expect(stillAsks(page, ['authorize?z-1', ''])).toBeTrue();
+    expect(stillAsks(page, ['Login successful'])).toBeFalse();
   });
 
   it('takes only a code for a code', () => {

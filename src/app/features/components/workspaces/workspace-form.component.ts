@@ -113,7 +113,11 @@ const FILES = [5, 10, 20, 50];
             </section>
           } @else if (!id) {
             <fl-alert tone="warning" title="No cluster can run it yet">
-              A new cluster needs a few minutes before it takes Workspaces.
+              {{
+                options()?.allowed
+                  ? 'A new cluster needs a few minutes. If this stays, ask whoever runs this installation.'
+                  : 'Ask an administrator for permission to create apps.'
+              }}
             </fl-alert>
           }
 
