@@ -139,3 +139,38 @@ export function linksIn(lines: readonly string[], cols: number): string[] {
   const found = (text.match(LINK) ?? []).map((link) => link.replace(/[.,;:!?)\]]+$/, ''));
   return [...new Set(found)].filter((link) => URL.canParse(link)).reverse();
 }
+
+/** A program on the screen asking the person to sign in on a page of its own maker. */
+export interface ScreenSignIn {
+  readonly address: string;
+  readonly host: string;
+  /** The page gives a code that this screen waits for. */
+  readonly wantsCode: boolean;
+  /** The screen gives a code that the page asks for. */
+  readonly code: string | null;
+}
+
+const SIGN_IN_PAGE = /(^|[/.-])(oauth2?|authori[sz]e|device|login|sign-?in|activate)([/.-]|$)/i;
+const WANTS_CODE = /paste[^\n]{0,30}code|code[^\n]{0,30}paste/i;
+const ONE_TIME_CODE = /\b[A-Z0-9]{4}-[A-Z0-9]{4,5}\b/;
+
+export function signInOn(lines: readonly string[], cols: number): ScreenSignIn | null {
+  const page = linksIn(lines, cols)
+    .map((address) => ({ address, url: new URL(address) }))
+    .find(({ url }) => SIGN_IN_PAGE.test(url.host + url.pathname));
+  if (!page) return null;
+  const text = lines.join('\n');
+  const wantsCode = WANTS_CODE.test(text);
+  return {
+    address: page.address,
+    host: page.url.host,
+    wantsCode,
+    code: wantsCode ? null : (ONE_TIME_CODE.exec(text)?.[0] ?? null),
+  };
+}
+
+/** What a sign-in page gives to copy: one word, and never the address of the page itself. */
+export function codeIn(text: string): string | null {
+  const code = text.trim();
+  return /^[\w#.~+/=-]{6,2000}$/.test(code) && !/^https?:/i.test(code) ? code : null;
+}

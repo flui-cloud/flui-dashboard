@@ -176,6 +176,23 @@
 .fl-term__carried .fl-term__key {
   color: var(--fl-ink);
 }
+.fl-term__sign-in {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--fl-surface);
+  color: var(--fl-ink);
+}
+.fl-term__sign-in > .fl-btn {
+  min-width: 0;
+}
+.fl-term__sign-in > .fl-term__key {
+  flex: none;
+  margin-left: auto;
+  color: var(--fl-ink);
+}
 .fl-term__screen {
   position: relative;
   flex: 1;

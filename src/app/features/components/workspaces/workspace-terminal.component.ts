@@ -17,6 +17,7 @@ import { firstValueFrom, map } from 'rxjs';
 import { Terminal } from 'xterm';
 import { WorkspacesService } from '../../../core/api/api/workspaces.service';
 import { WorkspaceDto } from '../../../core/api/model/workspaceDto';
+import { AuthService } from '../../../core/services/auth.service';
 import { FreshnessService } from '../../../core/services/freshness.service';
 import { LayoutService } from '../../../core/services/layout.service';
 import { storedSignal } from '../../../core/state/stored-signal';
@@ -24,7 +25,14 @@ import { FlButton } from '../../../ui/primitives/button';
 import { FlIcon } from '../../../ui/primitives/icon';
 import { programOf } from '../../../phone/model/tasks';
 import { SessionAct, SessionBar } from '../../../phone/ui/session-bar';
-import { linksIn, pasteable, whyOf } from '../../model/workspaces.models';
+import {
+  ScreenSignIn,
+  codeIn,
+  linksIn,
+  pasteable,
+  signInOn,
+  whyOf,
+} from '../../model/workspaces.models';
 import { WorkspaceHandoffService } from '../../service/workspace-handoff.service';
 import {
   TerminalRequest,
@@ -34,12 +42,16 @@ import { readTerminalTheme } from '../compute/ssh-terminal-theme';
 import { WORKSPACE_ICONS } from './workspace-icons';
 import { WorkspaceKeysComponent } from './workspace-keys.component';
 import { WorkspaceScreenComponent } from './workspace-screen.component';
+import { WorkspaceSignInComponent } from './workspace-sign-in.component';
 
 const NAME = /^[a-z0-9-]{1,30}$/;
 const TOUCH_LINE_PX = 18;
 /** A copy asked by a program counts only right after the person selected something. */
 const SELECTED_MS = 1_500;
 const DRAG_PX = 6;
+const READ_EVERY_MS = 250;
+/** A program that is handed the text and Enter at once takes both for the text. */
+const ENTER_AFTER_MS = 200;
 const PHONE_FONT = '"IBM Plex Mono", Menlo, monospace';
 
 @Component({
@@ -51,6 +63,7 @@ const PHONE_FONT = '"IBM Plex Mono", Menlo, monospace';
     SessionBar,
     WorkspaceKeysComponent,
     WorkspaceScreenComponent,
+    WorkspaceSignInComponent,
   ],
   providers: [WORKSPACE_ICONS, WorkspaceTerminalService],
   host: {
@@ -202,6 +215,15 @@ const PHONE_FONT = '"IBM Plex Mono", Menlo, monospace';
       }
     </div>
 
+    @if (signIn(); as page) {
+      <app-workspace-sign-in
+        [page]="page"
+        [open]="open()"
+        (copied)="copy($event)"
+        (paste)="pasteCode()"
+        (hidden)="signedIn(page)"
+      />
+    }
     @if (layout.phone()) {
       <div class="fa-session__foot">
         <app-workspace-keys
@@ -210,7 +232,7 @@ const PHONE_FONT = '"IBM Plex Mono", Menlo, monospace';
           (key)="press($event)"
           (ctrlFlip)="ctrl.set(!ctrl())"
         />
-        @if (claude()) {
+        @if (claude() && !signIn()) {
           <button
             type="button"
             class="fa-session__carry"
@@ -231,7 +253,7 @@ const PHONE_FONT = '"IBM Plex Mono", Menlo, monospace';
         [typing]="shown.typing"
         (copied)="copy($event)"
         (typed)="bringTyped($event)"
-        (closed)="reading.set(null)"
+        (closed)="closeReading()"
       />
     }
   `,
@@ -240,6 +262,7 @@ export class WorkspaceTerminalComponent implements AfterViewInit, OnDestroy {
   private readonly api = inject(WorkspacesService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly auth = inject(AuthService);
   protected readonly layout = inject(LayoutService);
   private readonly back = inject(FreshnessService);
   protected readonly session = inject(WorkspaceTerminalService);
@@ -262,6 +285,10 @@ export class WorkspaceTerminalComponent implements AfterViewInit, OnDestroy {
     null,
   );
   protected readonly visible = signal({ height: globalThis.innerHeight, top: 0 });
+  protected readonly signIn = signal<ScreenSignIn | null>(null);
+  private answered = '';
+  private answering = false;
+  private reader: ReturnType<typeof setTimeout> | undefined;
   private readonly textSize = storedSignal('terminal-text', 14);
   protected selectedAt = 0;
   protected pressedAt = [0, 0];
@@ -316,8 +343,8 @@ export class WorkspaceTerminalComponent implements AfterViewInit, OnDestroy {
           icon: 'lucideCircleX',
           label: 'Not opened',
           note: this.session.refusal(),
-          act: 'Try again',
-          actIcon: 'lucidePower',
+          act: this.session.signInAgain() ? 'Sign in again' : 'Try again',
+          actIcon: this.session.signInAgain() ? 'lucideExternalLink' : 'lucidePower',
         };
       default:
         return null;
@@ -375,6 +402,7 @@ export class WorkspaceTerminalComponent implements AfterViewInit, OnDestroy {
     xterm.loadAddon(this.fit);
     xterm.open(place);
     xterm.onData((text) => this.type(text));
+    xterm.onWriteParsed(() => this.readSoon());
     xterm.parser.registerOscHandler(52, (said) => this.selected(said));
     this.scrollByTouch(place);
     this.fit.fit();
@@ -406,6 +434,7 @@ export class WorkspaceTerminalComponent implements AfterViewInit, OnDestroy {
     this.forget();
     this.follow?.unsubscribe();
     clearTimeout(this.saidTimer);
+    clearTimeout(this.reader);
     this.watcher?.disconnect();
     this.xterm?.dispose();
     this.xterm = null;
@@ -426,6 +455,12 @@ export class WorkspaceTerminalComponent implements AfterViewInit, OnDestroy {
   }
 
   protected again(): void {
+    if (this.session.phase() === 'refused' && this.session.signInAgain()) {
+      this.auth.signInAgain(this.router.url).subscribe({
+        error: () => this.say('The sign-in did not start. Try again in a moment.'),
+      });
+      return;
+    }
     this.xterm?.reset();
     this.session.openAgain();
   }
@@ -491,8 +526,59 @@ export class WorkspaceTerminalComponent implements AfterViewInit, OnDestroy {
     }
   }
 
-  protected bringTyped(text: string): void {
+  protected async pasteCode(): Promise<void> {
+    let text: string;
+    try {
+      text = await navigator.clipboard.readText();
+    } catch {
+      this.answering = true;
+      this.reading.set({ text: '', links: [], typing: true });
+      return;
+    }
+    this.answer(text);
+  }
+
+  /** Sent as well, being all this screen waits for; anything but a code is not typed at all. */
+  private answer(text: string): void {
+    const page = this.signIn();
+    const code = codeIn(text);
+    if (!page?.wantsCode || !this.open()) return;
+    if (!code) {
+      this.say('Copy the code from the page first');
+      return;
+    }
+    this.xterm?.paste(code);
+    this.signedIn(page);
+    setTimeout(() => this.session.send('\r'), ENTER_AFTER_MS);
+    this.focus();
+  }
+
+  protected signedIn(page: ScreenSignIn): void {
+    this.answered = page.address;
+    this.signIn.set(null);
+  }
+
+  private readSoon(): void {
+    this.reader ??= setTimeout(() => {
+      this.reader = undefined;
+      const page = signInOn(this.lines(), this.xterm?.cols ?? 80);
+      const shown = page && page.address !== this.answered ? page : null;
+      if (JSON.stringify(shown) !== JSON.stringify(this.signIn())) this.signIn.set(shown);
+    }, READ_EVERY_MS);
+  }
+
+  protected closeReading(): void {
+    this.answering = false;
     this.reading.set(null);
+  }
+
+  protected bringTyped(text: string): void {
+    const answering = this.answering;
+    this.closeReading();
+    if (answering) {
+      this.answer(text);
+      return;
+    }
     this.xterm?.paste(this.clean(text));
     this.focus();
   }
@@ -557,6 +643,7 @@ export class WorkspaceTerminalComponent implements AfterViewInit, OnDestroy {
       opening: this.opening,
     };
     this.xterm?.reset();
+    this.signIn.set(null);
     this.session.connect(
       request,
       { cols: this.xterm?.cols ?? 80, rows: this.xterm?.rows ?? 24 },

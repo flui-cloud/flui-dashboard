@@ -53,6 +53,8 @@ export class WorkspaceTerminalService implements OnDestroy {
 
   readonly phase = signal<TerminalPhase>('joining');
   readonly refusal = signal<string | null>(null);
+  /** This browser holds a sign-in from before the dashboard had its own. */
+  readonly signInAgain = signal(false);
   readonly reason = signal<WorkspaceDto.ReasonEnum | null>(null);
 
   private readonly onSeen = () => {
@@ -103,8 +105,9 @@ export class WorkspaceTerminalService implements OnDestroy {
     });
     socket.on('data', (text: string, done?: () => void) => this.write(text, () => done?.()));
     socket.on('ended', () => void this.settle());
-    socket.on('refused', ({ message }: { message: string }) => {
+    socket.on('refused', ({ code, message }: { code: string | null; message: string }) => {
       this.refusal.set(message);
+      this.signInAgain.set(code === 'SIGN_IN_AGAIN');
       this.phase.set('refused');
     });
     socket.on('connect_error', () => {
