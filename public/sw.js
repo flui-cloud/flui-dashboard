@@ -13,9 +13,13 @@ const MOST_FILES = 500;
 const TEXT = {
   request: ['Your answer is needed', 'An AI agent is waiting for you.'],
   attention: ['Something needs your attention', 'Open Flui to see what happened.'],
+  many: ['Several things need your attention', 'Open Flui to see them.'],
   news: ['There is news in your Inbox', 'Open Flui to see it.'],
   test: ['Notifications work', 'This device will tell you when something needs you.'],
 };
+
+/** Below a title that already says what happened. */
+const SAYS = { request: 'Your answer is needed.' };
 
 self.addEventListener('install', (event) => {
   event.waitUntil(keepPage().then(() => self.skipWaiting()));
@@ -59,11 +63,12 @@ self.addEventListener('push', (event) => {
   } catch {
     // A notice has to be shown for every message, readable or not.
   }
-  const [title, body] = TEXT[message.about] || TEXT.attention;
+  const [usual, body] = TEXT[message.about] || TEXT.attention;
+  const said = typeof message.title === 'string' ? message.title.trim() : '';
   const id = /^[0-9a-f-]{36}$/.test(message.id) ? message.id : null;
   event.waitUntil(
-    self.registration.showNotification(title, {
-      body,
+    self.registration.showNotification(said || usual, {
+      body: said ? SAYS[message.about] || '' : body,
       icon: '/icons/app-192.png',
       badge: '/icons/badge-96.png',
       tag: id || 'flui',

@@ -179,6 +179,15 @@ export class AccountScreen implements OnInit {
       fragment: 'inference-connections',
       value: this.models.known() ? (this.models.ready() ? 'Connected' : 'Connect') : '',
     },
+    ...(this.push.status() === 'on'
+      ? [
+          {
+            label: 'What to be told',
+            link: '/account/details',
+            value: this.push.everything() ? 'All' : 'Important',
+          },
+        ]
+      : []),
     { label: 'Sign-in and devices', link: '/account/details' },
   ]);
 

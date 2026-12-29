@@ -80,7 +80,7 @@ export const phoneRoutes: Routes = [
       false,
     ),
   ),
-  screen('workspaces', 'Agents', () =>
+  screen('workspaces', 'Workspaces', () =>
     import('./screens/agents.screen').then((m) => m.AgentsScreen),
   ),
   screen(

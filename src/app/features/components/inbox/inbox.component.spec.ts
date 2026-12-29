@@ -4,6 +4,7 @@ import { ActivatedRoute, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { InboxItemDto } from '../../../core/api/model/inboxItemDto';
 import { InboxStore, InboxView } from '../../../core/services/inbox.store';
+import { NotifyChoicesService } from '../../../core/services/notify-choices.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { NotificationPanelComponent } from '../../../layout/components/notifications/notification-panel.component';
 import { InboxItemComponent } from './inbox-item.component';
@@ -24,6 +25,7 @@ const item = (over: Partial<InboxItemDto> = {}): InboxItemDto => ({
 
 describe('Inbox on screen', () => {
   let store: ReturnType<typeof fakeStore>;
+  const choices = { available: signal(true) };
   const fakeStore = () => ({
     items: signal<InboxItemDto[]>([]),
     latest: signal<InboxItemDto[]>([]),
@@ -46,10 +48,12 @@ describe('Inbox on screen', () => {
 
   beforeEach(() => {
     store = fakeStore();
+    choices.available.set(true);
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
         { provide: InboxStore, useValue: store },
+        { provide: NotifyChoicesService, useValue: choices },
         { provide: ActivatedRoute, useValue: { data: of({ view: 'waiting' }) } },
         {
           provide: NotificationService,
@@ -88,6 +92,14 @@ describe('Inbox on screen', () => {
     press('Delete');
     expect(store['unarchive']).toHaveBeenCalledOnceWith(['a']);
     expect(store['remove']).toHaveBeenCalledOnceWith('a');
+  });
+
+  it('offers the choice of notifications only to who can make one', () => {
+    const bell = () =>
+      draw(item({ applicationId: 'app' })).el.querySelector('[data-testid="item-notify"]');
+    expect(bell()).not.toBeNull();
+    choices.available.set(false);
+    expect(bell()).toBeNull();
   });
 
   it('keeps the query of the page it points to', () => {

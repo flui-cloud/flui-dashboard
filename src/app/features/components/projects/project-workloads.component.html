@@ -28,6 +28,8 @@
         </button>
         @if (project && canManage()) {
           <button flButton type="button" (click)="startEdit(project)">Edit</button>
+        }
+        @if (project && hasActions()) {
           <fl-actions-menu
             [items]="focusFacts()?.actions ?? []"
             (action)="onProjectAction(project, $event)"
@@ -222,7 +224,7 @@
                 </div>
               </th>
               <th scope="rowgroup" class="is-fit">
-                @if (section.project && canManage()) {
+                @if (section.project && hasActions()) {
                   <fl-actions-menu
                     [label]="'Actions for ' + section.project.name"
                     [compact]="true"

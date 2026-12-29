@@ -3,7 +3,9 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService as ApiAuthService } from '../../core/api/api/auth.service';
 import { InboxItemDto } from '../../core/api/model/inboxItemDto';
+import { NotifyChoicesService } from '../../core/services/notify-choices.service';
 import { InboxStore } from '../../core/services/inbox.store';
+import { NotifyDialogService } from '../../features/components/notify/notify-dialog.service';
 import { AgentRequestsStore } from '../../features/components/agents/agent-requests.store';
 import {
   CLOSE_TAB,
@@ -155,7 +157,7 @@ const LOOKS: Record<StatusTone, { icon: string; disc: string }> = {
         </div>
         <ul class="fa-list fa-card fa-card--rows" aria-label="Needs a look">
           @for (item of shownAlarms(); track item.id) {
-            <li>
+            <li class="fa-with-act">
               <a
                 class="fa-line fa-line--tall"
                 [routerLink]="item.path"
@@ -174,6 +176,17 @@ const LOOKS: Record<StatusTone, { icon: string; disc: string }> = {
                   <fl-icon name="lucideChevronRight" [size]="18" />
                 }
               </a>
+              @if (choices.available() && (item.applicationId || item.projectId)) {
+                <button
+                  type="button"
+                  class="fa-round"
+                  [attr.aria-label]="'Notifications like: ' + item.title"
+                  (click)="notify.openFor(item)"
+                  data-testid="notify"
+                >
+                  <fl-icon name="lucideBell" [size]="18" />
+                </button>
+              }
             </li>
           }
         </ul>
@@ -215,7 +228,7 @@ const LOOKS: Record<StatusTone, { icon: string; disc: string }> = {
         </div>
         <ul class="fa-list fa-card fa-card--rows">
           @for (item of lately(); track item.id) {
-            <li>
+            <li class="fa-with-act">
               <a
                 class="fa-line fa-line--tall"
                 [routerLink]="item.path"
@@ -236,6 +249,17 @@ const LOOKS: Record<StatusTone, { icon: string; disc: string }> = {
                   <span class="fa-line__note">{{ item.since }}</span>
                 </span>
               </a>
+              @if (choices.available() && (item.applicationId || item.projectId)) {
+                <button
+                  type="button"
+                  class="fa-round"
+                  [attr.aria-label]="'Notifications like: ' + item.title"
+                  (click)="notify.openFor(item)"
+                  data-testid="notify"
+                >
+                  <fl-icon name="lucideBell" [size]="18" />
+                </button>
+              }
             </li>
           }
         </ul>
@@ -249,6 +273,8 @@ export class ApprovalsScreen implements OnInit {
   private readonly destroyed = inject(DestroyRef);
   protected readonly inbox = inject(InboxStore);
   protected readonly requests = inject(AgentRequestsStore);
+  protected readonly choices = inject(NotifyChoicesService);
+  protected readonly notify = inject(NotifyDialogService);
   private readonly closeTab = inject(CLOSE_TAB);
   private readonly cooling = signal(false);
   protected readonly held = computed(() => this.requests.busy() !== null || this.cooling());
@@ -379,6 +405,8 @@ function toRow(item: InboxItemDto) {
     body: item.body,
     read: item.read,
     state: item.state,
+    applicationId: item.applicationId,
+    projectId: item.projectId,
     since: formatTimeSince(item.changedAt),
     look: LOOKS[statusOf(item).tone],
     path: path || null,

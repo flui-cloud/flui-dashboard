@@ -4,9 +4,12 @@ export interface ToldHere {
   /** The sign-in it was registered with; another one has to register again. */
   browser: string;
   everything: boolean;
+  /** Missing in what was kept before there was a choice: they were shown. */
+  names?: boolean;
 }
 
 const KEY = 'flui:notifications';
+const CHOSEN = 'flui:notifications-as';
 const FORGET_WITHIN_MS = 1500;
 
 export function toldHere(): ToldHere | null {
@@ -20,10 +23,23 @@ export function toldHere(): ToldHere | null {
 
 export function rememberTold(told: ToldHere | null): void {
   try {
-    if (told) localStorage.setItem(KEY, JSON.stringify(told));
-    else localStorage.removeItem(KEY);
+    if (told) {
+      localStorage.setItem(KEY, JSON.stringify(told));
+      const { user, everything, names } = told;
+      localStorage.setItem(CHOSEN, JSON.stringify({ user, everything, names }));
+    } else localStorage.removeItem(KEY);
   } catch {
     // Without storage this browser has to be asked again after the next sign-in.
+  }
+}
+
+/** How this person wanted it here, kept while it is off: turning it on again must not show names. */
+export function chosenHere(user: string): Pick<ToldHere, 'everything' | 'names'> | null {
+  try {
+    const kept = JSON.parse(localStorage.getItem(CHOSEN) ?? 'null') as ToldHere | null;
+    return kept?.user === user ? kept : null;
+  } catch {
+    return null;
   }
 }
 

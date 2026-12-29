@@ -158,6 +158,11 @@ body:has(.fl-shell--phone .fa-tabs) {
   line-height: 16px;
   text-decoration: none;
 }
+@media (max-width: 350px) {
+  .fa-tab {
+    font-size: 11px;
+  }
+}
 .fa-tab[aria-current='page'] {
   color: var(--fa-accent);
   font-weight: 600;

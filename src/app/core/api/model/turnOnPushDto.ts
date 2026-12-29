@@ -17,5 +17,9 @@ export interface TurnOnPushDto {
     p256dh: string;
     auth: string;
     everything: boolean;
+    /**
+     * Left out, it stays as it is.
+     */
+    names?: boolean;
 }
 

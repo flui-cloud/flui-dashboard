@@ -5,6 +5,8 @@ import { map } from 'rxjs';
 import { poll } from '../../core/state/poll';
 import { availabilityOf } from '../../features/model/application.models';
 import { AppAutoscaling, AppRuntimeService } from '../../features/service/app-runtime.service';
+import { NotifyChoicesService } from '../../core/services/notify-choices.service';
+import { NotifyDialogService } from '../../features/components/notify/notify-dialog.service';
 import { ApplicationService } from '../../features/service/application.service';
 import { ToastService } from '../../shared/services/toast.service';
 import { ConfirmService } from '../../ui/overlays/confirm';
@@ -60,6 +62,19 @@ const GOING = new Set(['running', 'degraded']);
                 <span class="fa-line__value">{{ day(app.lastDeployedAt) }}</span>
                 <fl-icon name="lucideChevronRight" [size]="18" />
               </a>
+            </li>
+          }
+          @if (choices.available()) {
+            <li>
+              <button
+                type="button"
+                class="fa-line"
+                (click)="notify.open('application', app.id)"
+                data-testid="notify"
+              >
+                <span class="fa-line__text">Notifications</span>
+                <fl-icon name="lucideChevronRight" [size]="18" />
+              </button>
             </li>
           }
           <li>
@@ -120,6 +135,8 @@ export class AppScreen {
   protected readonly runtime = inject(AppRuntimeService);
   protected readonly measures = inject(AppMeasures);
   protected readonly chat = inject(ChatStarter);
+  protected readonly choices = inject(NotifyChoicesService);
+  protected readonly notify = inject(NotifyDialogService);
 
   private readonly id = toSignal(
     inject(ActivatedRoute).paramMap.pipe(map((p) => p.get('id') ?? '')),

@@ -27,6 +27,8 @@ import { ConfirmService } from '../../../ui/overlays/confirm';
 import { FlButton } from '../../../ui/primitives/button';
 import { FlIcon } from '../../../ui/primitives/icon';
 import { FlTag } from '../../../ui/primitives/tag';
+import { NotifyChoicesService } from '../../../core/services/notify-choices.service';
+import { NotifyDialogService } from '../notify/notify-dialog.service';
 import { ProjectFormComponent } from './project-form.component';
 import { ProjectFormDialog } from './project-form-dialog';
 import { buildSections, clusterNamesOf, filterGroups } from './project-workloads-sections';
@@ -37,6 +39,7 @@ import {
   presentedContent,
 } from './projects-surface';
 
+const NOTIFY: MenuAction = { id: 'notify', label: 'Notifications' };
 const EDIT: MenuAction = { id: 'edit', label: 'Edit project' };
 const DELETE: MenuAction = {
   id: 'delete',
@@ -154,7 +157,7 @@ interface ProjectRow {
                   <th scope="col">Description</th>
                   <th scope="col" class="is-num">Workloads</th>
                   <th scope="col">Clusters</th>
-                  @if (canManage()) {
+                  @if (hasActions()) {
                     <th scope="col" class="is-fit"><span class="fl-sr">Actions</span></th>
                   }
                 </tr>
@@ -180,7 +183,7 @@ interface ProjectRow {
                     <td [title]="row.clusters">
                       <span class="fl-cell-clip">{{ row.clusters || '—' }}</span>
                     </td>
-                    @if (canManage()) {
+                    @if (hasActions()) {
                       <td class="is-fit">
                         <fl-actions-menu
                           [label]="'Actions for ' + p.name"
@@ -222,7 +225,10 @@ export class ProjectsComponent implements OnInit, OnDestroy {
 
   private readonly formTemplate = viewChild.required<TemplateRef<unknown>>('projectForm');
 
+  private readonly choices = inject(NotifyChoicesService);
+  private readonly notify = inject(NotifyDialogService);
   readonly canManage = computed(() => this.perms.hasSection('projects'));
+  protected readonly hasActions = computed(() => this.canManage() || this.choices.available());
   readonly search = signal('');
 
   private readonly clusterNames = computed(
@@ -259,7 +265,10 @@ export class ProjectsComponent implements OnInit, OnDestroy {
             workloads: inProject.length,
             empty: !busy,
             clusters: clusterNamesOf(inProject, this.clusterName).join(', '),
-            actions: actionsFor(busy, inProject.length),
+            actions: [
+              ...(this.choices.available() ? [NOTIFY] : []),
+              ...(this.canManage() ? actionsFor(busy, inProject.length) : []),
+            ],
           },
         ];
       },
@@ -330,7 +339,8 @@ export class ProjectsComponent implements OnInit, OnDestroy {
   }
 
   protected onAction(row: ProjectRow, action: string): void {
-    if (action === 'edit') this.form.open(this.formTemplate(), row.project);
+    if (action === 'notify') void this.notify.open('project', row.project.id);
+    else if (action === 'edit') this.form.open(this.formTemplate(), row.project);
     else if (action === 'delete' && row.empty) void this.askDelete(row.project);
   }
 

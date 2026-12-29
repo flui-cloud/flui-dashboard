@@ -3,7 +3,13 @@ import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AccountService } from '../api/api/account.service';
 import { PushStateDto } from '../api/model/pushStateDto';
-import { forgetThisDevice, rememberTold, toldHere, workerHere } from '../utils/push-device';
+import {
+  chosenHere,
+  forgetThisDevice,
+  rememberTold,
+  toldHere,
+  workerHere,
+} from '../utils/push-device';
 import { AppInstallService } from './app-install.service';
 import { AuthService } from './auth.service';
 
@@ -32,6 +38,8 @@ export class PushService {
   /** Before it, `status` cannot tell off from on. */
   readonly known = computed(() => this.state() !== null);
   readonly everything = computed(() => this.state()?.everything ?? false);
+  /** Notices say what they are about, on the locked screen too. */
+  readonly names = computed(() => this.state()?.names ?? true);
   readonly status = computed<PushStatus>(() => {
     if (this.auth.holdsToken() || this.state()?.available === false) return 'none';
     if (!canBeTold()) return this.install.needsHomeScreen() ? 'install' : 'none';
@@ -63,13 +71,19 @@ export class PushService {
     this.state.set(await firstValueFrom(this.api.pushControllerState()));
   }
 
-  /** Only from a press: a browser asks its question at no other time. */
-  async turnOn(everything = false): Promise<void> {
+  /** Only from a press: a browser asks its question at no other time. What is left out stays. */
+  async turnOn(everything?: boolean, names?: boolean): Promise<void> {
     await this.trying('Notifications could not be turned on. Try again.', async () => {
       this.permission.set(await Notification.requestPermission());
       if (this.permission() !== 'granted') return;
       await this.look();
-      await this.register(everything);
+      const before = this.state()?.on
+        ? this.state()
+        : chosenHere(this.auth.currentUser()?.userId ?? '');
+      await this.register(
+        everything ?? before?.everything ?? false,
+        names ?? before?.names ?? true,
+      );
     });
   }
 
@@ -104,10 +118,11 @@ export class PushService {
     const state = this.state();
     if (!state?.available) return;
     if (!state.on && state.browser === told.browser) await forgetThisDevice();
-    else await this.register(state.on ? state.everything : told.everything);
+    else if (state.on) await this.register(state.everything, state.names);
+    else await this.register(told.everything, told.names ?? true);
   }
 
-  private async register(everything: boolean): Promise<void> {
+  private async register(everything: boolean, names: boolean): Promise<void> {
     const state = this.state();
     const user = this.auth.currentUser()?.userId;
     const worker = await workerHere();
@@ -119,10 +134,11 @@ export class PushService {
         p256dh: keys?.['p256dh'] ?? '',
         auth: keys?.['auth'] ?? '',
         everything,
+        names,
       }),
     );
-    rememberTold({ user, browser: state.browser, everything });
-    this.state.set({ ...state, on: true, everything });
+    rememberTold({ user, browser: state.browser, everything, names });
+    this.state.set({ ...state, on: true, everything, names });
   }
 
   private async trying(otherwise: string, work: () => Promise<void>): Promise<void> {

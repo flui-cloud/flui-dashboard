@@ -93,6 +93,10 @@ body:has(.fl-shell--phone) .fl-dialog__body {
   font-size: 17px;
   line-height: 24px;
 }
+body:has(.fl-shell--phone) .fl-notify .fl-segmented button {
+  height: 44px;
+  font-size: 15px;
+}
 body:has(.fl-shell--phone) .fl-dialog__footer {
   padding: 8px 24px 16px;
   border: 0;

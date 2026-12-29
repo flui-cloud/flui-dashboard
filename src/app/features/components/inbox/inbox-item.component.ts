@@ -1,20 +1,22 @@
 import { Component, computed, inject, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { provideIcons } from '@ng-icons/core';
-import { lucideArchive, lucideArchiveRestore, lucideTrash2 } from '@ng-icons/lucide';
+import { lucideArchive, lucideArchiveRestore, lucideBell, lucideTrash2 } from '@ng-icons/lucide';
 import { InboxItemDto } from '../../../core/api/model/inboxItemDto';
+import { NotifyChoicesService } from '../../../core/services/notify-choices.service';
 import { InboxStore } from '../../../core/services/inbox.store';
 import { FlButton } from '../../../ui/primitives/button';
 import { FlIcon } from '../../../ui/primitives/icon';
 import { FlStatus } from '../../../ui/primitives/status';
 import { formatTimeSince } from '../../model/dns.models';
 import { statusOf } from '../../model/inbox.models';
+import { NotifyDialogService } from '../notify/notify-dialog.service';
 
 /** One thing to know or answer. Reading or archiving it never answers it. */
 @Component({
   selector: 'app-inbox-item',
   imports: [RouterLink, FlButton, FlIcon, FlStatus],
-  providers: [provideIcons({ lucideArchive, lucideArchiveRestore, lucideTrash2 })],
+  providers: [provideIcons({ lucideArchive, lucideArchiveRestore, lucideBell, lucideTrash2 })],
   host: {
     class: 'block px-4 py-3',
     '[class.bg-fl-accent-row]': '!item().read',
@@ -29,6 +31,20 @@ import { statusOf } from '../../model/inbox.models';
           [attr.datetime]="item().changedAt"
           >{{ since() }}</time
         >
+        @if (choices.available() && (item().applicationId || item().projectId)) {
+          <button
+            flButton="ghost"
+            size="sm"
+            [iconOnly]="true"
+            type="button"
+            aria-label="Notifications like this"
+            title="Notifications like this"
+            (click)="notify.openFor(item())"
+            data-testid="item-notify"
+          >
+            <fl-icon name="lucideBell" />
+          </button>
+        }
         @if (item().archived) {
           <button
             flButton="ghost"
@@ -99,6 +115,9 @@ import { statusOf } from '../../model/inbox.models';
 })
 export class InboxItemComponent {
   protected readonly inbox = inject(InboxStore);
+
+  protected readonly choices = inject(NotifyChoicesService);
+  protected readonly notify = inject(NotifyDialogService);
 
   readonly item = input.required<InboxItemDto>();
   readonly compact = input(false);

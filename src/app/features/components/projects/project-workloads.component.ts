@@ -34,6 +34,8 @@ import { FlTable } from '../../../ui/patterns/table';
 import { FlKeyValue, FlKvItem } from '../../../ui/patterns/key-value';
 import { FlCopyId } from '../../../ui/patterns/copy-id';
 import { FlEmptyState, FlLoadingState } from '../../../ui/patterns/states';
+import { NotifyChoicesService } from '../../../core/services/notify-choices.service';
+import { NotifyDialogService } from '../notify/notify-dialog.service';
 import { FlActionsMenu, MenuAction } from '../../../ui/overlays/actions-menu';
 import { ConfirmService } from '../../../ui/overlays/confirm';
 import { FlButton } from '../../../ui/primitives/button';
@@ -58,7 +60,7 @@ import {
   presentedContent as projectWorkloadsPresentedContent,
 } from './project-workloads-surface';
 
-function projectActions(hasWorkloads: boolean): MenuAction[] {
+function projectActions(hasWorkloads: boolean): readonly MenuAction[] {
   return [
     { id: 'edit', label: 'Edit project' },
     {
@@ -120,7 +122,10 @@ export class ProjectWorkloadsComponent implements OnInit, OnDestroy {
   protected readonly isLoading = this.appService.loading;
   protected readonly isRefreshing = this.appService.backgroundRefreshing;
 
+  private readonly choices = inject(NotifyChoicesService);
+  private readonly notify = inject(NotifyDialogService);
   protected readonly canManage = computed(() => this.perms.hasSection('projects'));
+  protected readonly hasActions = computed(() => this.canManage() || this.choices.available());
 
   protected readonly search = signal('');
   protected readonly kindFilter = signal('');
@@ -185,7 +190,7 @@ export class ProjectWorkloadsComponent implements OnInit, OnDestroy {
         summary: sectionSummary(section),
         collapsed: this.collapsed().has(key),
         rows: workloadRows(section.groups, project, this.clusterName),
-        actions: project ? projectActions((this.workloadCount().get(project.id) ?? 0) > 0) : [],
+        actions: project ? this.actionsFor((this.workloadCount().get(project.id) ?? 0) > 0) : [],
       };
     }),
   );
@@ -206,7 +211,7 @@ export class ProjectWorkloadsComponent implements OnInit, OnDestroy {
     return {
       summary: sectionSummary(section),
       clusters: clusterNamesOf(groups, this.clusterName).join(', ') || '—',
-      actions: projectActions(groups.length > 0),
+      actions: this.actionsFor(groups.length > 0),
     };
   });
 
@@ -307,8 +312,16 @@ export class ProjectWorkloadsComponent implements OnInit, OnDestroy {
     this.form.open(this.formTemplate(), project);
   }
 
+  private actionsFor(hasWorkloads: boolean): MenuAction[] {
+    return [
+      ...(this.choices.available() ? [{ id: 'notify', label: 'Notifications' }] : []),
+      ...(this.canManage() ? projectActions(hasWorkloads) : []),
+    ];
+  }
+
   protected onProjectAction(project: Project, action: string): void {
-    if (action === 'edit') this.startEdit(project);
+    if (action === 'notify') void this.notify.open('project', project.id);
+    else if (action === 'edit') this.startEdit(project);
     else if (action === 'delete') void this.askDeleteProject(project);
   }
 

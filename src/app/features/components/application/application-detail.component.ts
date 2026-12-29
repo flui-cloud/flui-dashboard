@@ -18,6 +18,11 @@ import { FlToast } from '../../../ui/overlays/toast';
 import { FlStatus, StatusTone } from '../../../ui/primitives/status';
 import { FlTag } from '../../../ui/primitives/tag';
 import { FlButton } from '../../../ui/primitives/button';
+import { FlIcon } from '../../../ui/primitives/icon';
+import { provideIcons } from '@ng-icons/core';
+import { lucideBell } from '@ng-icons/lucide';
+import { NotifyChoicesService } from '../../../core/services/notify-choices.service';
+import { NotifyDialogService } from '../notify/notify-dialog.service';
 import { appDetailNav } from './app-detail-sections';
 import { openUrlOf } from './app-recap-header';
 import { statusTone } from './applications-list-rows';
@@ -73,6 +78,7 @@ interface TabItem {
     FlTag,
     FlCopyId,
     FlButton,
+    FlIcon,
     FlAlert,
     FlResourceNav,
     FlPanel,
@@ -80,6 +86,7 @@ interface TabItem {
     FlLoadingState,
     FlToast,
   ],
+  providers: [provideIcons({ lucideBell })],
   templateUrl: './application-detail.component.html',
 })
 export class ApplicationDetailComponent implements OnDestroy {
@@ -100,6 +107,8 @@ export class ApplicationDetailComponent implements OnDestroy {
     { label: 'Debug pods', route: 'debug-pods', icon: 'lucideBug' },
   ];
 
+  protected readonly choices = inject(NotifyChoicesService);
+  protected readonly notify = inject(NotifyDialogService);
   protected readonly sandbox = inject(SandboxService);
   private readonly toast = inject(ToastService);
 

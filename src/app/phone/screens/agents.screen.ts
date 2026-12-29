@@ -23,7 +23,7 @@ const QUIET_MS = 15_000;
   providers: [PHONE_ICONS],
   host: { class: 'fa-screen' },
   template: `
-    <app-bar title="Agents" />
+    <app-bar title="Workspaces" />
     <div class="fa-body" style="padding: 12px 20px 16px">
       @if (workspaces()) {
         @if (tasks().length) {

@@ -1,3 +1,4 @@
+import { NotifyChoicesService } from '../../../core/services/notify-choices.service';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
@@ -47,6 +48,7 @@ describe('ProjectsComponent workload counts', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
+        { provide: NotifyChoicesService, useValue: { available: () => true } },
         {
           provide: ApplicationService,
           useValue: {
