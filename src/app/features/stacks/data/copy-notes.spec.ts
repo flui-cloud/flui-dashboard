@@ -134,6 +134,29 @@ describe('the notes of the data of the original', () => {
     expect(shown.closed).toEqual([]);
   });
 
+  it('say of a permanent copy that its files may have it refused, once for all of them', () => {
+    const plan = testRealPlan(
+      testNoted(
+        ['files_may_lead_back', '"web" may be refused.'],
+        ['files_may_lead_back', '"api" may be refused.'],
+        ['copy_may_stop', 'It may end.'],
+      ),
+    );
+    const { toDo } = dataNotes(plan, { ...HERE, permanent: true });
+    expect(toDo).toEqual([
+      {
+        code: 'files_may_lead_back',
+        title: 'It is refused if its files hold an address or password of the original',
+        says: ['"web" may be refused.', '"api" may be refused.'],
+      },
+      {
+        code: 'copy_may_stop',
+        title: 'It may stop halfway and keep nothing: ask for it again then',
+        says: ['It may end.'],
+      },
+    ]);
+  });
+
   it('lose none, whatever it is about', () => {
     for (const code of Object.values(CopyNoteCode)) {
       const { inView, toDo, closed } = dataNotes(testRealPlan(testNoted([code, code])), HERE);

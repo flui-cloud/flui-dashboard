@@ -25,7 +25,7 @@ export interface RecreateWithDataDto {
      */
     uncheckedBackups?: boolean;
     /**
-     * Said on purpose, by a person who was shown `stop` of the plan: that the original may be stopped while the last of its files and all of its databases are copied, so that they are of one moment. The value is `stop.minutes`, and when it would take longer by now it is refused. `stop.notes` says what can keep it stopped past `stop.mostMinutes`. Left out, nothing of the original stops.
+     * Said on purpose, by a person who was shown `stop` of the plan: that the original may be stopped while the last of its files and all of its databases are copied, so that they are of one moment. The value is `stop.minutes`, and when it would take longer by now it is refused. `stop.notes` says what can keep it stopped past `stop.mostMinutes`. Needed for a choice with `onlyStopped`. Left out, nothing of the original stops.
      */
     stopOriginal?: number;
     /**
@@ -33,7 +33,7 @@ export interface RecreateWithDataDto {
      */
     dataKeys?: Array<DataKeyChoiceDto>;
     /**
-     * What is copied and what starts empty: every one of `choices` of the plan, as it was shown. One that is missing is refused. With none at all, everything Flui can copy is copied as it is now but Redis, Valkey, messages, secrets and the files of applications of the catalog or, for a permanent copy that stopped, what was asked before; for a copy made on another cluster than the original it is refused.
+     * What is copied and what starts empty: every one of `choices` of the plan, as it was shown. One that is missing is refused. With none at all, everything Flui can copy is copied as it is now but Redis, Valkey, messages, secrets and files or, for a permanent copy that stopped, what was asked before; for a copy made on another cluster than the original it is refused.
      */
     databases?: Array<DataChoiceDto>;
 }

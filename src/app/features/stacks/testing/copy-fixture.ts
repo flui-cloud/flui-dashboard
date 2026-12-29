@@ -102,6 +102,8 @@ export const testChoice = (over: Partial<OriginChoice> = {}): OriginChoice => ({
   engine: 'postgres',
   use: 'copy',
   confirm: null,
+  onlyStopped: false,
+  stopRefused: null,
   uses: ['copy', 'empty'],
   origins: ['live'],
   backups: [],

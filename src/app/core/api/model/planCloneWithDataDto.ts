@@ -44,7 +44,7 @@ export interface PlanCloneWithDataDto {
      */
     dataKeys?: Array<DataKeyChoiceDto>;
     /**
-     * For each component whose data can be copied, whether it is, or it starts empty as a new one does. One left out is copied, except Redis and Valkey, which start empty, the messages of Kafka and NATS, the secrets of OpenBao, and the files and SQLite databases of an application of the catalog, where Flui knows what is on its volume; with any filled from a backup, all that are left out start empty, so that nothing of now ends up beside older data. `choices` of the plan lists all of them. Any other volume, such as that of an application built from a repository, cannot be copied and starts empty, and `notes` says so.
+     * For each component whose data can be copied, whether it is, or it starts empty as a new one does. One left out is copied, except Redis and Valkey, which start empty, the messages of Kafka and NATS, the secrets of OpenBao, and the files and SQLite databases of an application of the catalog, where Flui knows what is on its volume; with any filled from a backup, all that are left out start empty, so that nothing of now ends up beside older data. `choices` of the plan lists all of them. Any other volume, such as that of an application built from a repository, starts empty too, and is copied only with the original stopped: `onlyStopped` of its choice says so, and the request needs `stopOriginal`.
      */
     databases?: Array<DataChoiceDto>;
 }

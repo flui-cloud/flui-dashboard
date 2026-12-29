@@ -79,6 +79,8 @@ const DATA_LINES: Lines = {
 };
 
 const DATA_TO_DO: Lines = {
+  files_may_lead_back: () =>
+    'It is refused if its files hold an address or password of the original',
   copy_may_stop: () => 'It may stop halfway and keep nothing: ask for it again then',
   secret_is_a_word: () => 'Files with a common word marked as secret are not kept: check them',
   steps_skipped: (count) =>

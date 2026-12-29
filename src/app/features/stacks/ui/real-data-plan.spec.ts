@@ -2,7 +2,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import type { OriginChoice } from '../data/data-origin';
 import type { RealDataPlan } from '../data/real-data';
 import { RealDataDraft } from '../data/real-data-draft';
-import { testRealPlan } from '../testing/copy-fixture';
+import { testChoice, testRealPlan, testStop } from '../testing/copy-fixture';
+import { inView } from '../testing/in-view';
 import { RealDataPlanView } from './real-data-plan';
 
 describe('what would be copied of the original', () => {
@@ -21,6 +22,7 @@ describe('what would be copied of the original', () => {
   function render(first: Partial<OriginChoice>, over: Partial<RealDataPlan> = {}): void {
     const { choices, ...plan } = testRealPlan(over);
     choose.calls.reset();
+    TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [{ provide: RealDataDraft, useValue: { choose, stops: () => false } }],
     });
@@ -103,6 +105,63 @@ describe('what would be copied of the original', () => {
       'Starts empty',
     ]);
     expect(element().querySelectorAll('[data-testid="data-choice"]')).toHaveSize(1);
+  });
+
+  describe('files Flui does not recognise', () => {
+    const FILES = { component: 'web', engine: 'unrecognised', onlyStopped: true } as const;
+    const not = (reason: string) => testStop({ possible: false, reason });
+    const db = testChoice();
+
+    it('says beside the choice that the original stops for them', () => {
+      render({ ...FILES, use: 'empty' }, { stop: testStop() });
+      expect(options('data-choice')).toEqual(['Copied, original stopped', 'Starts empty']);
+      expect(element().textContent).toContain('Files Flui does not recognise');
+      expect(element().textContent).not.toContain('unrecognised');
+    });
+
+    it('offers them whatever is copied now, as long as Flui says that they can be', () => {
+      const past = testChoice({ from: 'backup', artifactId: 'b1' });
+      for (const stop of [not('No files are copied.'), null]) {
+        render({ ...FILES, use: 'empty' }, { choices: [db, past], stop });
+        expect(options('data-choice')).toContain('Copied, original stopped');
+        expect(byId('not-stopped')).toBeNull();
+      }
+    });
+
+    it('does not offer them where the original cannot be stopped, and says why', () => {
+      const stopRefused = 'Its server does not answer.';
+      for (const stop of [not('No files are copied.'), null]) {
+        render({ ...FILES, use: 'empty', stopRefused }, { stop });
+        expect(byId('real-database')!.querySelector('select')).toBeNull();
+        expect(inView(byId('not-stopped')!)).toContain(
+          'Not copied: the original cannot be stopped',
+        );
+        expect(inView(byId('not-stopped')!)).not.toContain(stopRefused);
+        expect(byId('not-stopped')!.textContent).toContain(stopRefused);
+      }
+    });
+
+    it('says nothing of the stop on another cluster, where they never go', () => {
+      render({
+        ...FILES,
+        use: 'empty',
+        uses: ['empty'],
+        origins: [],
+        stopRefused: 'The copy is on another cluster.',
+      });
+      expect(byId('not-stopped')).toBeNull();
+    });
+
+    it('leads back to empty where Flui refuses to stop it for them', () => {
+      const reason = 'Its files are copied only with the original stopped, and it cannot be.';
+      render(
+        { ...FILES, use: 'copy' },
+        { refused: [{ component: 'web', field: null, reason }], stop: not('It takes too long.') },
+      );
+      expect(byId('data-refused')!.textContent).toContain(reason);
+      byId('instead-empty')!.click();
+      expect(choose.calls.mostRecent().args[0]).toEqual({ component: 'web', use: 'empty' });
+    });
   });
 
   it('leads from a refusal straight to what can be done instead', () => {

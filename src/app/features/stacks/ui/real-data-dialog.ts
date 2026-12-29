@@ -78,7 +78,12 @@ export interface RealDataTarget {
           (changed)="found.reload()"
         />
         @if (!shown.refused.length) {
-          <app-real-data-confirm [plan]="shown" [there]="true" [disabled]="working()" />
+          <app-real-data-confirm
+            [plan]="shown"
+            [there]="true"
+            [disabled]="working()"
+            (changed)="found.reload()"
+          />
         }
       }
       @if (problem(); as wrong) {

@@ -810,10 +810,78 @@ describe('making a copy of a stack', () => {
       });
     });
 
-    it('says why the original cannot be stopped, and offers nothing', async () => {
-      await ask({ stop: testStop({ possible: false, reason: 'No files are copied.', notes: [] }) });
+    it('stops the original for files it does not recognise, in view, until one is taken back', async () => {
+      copies.createInstanceWithData.and.resolveTo({ ...testInstance(), created: true, notes: [] });
+      copies.planInstanceWithData.and.callFake(async (_, { databases = [] }) => {
+        const use = databases.find((d) => d.component === 'web')?.use ?? 'empty';
+        return real({
+          choices: [testChoice(), testChoice({ component: 'web', onlyStopped: true, use })],
+          stop:
+            use === 'copy'
+              ? testStop()
+              : testStop({ possible: false, reason: 'No files are copied.', notes: [] }),
+        });
+      });
+      await render(NewInstancePage);
+      button('data-real').click();
+      await answered(fixture);
+      await type('Shop');
+      const files = 'select[aria-label="Data of web"]';
+      await pick(files, 'copy');
+      expect(inView(button('stop-facts'))).toContain('will not answer for about 4 minutes');
+      expect(button('stop-yes')).toEqual(jasmine.objectContaining({ checked: true }));
+      expect(button('create-instance').textContent).toContain('Stop the original and copy');
+      expect(button('create-instance').disabled).toBeTrue();
+      expect(inView(button('stop-original'))).toContain('web will start empty');
+      button('stop-no').click();
+      await answered(fixture);
+      expect(
+        (fixture.nativeElement as HTMLElement).querySelector<HTMLSelectElement>(files)!.value,
+      ).toBe('empty');
+      expect(button('stop-facts')).toBeNull();
+      await pick(files, 'copy');
+      await type('Shop');
+      spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+      button('create-instance').click();
+      await answered(fixture);
+      expect(copies.createInstanceWithData.calls.mostRecent().args[1]).toEqual(
+        jasmine.objectContaining({
+          databases: [
+            { component: 'db', use: 'copy' },
+            { component: 'web', use: 'copy' },
+          ],
+          stopOriginal: 4,
+        }),
+      );
+    });
+
+    it('shows a step Flui cannot run on the volume of a component', async () => {
+      const reason =
+        'The step "seed" is a command, and a command cannot be run on the volume of this component before it starts.';
+      copies.planInstanceWithData.and.resolveTo({
+        ...real({ refused: [{ component: 'web', field: null, reason }] }),
+        possible: false,
+      });
+      await render(NewInstancePage);
+      button('data-real').click();
+      await answered(fixture);
+      expect(inView(button('copy-blocked'))).toContain(reason);
+      expect(button('create-instance').disabled).toBeTrue();
+    });
+
+    it('says why the original goes on, and offers nothing', async () => {
+      const stop = testStop({ possible: false, reason: 'No files are copied.', notes: [] });
+      await ask({ stop });
       expect(button('stop-reason').textContent).toContain('No files are copied.');
       expect(button('stop-yes')).toBeNull();
+    });
+
+    it('does not say that it cannot be stopped beside files that may be copied that way', async () => {
+      const web = testChoice({ component: 'web', onlyStopped: true, use: 'empty' });
+      const stop = testStop({ possible: false, reason: 'No files are copied.', notes: [] });
+      await ask({ choices: [testChoice(), web], stop });
+      expect(button('stop-reason').textContent).toContain('Why the original goes on meanwhile');
+      expect(text()).not.toContain('cannot be stopped');
     });
 
     it('asks for messages and secrets apart, and again after a refusal', async () => {

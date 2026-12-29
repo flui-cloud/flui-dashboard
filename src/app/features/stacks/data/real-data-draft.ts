@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, signal } from '@angular/core';
 import type { RecreateWithDataDto } from '../../../core/api/model/recreateWithDataDto';
 import { originOf } from './data-origin';
-import type { DataKey, DataKeyUse, RealDataPlan } from './real-data';
+import { DataKey, DataKeyUse, RealDataPlan, stoppedFor } from './real-data';
 
 export type RealDataConfirmation = RecreateWithDataDto;
 export type RealDataChoices = Pick<RealDataConfirmation, 'dataKeys' | 'databases'>;
@@ -19,6 +19,8 @@ export class RealDataDraft {
   private readonly said = signal<readonly string[]>([]);
   /** The stop of the original as it was shown to who said yes to it. Of any other it is asked again. */
   private readonly agreed = signal<string | null>(null);
+  /** The stop that some files need, as it was last shown. */
+  private needed: string | null = null;
   /** It was agreed to, and what is copied or what stops is no longer the same. */
   readonly stopTakenBack = signal(false);
   readonly typed = signal('');
@@ -41,6 +43,7 @@ export class RealDataDraft {
         this.answered = choices;
       }
       if (this.agreed() !== stopKey(dataOf(found))) this.takeStopBack();
+      this.showNeeded(dataOf(found));
       return found;
     } catch (error) {
       const isRefused =
@@ -81,12 +84,22 @@ export class RealDataDraft {
   }
 
   stops(plan: RealDataPlan | null | undefined): boolean {
-    return !!plan?.stop?.possible && this.agreed() === stopKey(plan);
+    if (!plan?.stop?.possible) return false;
+    return stoppedFor(plan).length > 0 || this.agreed() === stopKey(plan);
   }
 
+  /** Left running, what is copied only with it stopped starts empty. */
   setStop(plan: RealDataPlan, yes: boolean): void {
+    if (!yes) stoppedFor(plan).forEach((component) => this.choose({ component, use: 'empty' }));
     this.agreed.set(yes ? stopKey(plan) : null);
     this.stopTakenBack.set(false);
+  }
+
+  /** Whoever typed the name before had not seen this stop. */
+  private showNeeded(plan: RealDataPlan): void {
+    const needed = stoppedFor(plan).length ? stopKey(plan) : null;
+    if (needed !== null && needed !== this.needed) this.typed.set('');
+    this.needed = needed;
   }
 
   private takeStopBack(): void {
@@ -108,6 +121,7 @@ export class RealDataDraft {
     const confirm = this.typed().trim();
     if (!plan || plan.refused.length || confirm !== plan.confirm.trim()) return null;
     const stops = this.stops(plan);
+    if (!stops && stoppedFor(plan).length) return null;
     if (toSay(plan, stops).some(({ id }) => !this.says(id))) return null;
     return {
       confirm,

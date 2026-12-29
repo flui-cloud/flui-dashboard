@@ -87,6 +87,7 @@ export interface SourceOption {
 }
 
 const PLAIN = { copy: 'Copied', empty: 'Starts empty' };
+const STOPPED = { ...PLAIN, copy: 'Copied, original stopped' };
 const USES: Partial<Record<string, typeof PLAIN>> = {
   messages: { copy: 'With its messages', empty: 'Without its messages' },
   secrets: { copy: 'With its secrets', empty: 'Without its secrets' },
@@ -103,13 +104,17 @@ const sourceOf = ({ use, from, fresh }: OriginChoice): DataSource => {
   return fresh ? 'fresh' : 'backup';
 };
 
+/** Files Flui does not recognise, which are copied only with the original stopped. */
+export const stoppedFor = ({ choices }: RealDataPlan): string[] =>
+  choices.filter((c) => c.onlyStopped && c.use === 'copy').map((c) => c.component);
+
 function sourcesOf(choice: OriginChoice): SourceOption[] {
-  const { confirm, uses, origins, backups, newBackup } = choice;
-  const words = USES[confirm ?? ''] ?? PLAIN;
+  const { confirm, uses, origins, backups, newBackup, onlyStopped, stopRefused } = choice;
+  const words = onlyStopped ? STOPPED : (USES[confirm ?? ''] ?? PLAIN);
   const isPast = origins.includes('backup');
   const current = sourceOf(choice);
   const offered: Record<DataSource, boolean> = {
-    copy: uses.includes('copy') && origins.includes('live'),
+    copy: uses.includes('copy') && origins.includes('live') && !stopRefused,
     backup: uses.includes('copy') && backups.length > 0,
     fresh: uses.includes('copy') && isPast && newBackup?.possible !== false,
     empty: uses.includes('empty'),
@@ -126,8 +131,9 @@ function sourcesOf(choice: OriginChoice): SourceOption[] {
 }
 
 /** Each component whose data can be copied, with what is known of it when it would be. */
-export const dataRows = ({ choices, databases, refused }: RealDataPlan) =>
-  choices.map((choice) => {
+export const dataRows = (plan: RealDataPlan) => {
+  const { choices, databases, refused } = plan;
+  return choices.map((choice) => {
     const database =
       choice.use === 'copy' ? databases.find((d) => d.name === choice.component) : undefined;
     const reasons =
@@ -137,11 +143,14 @@ export const dataRows = ({ choices, databases, refused }: RealDataPlan) =>
       database,
       source: sourceOf(choice),
       sources: sourcesOf(choice),
+      notStopped:
+        choice.use === 'empty' && choice.uses.includes('copy') ? choice.stopRefused : null,
       refused: reasons,
       noBackup: whyNoBackup(choice).filter((why) => !reasons.some((r) => r.reason === why)),
       moment: momentOfData(choice, database?.backup),
     };
   });
+};
 
 export const neverCopied = ({ choices, startsEmpty }: RealDataPlan): string[] =>
   startsEmpty.filter((name) => !choices.some((c) => c.component === name));

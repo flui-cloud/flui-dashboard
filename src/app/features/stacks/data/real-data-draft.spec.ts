@@ -149,6 +149,61 @@ describe('what is said before the data of the original is copied', () => {
     });
   });
 
+  describe('files that are copied only with the original stopped', () => {
+    const web = (use: 'copy' | 'empty') => testChoice({ component: 'web', onlyStopped: true, use });
+    const planOf = (use: 'copy' | 'empty', stop = testStop()) =>
+      testRealPlan({ choices: [testChoice(), web(use)], stop });
+
+    it('stop it as long as they are copied, with the minutes that were shown', async () => {
+      await answer(planOf('empty'));
+      expect(draft.stops(planOf('empty'))).toBeFalse();
+      draft.choose({ component: 'web', use: 'copy' });
+      await answer(planOf('copy'));
+      expect(draft.stops(planOf('copy'))).toBeTrue();
+      sayAll(planOf('copy'));
+      expect(draft.confirmation(planOf('copy'))).toEqual({
+        confirm: 'Shop',
+        databases: [
+          { component: 'db', use: 'copy' },
+          { component: 'web', use: 'copy' },
+        ],
+        stopOriginal: 4,
+      });
+      draft.choose({ component: 'web', use: 'empty' });
+      await answer(planOf('empty'));
+      expect(draft.stops(planOf('empty'))).toBeFalse();
+    });
+
+    it('start empty once the original is left running', async () => {
+      draft.choose({ component: 'web', use: 'copy' });
+      await answer(planOf('copy'));
+      draft.setStop(planOf('copy'), false);
+      await answer(planOf('empty'));
+      expect(asked.at(-1)).toEqual({ databases: [{ component: 'web', use: 'empty' }] });
+      expect(draft.stops(planOf('empty'))).toBeFalse();
+      expect(draft.stopTakenBack()).toBeFalse();
+    });
+
+    it('have the name typed again under a stop nobody saw before', async () => {
+      draft.typed.set('Shop');
+      draft.choose({ component: 'web', use: 'copy' });
+      await answer(planOf('copy'));
+      expect(draft.confirmation(planOf('copy'))).toBeNull();
+      draft.typed.set('Shop');
+      await answer(planOf('copy'));
+      expect(draft.confirmation(planOf('copy'))).not.toBeNull();
+      const longer = planOf('copy', testStop({ minutes: 6 }));
+      await answer(longer);
+      expect(draft.confirmation(longer)).toBeNull();
+    });
+
+    it('cannot be asked for when it cannot be stopped', () => {
+      const plan = planOf('copy', testStop({ possible: false, reason: 'Too long.' }));
+      sayAll(plan);
+      expect(draft.confirmation(plan)).toBeNull();
+    });
+  });
+
   it('takes back a choice Flui refuses, and keeps one that was only not answered', async () => {
     const fail = (status: number) =>
       draft

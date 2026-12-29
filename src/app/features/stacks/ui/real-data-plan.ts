@@ -94,6 +94,12 @@ type Row = ReturnType<typeof dataRows>[number];
                 (chosen)="fill(row.choice.component, $event)"
               />
             }
+            @if (row.notStopped; as why) {
+              <div class="w-full text-fl-body-sm" data-testid="not-stopped">
+                Not copied: the original cannot be stopped
+                <fl-details [about]="'on ' + row.choice.component" [items]="[why]" />
+              </div>
+            }
             @if (row.noBackup.length) {
               <fl-details
                 class="w-full"
@@ -216,7 +222,8 @@ export class RealDataPlanView {
   protected readonly instead = INSTEAD;
   protected readonly usesFor = usesFor;
 
-  protected facts({ choice: { engine }, database }: Row): string {
+  protected facts({ choice, database }: Row): string {
+    const engine = choice.onlyStopped ? 'Files Flui does not recognise' : choice.engine;
     if (!database) return engine;
     return [
       [engine, database.version].filter(Boolean).join(' '),

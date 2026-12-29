@@ -147,7 +147,11 @@ import { STOP_AND_COPY } from '../ui/stop-original';
           @if (realPlan(); as real) {
             @if (shown.possible) {
               <fl-panel title="Confirm the copy of real data">
-                <app-real-data-confirm [plan]="real" [disabled]="creating()" />
+                <app-real-data-confirm
+                  [plan]="real"
+                  [disabled]="creating()"
+                  (changed)="draft.replan()"
+                />
               </fl-panel>
             }
           }

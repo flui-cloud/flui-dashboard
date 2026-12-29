@@ -157,7 +157,11 @@ const MAY_BE_THERE = 'It may have been created all the same. Look at the instanc
           @if (realPlan(); as real) {
             @if (shown.possible) {
               <fl-panel title="Confirm the copy of real data">
-                <app-real-data-confirm [plan]="real" [disabled]="creating()" />
+                <app-real-data-confirm
+                  [plan]="real"
+                  [disabled]="creating()"
+                  (changed)="draft.replan()"
+                />
               </fl-panel>
             }
           }

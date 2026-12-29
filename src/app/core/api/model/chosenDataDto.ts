@@ -38,6 +38,14 @@ export interface ChosenDataDto {
      * What to send as `confirm` to have it copied. Null: nothing more has to be said of it.
      */
     confirm: ChosenDataDto.ConfirmEnum | null;
+    /**
+     * True for files Flui does not recognise: they are copied only when the request also has `stopOriginal`, and it is refused without.
+     */
+    onlyStopped: boolean;
+    /**
+     * Why files with `onlyStopped` cannot be copied now, as the request would say it: the original cannot be stopped, or they cannot go to another cluster. The same whatever is chosen. Null: they can, and it is null without `onlyStopped`. How long all that is chosen takes, and a backup chosen beside them, are said by `stop` once they are chosen.
+     */
+    stopRefused: string | null;
     engine: string;
     /**
      * What `use` can be. Only `empty` where the copy is on another cluster and there is no backup Flui can load of it.

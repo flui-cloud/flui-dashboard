@@ -1,8 +1,8 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, inject, input, output } from '@angular/core';
 import { FlAlert } from '../../../ui/patterns/alert';
 import { FlDetails } from '../../../ui/patterns/details';
 import { LONGEST, stopNotes } from '../data/copy-notes';
-import type { RealDataPlan } from '../data/real-data';
+import { RealDataPlan, stoppedFor } from '../data/real-data';
 import { RealDataDraft } from '../data/real-data-draft';
 
 export const STOP_AND_COPY = 'Stop the original and copy';
@@ -25,12 +25,17 @@ export const STOP_AND_COPY = 'Stop the original and copy';
                 name="stop-original"
                 [checked]="!stops()"
                 [disabled]="disabled()"
-                (change)="draft.setStop(plan(), false)"
+                (change)="leaveRunning()"
                 data-testid="stop-no"
               />
               <span class="fl-radiocard__text"
-                ><span class="fl-radiocard__title">Leave the original running</span></span
-              >
+                ><span class="fl-radiocard__title">Leave the original running</span>
+                @if (needed(); as names) {
+                  <span class="fl-radiocard__desc [overflow-wrap:anywhere]"
+                    >{{ names }} will start empty</span
+                  >
+                }
+              </span>
             </label>
             <label class="fl-radiocard">
               <input
@@ -43,9 +48,9 @@ export const STOP_AND_COPY = 'Stop the original and copy';
               />
               <span class="fl-radiocard__text"
                 ><span class="fl-radiocard__title">Stop the original</span
-                ><span class="fl-radiocard__desc [overflow-wrap:anywhere]"
-                  >Files and databases are of one moment</span
-                ></span
+                ><span class="fl-radiocard__desc [overflow-wrap:anywhere]">{{
+                  needed() ? 'Needed to copy ' + needed() : 'Files and databases are of one moment'
+                }}</span></span
               >
             </label>
           </div>
@@ -72,9 +77,9 @@ export const STOP_AND_COPY = 'Stop the original and copy';
             What would be copied or stopped has changed: the original is left running.
           </p>
         }
-      } @else if (stop.reason) {
+      } @else if (stop.reason && !isOnRows()) {
         <fl-details
-          label="Why the original cannot be stopped"
+          label="Why the original goes on meanwhile"
           [items]="[stop.reason]"
           data-testid="stop-reason"
         />
@@ -87,6 +92,7 @@ export class StopOriginal {
   protected readonly draft = inject(RealDataDraft);
   readonly plan = input.required<RealDataPlan>();
   readonly disabled = input(false);
+  readonly changed = output<void>();
 
   /** Left out by an older API. */
   protected readonly stop = computed(() => this.plan().stop ?? null);
@@ -105,6 +111,19 @@ export class StopOriginal {
       ...inView.map(({ title }) => title),
     ];
   });
+
+  /** What is not copied unless it stops. */
+  protected readonly needed = computed(() => stoppedFor(this.plan()).join(', '));
+  /** The row of what needs it says why. */
+  protected readonly isOnRows = computed(() =>
+    this.plan().choices.some((c) => c.onlyStopped && (c.stopRefused || c.use === 'copy')),
+  );
+
+  protected leaveRunning(): void {
+    const isNeeded = !!this.needed();
+    this.draft.setStop(this.plan(), false);
+    if (isNeeded) this.changed.emit();
+  }
 
   protected minutes(count: number): string {
     return `${count} ${count === 1 ? 'minute' : 'minutes'}`;

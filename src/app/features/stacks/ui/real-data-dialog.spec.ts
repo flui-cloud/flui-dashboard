@@ -3,7 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MaskModeService } from '../../../core/services/mask-mode.service';
-import { answered, testNoted, testRealPlan } from '../testing/copy-fixture';
+import { answered, testChoice, testNoted, testRealPlan, testStop } from '../testing/copy-fixture';
 import { RealDataDialog } from './real-data-dialog';
 
 describe('copying the data of the original into a copy that is there', () => {
@@ -68,6 +68,22 @@ describe('copying the data of the original into a copy that is there', () => {
     const older = testRealPlan();
     delete (older as Partial<typeof older>).noted;
     expect(await said(older)).toEqual([true, true]);
+  });
+
+  it('asks Flui again once the original is left running for files that need it stopped', async () => {
+    const web = (use: 'copy' | 'empty') => testChoice({ component: 'web', onlyStopped: true, use });
+    plan = testRealPlan({ choices: [web('copy')], stop: testStop() });
+    const again = TestBed.createComponent(RealDataDialog);
+    await answered(again);
+    const root = again.nativeElement as HTMLElement;
+    expect(root.querySelector('[data-testid="stop-facts"]')).not.toBeNull();
+    plan = testRealPlan({ choices: [testChoice(), web('empty')], stop: testStop() });
+    root.querySelector<HTMLInputElement>('[data-testid="stop-no"]')!.click();
+    await answered(again);
+    expect(root.querySelector('[data-testid="stop-facts"]')).toBeNull();
+    expect(root.querySelector<HTMLSelectElement>('[aria-label="Data of web"]')!.value).toBe(
+      'empty',
+    );
   });
 
   it('does not say that nothing changed when Flui did not answer', async () => {

@@ -1,4 +1,4 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, inject, input, output } from '@angular/core';
 import { FlDetails } from '../../../ui/patterns/details';
 import { FlField } from '../../../ui/patterns/field';
 import { losesItsData } from '../data/copy-notes';
@@ -36,7 +36,7 @@ const WORDS: Partial<Record<string, Words>> = {
   selector: 'app-real-data-confirm',
   imports: [FlDetails, FlField, StopOriginal],
   template: `
-    <app-stop-original [plan]="plan()" [disabled]="disabled()" />
+    <app-stop-original [plan]="plan()" [disabled]="disabled()" (changed)="changed.emit()" />
     @for (one of toSay(); track one.id) {
       <label class="fl-check items-start">
         <input
@@ -76,6 +76,7 @@ export class RealDataConfirm {
   /** The copy is there already. */
   readonly there = input(false);
   readonly disabled = input(false);
+  readonly changed = output<void>();
   protected readonly losing = computed(() =>
     this.there() && losesItsData(this.plan()) ? ' and lose what is in this copy now' : '',
   );
