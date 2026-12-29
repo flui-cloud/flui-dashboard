@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { AppAutoscaling, AppRuntimeService } from '../../features/service/app-runtime.service';
+import { ApplicationSnapshotsService } from '../../features/service/application-snapshots.service';
 import { ApplicationService } from '../../features/service/application.service';
 import { ConfirmService } from '../../ui/overlays/confirm';
 import { FlIcon } from '../../ui/primitives/icon';
@@ -97,6 +98,7 @@ const MOST = 20;
 export class CopiesScreen {
   private readonly runtime = inject(AppRuntimeService);
   private readonly applications = inject(ApplicationService);
+  private readonly snapshots = inject(ApplicationSnapshotsService);
   private readonly confirmer = inject(ConfirmService);
   private readonly router = inject(Router);
 
@@ -122,7 +124,10 @@ export class CopiesScreen {
   });
   /** Why the number is not for a person to set here, when it is not. */
   protected readonly fixed = computed(
-    () => this.now()?.replicasRefusal ?? this.now()?.fixedCountRefusal ?? null,
+    () =>
+      this.now()?.replicasRefusal ??
+      this.now()?.fixedCountRefusal ??
+      (this.before() === 0 ? this.snapshots.startRefused(this.id()) : null),
   );
   protected readonly how = computed(() => {
     const scaling = this.scaling();

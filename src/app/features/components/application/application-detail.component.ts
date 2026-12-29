@@ -24,6 +24,7 @@ import { statusTone } from './applications-list-rows';
 import { statusToneOf } from '../dashboard/home-state';
 
 import { ApplicationService } from '../../service/application.service';
+import { ApplicationSnapshotsService } from '../../service/application-snapshots.service';
 import { ApplicationMonitoringService } from '../../service/application-monitoring.service';
 import { AppHealthChecksService } from '../../service/app-health-checks.service';
 import { STACKS_ROUTE, instanceLink, stackQuery } from '../../stacks/data/stack-links';
@@ -88,6 +89,7 @@ interface TabItem {
 export class ApplicationDetailComponent implements OnDestroy {
   private readonly appService = inject(ApplicationService);
   protected monitoringService = inject(ApplicationMonitoringService);
+  private readonly snapshotsService = inject(ApplicationSnapshotsService);
   private readonly healthChecksService = inject(AppHealthChecksService);
   protected runtimeService = inject(AppRuntimeService);
   protected diagnosesService = inject(CrashDiagnosesService);
@@ -402,9 +404,15 @@ export class ApplicationDetailComponent implements OnDestroy {
     return a.state === 'disabled' ? (a.reason ?? 'Not available in this state') : null;
   }
 
+  /** What Flui last saw of it is no reason to say that it runs well. */
+  protected readonly startRefused = computed(() =>
+    this.snapshotsService.startRefused(this.application()?.id ?? null),
+  );
+
   readonly restartOff = computed(() => {
     const a = availabilityOf(this.application(), 'restart');
-    return a.state === 'available' ? null : a.reason;
+    if (a.state !== 'available') return a.reason;
+    return this.startRefused();
   });
 
   canRestart(status: ApplicationStatus): boolean {

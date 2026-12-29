@@ -5,6 +5,7 @@ import { map } from 'rxjs';
 import { poll } from '../../core/state/poll';
 import { availabilityOf } from '../../features/model/application.models';
 import { AppAutoscaling, AppRuntimeService } from '../../features/service/app-runtime.service';
+import { ApplicationSnapshotsService } from '../../features/service/application-snapshots.service';
 import { ApplicationService } from '../../features/service/application.service';
 import { instanceLink, stackQuery } from '../../features/stacks/data/stack-links';
 import { ToastService } from '../../shared/services/toast.service';
@@ -35,9 +36,11 @@ const GOING = new Set(['running', 'degraded']);
           <app-reading [readings]="readings()" [label]="app.name" />
         } @else {
           <div style="padding: 12px 24px 20px">
-            <div class="fa-figure fa-figure--huge" [class]="tone()" data-testid="state">
-              {{ now()!.word }}
-            </div>
+            @if (app.status !== 'running' || !startRefused()) {
+              <div class="fa-figure fa-figure--huge" [class]="tone()" data-testid="state">
+                {{ now()!.word }}
+              </div>
+            }
             @if (going() && measures.ready()) {
               <div class="fa-muted">Nothing measured yet</div>
             }
@@ -45,6 +48,9 @@ const GOING = new Set(['running', 'degraded']);
           @if (going() && !measures.ready()) {
             <span class="fa-wait" style="height: 230px; margin: 0 24px"></span>
           }
+        }
+        @if (startRefused(); as why) {
+          <p class="fa-note" style="margin: 0 24px" data-testid="start-refused">{{ why }}</p>
         }
         <ul class="fa-list" style="padding: 14px 24px 12px">
           <li>
@@ -109,7 +115,7 @@ const GOING = new Set(['running', 'degraded']);
           <button
             type="button"
             class="fa-btn fa-btn--grow"
-            [disabled]="busy()"
+            [disabled]="busy() || !!startRefused()"
             (click)="start()"
             data-testid="start"
           >
@@ -119,7 +125,7 @@ const GOING = new Set(['running', 'degraded']);
           <button
             type="button"
             class="fa-btn fa-btn--soft fa-btn--grow"
-            [disabled]="busy()"
+            [disabled]="busy() || !!startRefused()"
             (click)="restart()"
             data-testid="restart"
           >
@@ -138,6 +144,7 @@ const GOING = new Set(['running', 'degraded']);
 })
 export class AppScreen {
   private readonly applications = inject(ApplicationService);
+  private readonly snapshots = inject(ApplicationSnapshotsService);
   private readonly confirmer = inject(ConfirmService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
@@ -182,6 +189,7 @@ export class AppScreen {
     if (condition === 'down') return 'fa-bad';
     return condition === 'unwell' ? 'fa-warn' : '';
   });
+  protected readonly startRefused = computed(() => this.snapshots.startRefused(this.id()));
   protected readonly mayRestart = computed(
     () => this.going() && availabilityOf(this.app(), 'restart').state === 'available',
   );

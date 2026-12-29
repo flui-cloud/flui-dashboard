@@ -48,12 +48,16 @@ import { FlDialogFocus } from '../../../ui/overlays/dialog-focus';
               <input
                 type="checkbox"
                 [checked]="restoreAndSwap()"
+                [disabled]="!!switchRefused()"
                 (change)="restoreAndSwap.set(!restoreAndSwap())"
               />
               <span class="flex flex-col gap-0.5">
                 Also switch the application to the new volume
                 <span class="text-fl-caption text-fl-ink-muted">
-                  Triggers a rolling restart. The current volume stays in the cluster as a backup.
+                  {{
+                    switchRefused() ??
+                      'Triggers a rolling restart. The current volume stays in the cluster as a backup.'
+                  }}
                 </span>
               </span>
             </label>
@@ -89,6 +93,8 @@ import { FlDialogFocus } from '../../../ui/overlays/dialog-focus';
 export class SnapshotRestoreDialogComponent {
   readonly snapshot = input<ApplicationSnapshot | null>(null);
   readonly restoring = input(false);
+  /** Why the application may not be switched now. */
+  readonly switchRefused = input<string | null>(null);
 
   readonly execute = output<boolean>();
   readonly cancelled = output<void>();

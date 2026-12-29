@@ -39,7 +39,8 @@ import { formatDate } from './snapshot-format';
                       flButton
                       size="sm"
                       type="button"
-                      [disabled]="row.volume.inUse || restoring()"
+                      [disabled]="row.volume.inUse || restoring() || !!refused()"
+                      [title]="refused() ?? ''"
                       (click)="use.emit(row.volume)"
                     >
                       Use this
@@ -63,13 +64,15 @@ import { formatDate } from './snapshot-format';
 export class SpareVolumes {
   readonly volumes = input.required<readonly SpareVolume[]>();
   readonly restoring = input(false);
+  /** Why none may be put in use or deleted now. */
+  readonly refused = input<string | null>(null);
   readonly use = output<SpareVolume>();
   readonly remove = output<string>();
 
   protected readonly rows = computed(() =>
     this.volumes().map((volume) => {
       const menu: MenuAction[] = [
-        { id: 'delete', label: 'Delete', danger: true, disabled: volume.inUse },
+        { id: 'delete', label: 'Delete', danger: true, disabled: volume.inUse || !!this.refused() },
       ];
       return {
         volume,

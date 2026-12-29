@@ -150,6 +150,8 @@ export class ReplicasPanel {
   readonly saving = input(false);
   readonly busy = input(false);
   readonly clusterId = input<string | null>(null);
+  /** Why it may not be started now. It can still be stopped. */
+  readonly startRefused = input<string | null>(null);
 
   readonly applied = output<number>();
   readonly refresh = output<void>();
@@ -161,9 +163,12 @@ export class ReplicasPanel {
 
   protected readonly dirty = computed(() => this.value() !== this.original());
 
-  /** Why the number cannot be set here: the instances are fixed, or autoscaling sets them. */
+  /** Why the number cannot be set here: the instances are fixed, autoscaling sets them, or it may not start. */
   protected readonly refusal = computed(
-    () => this.runtime()?.replicasRefusal ?? this.runtime()?.fixedCountRefusal ?? null,
+    () =>
+      this.runtime()?.replicasRefusal ??
+      this.runtime()?.fixedCountRefusal ??
+      (this.original() === 0 ? this.startRefused() : null),
   );
 
   protected readonly roomWait = computed(() => {

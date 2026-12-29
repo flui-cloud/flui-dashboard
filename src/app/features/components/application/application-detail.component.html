@@ -20,11 +20,13 @@
 
   @if (application(); as app) {
     <fl-page-header [title]="title() ?? app.name" [breadcrumb]="breadcrumb()">
-      <fl-status
-        headerStatus
-        [tone]="statusOf(app.status)"
-        [label]="getStatusDisplayLabel(app.status)"
-      />
+      @if (app.status !== 'running' || !startRefused()) {
+        <fl-status
+          headerStatus
+          [tone]="statusOf(app.status)"
+          [label]="getStatusDisplayLabel(app.status)"
+        />
+      }
       @if (!access()?.showcase) {
         <fl-tag headerStatus>{{ getCategoryDisplayLabel(app.category) | lowercase }}</fl-tag>
       }
