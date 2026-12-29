@@ -17,6 +17,10 @@ export interface WorkspaceAgentDto {
      * The version installed in this Workspace, if it is.
      */
     version?: string | null;
+    /**
+     * Whether a plan of its maker works in the conversations here, or only in its terminal.
+     */
+    planInChat: boolean;
 }
 export namespace WorkspaceAgentDto {
     export const NameEnum = {

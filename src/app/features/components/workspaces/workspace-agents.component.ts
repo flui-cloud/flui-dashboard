@@ -9,7 +9,7 @@ import { FlIcon } from '../../../ui/primitives/icon';
 import { lastPart, terminalFor } from '../../model/workspaces.models';
 import { WORKSPACE_ICONS } from './workspace-icons';
 
-/** Installing and signing in both happen in the terminal, by the person's own hand. */
+/** Asked in a conversation; installing and signing in happen in the terminal, by the person's own hand. */
 @Component({
   selector: 'app-workspace-agents',
   imports: [FlErrorState, FlLoadingState, FlIcon],
@@ -38,20 +38,37 @@ import { WORKSPACE_ICONS } from './workspace-icons';
     @if (agents(); as list) {
       <div class="fl-choices">
         @for (agent of list; track agent.name) {
-          <button
-            type="button"
-            class="fl-choice"
-            [class.fl-choice--quiet]="!agent.version"
-            [attr.aria-label]="(agent.version ? 'Start ' : 'Install ') + agent.label"
-            (click)="open(agent)"
-            [attr.data-testid]="'agent-' + agent.name"
-          >
-            <fl-icon [name]="agent.version ? 'lucidePlay' : 'lucideDownload'" [size]="20" />
-            <span>
-              <span class="block font-semibold">{{ agent.label }}</span>
-              <span class="fl-row-link__note">{{ agent.version ?? 'Install' }}</span>
-            </span>
-          </button>
+          <div class="fl-choice-pair">
+            <button
+              type="button"
+              class="fl-choice"
+              [class.fl-choice--quiet]="!agent.version"
+              [attr.aria-label]="(agent.version ? 'Ask ' : 'Install ') + agent.label"
+              (click)="open(agent)"
+              [attr.data-testid]="'agent-' + agent.name"
+            >
+              <fl-icon
+                [name]="agent.version ? 'lucideMessageCircle' : 'lucideDownload'"
+                [size]="20"
+              />
+              <span>
+                <span class="block font-semibold">{{ agent.label }}</span>
+                <span class="fl-row-link__note">{{ agent.version ?? 'Install' }}</span>
+              </span>
+            </button>
+            @if (agent.version) {
+              <button
+                type="button"
+                class="fl-choice-pair__side"
+                [attr.aria-label]="agent.label + ' in the terminal'"
+                title="In the terminal"
+                (click)="inTerminal(agent)"
+                [attr.data-testid]="'terminal-' + agent.name"
+              >
+                <fl-icon name="lucideSquareTerminal" [size]="20" />
+              </button>
+            }
+          </div>
         }
       </div>
     } @else if (unread()) {
@@ -97,11 +114,21 @@ export class WorkspaceAgentsComponent implements OnInit {
   }
 
   protected open(agent: WorkspaceAgentDto): Promise<boolean> {
+    if (!agent.version) return this.inTerminal(agent);
+    return this.router.navigate(['/workspaces', this.workspaceId(), 'chats', 'new'], {
+      queryParams: {
+        agent: agent.name,
+        ...(this.where() === '/work' ? {} : { folder: this.where() }),
+      },
+    });
+  }
+
+  protected inTerminal(agent: WorkspaceAgentDto): Promise<boolean> {
     const run = !!agent.version;
     const folder = run ? this.where() : '/work';
     return this.router.navigate(['/workspaces', this.workspaceId(), 'terminal'], {
       queryParams: {
-        t: run ? terminalFor(agent.name, folder) : `install-${agent.name}`,
+        t: terminalFor(agent.name, folder),
         ...(folder === '/work' ? {} : { folder }),
       },
       state: { opening: { do: run ? 'run' : 'install', agent: agent.name } },

@@ -31,6 +31,7 @@ const workspace = (over: Partial<WorkspaceDto> = {}): WorkspaceDto => ({
   jobsPaused: false,
   blocked: false,
   createdAt: '2026-12-27T10:00:00Z',
+  chats: [],
   ...over,
 });
 
@@ -78,6 +79,7 @@ describe('Workspaces on screen', () => {
         { name: 'pi', label: 'Pi', maker: 'Earendil', version: null },
       ],
       Folders: [{ path: '/work/shop', repository: true, branch: 'main', copyOf: null }],
+      ListChats: [],
       ListJobs: [job],
       ListRuns: [],
       Destinations: [{ id: 'd-1', name: 'Store' }],
@@ -125,7 +127,10 @@ describe('Workspaces on screen', () => {
         {
           provide: ActivatedRoute,
           useFactory: () => ({
-            snapshot: { paramMap: convertToParamMap(params) },
+            snapshot: {
+              paramMap: convertToParamMap(params),
+              queryParamMap: convertToParamMap({}),
+            },
             paramMap: of(convertToParamMap(params)),
           }),
         },
@@ -210,19 +215,24 @@ describe('Workspaces on screen', () => {
     expect(find('news')!.textContent).toContain('Stopped by an administrator');
   });
 
-  it('starts an agent in the chosen folder, and never says so in the address', async () => {
+  it('asks an agent in the chosen folder, in its conversation or in its terminal', async () => {
     const go = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
     const { host, press, fixture } = await show(WorkspaceComponent);
     host.querySelectorAll<HTMLElement>('[data-testid="folder"]')[1].click();
     await settle(fixture);
     await press('agent-claude');
+    expect(go.calls.mostRecent().args).toEqual([
+      ['/workspaces', 'ws-1', 'chats', 'new'],
+      { queryParams: { agent: 'claude', folder: '/work/shop' } },
+    ]);
+    await press('terminal-claude');
     expect(go.calls.mostRecent().args[1]).toEqual({
       queryParams: { t: 'claude-shop', folder: '/work/shop' },
       state: { opening: { do: 'run', agent: 'claude' } },
     });
     await press('agent-pi');
     expect(go.calls.mostRecent().args[1]).toEqual({
-      queryParams: { t: 'install-pi' },
+      queryParams: { t: 'pi' },
       state: { opening: { do: 'install', agent: 'pi' } },
     });
   });

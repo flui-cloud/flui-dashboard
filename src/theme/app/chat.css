@@ -49,6 +49,7 @@
 .fa-connect {
   flex: none;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   margin: 0 16px 12px;

@@ -8,6 +8,7 @@
  * Do not edit the class manually.
  */
 import { WorkspaceNamedDto } from './workspaceNamedDto';
+import { WorkspaceSeenChatDto } from './workspaceSeenChatDto';
 import { WorkspaceTerminalDto } from './workspaceTerminalDto';
 
 
@@ -28,6 +29,10 @@ export interface WorkspaceDto {
      */
     running: Array<string>;
     terminals: Array<WorkspaceTerminalDto>;
+    /**
+     * The conversations with its agents at the last look.
+     */
+    chats: Array<WorkspaceSeenChatDto>;
     /**
      * When it will be turned off if nobody uses it.
      */

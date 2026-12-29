@@ -15,7 +15,7 @@ import { PHONE_ICONS } from '../ui/icons';
 
 const LOOK_AGAIN_MS = 2_000;
 
-/** Which agent, on what. The words go with the person into the terminal, who sends them there. */
+/** Which agent, on what. Start sends it the words; in the terminal the person sends them. */
 @Component({
   selector: 'app-task-screen',
   imports: [FlIcon, PhoneBar],
@@ -119,6 +119,11 @@ const LOOK_AGAIN_MS = 2_000;
                 }
               </div>
             }
+            @if (agent()?.planInChat === false) {
+              <p class="fa-card__text" style="margin: 12px 20px 0" data-testid="plan-hint">
+                With a Claude plan, use the terminal. Start needs an API key.
+              </p>
+            }
             <label class="fa-type" style="margin: 12px 20px 0">
               <span class="fl-sr">What should it do?</span>
               <textarea
@@ -142,6 +147,17 @@ const LOOK_AGAIN_MS = 2_000;
         <button type="button" class="fa-btn fa-btn--grow" (click)="go(one)" data-testid="go">
           {{ one.version ? 'Start' : 'Install ' + one.label }}
         </button>
+        @if (one.version) {
+          <button
+            type="button"
+            class="fa-btn fa-btn--soft"
+            [attr.aria-label]="one.label + ' in the terminal'"
+            (click)="inTerminal(one)"
+            data-testid="in-terminal"
+          >
+            <fl-icon name="lucideSquareTerminal" [size]="24" />
+          </button>
+        }
       </div>
     }
   `,
@@ -243,14 +259,27 @@ export class TaskScreen implements OnInit {
   }
 
   protected go(agent: WorkspaceAgentDto): Promise<boolean> {
+    if (!agent.version) return this.inTerminal(agent);
+    const wish = this.wish().trim();
+    if (wish) this.handoff.carry({ title: wish, text: wish, send: true });
+    return this.router.navigate(['/workspaces', this.workspace()!.id, 'chats', 'new'], {
+      replaceUrl: true,
+      queryParams: {
+        agent: agent.name,
+        ...(this.where() === '/work' ? {} : { folder: this.where() }),
+      },
+    });
+  }
+
+  protected inTerminal(agent: WorkspaceAgentDto): Promise<boolean> {
     const run = !!agent.version;
     const folder = run ? this.where() : '/work';
     const wish = this.wish().trim();
-    if (run && wish) this.handoff.carry({ title: wish, text: wish });
+    if (wish) this.handoff.carry({ title: wish, text: wish });
     return this.router.navigate(['/workspaces', this.workspace()!.id, 'terminal'], {
       replaceUrl: true,
       queryParams: {
-        t: run ? terminalFor(agent.name, folder) : `install-${agent.name}`,
+        t: terminalFor(agent.name, folder),
         ...(folder === '/work' ? {} : { folder }),
       },
       state: { opening: { do: run ? 'run' : 'install', agent: agent.name } },

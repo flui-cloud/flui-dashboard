@@ -11,6 +11,9 @@ interface Busy {
   jobs?: number;
 }
 
+const saidIn = (error: unknown): Busy | null =>
+  error instanceof HttpErrorResponse ? (error.error as Busy | null) : null;
+
 @Injectable({ providedIn: 'root' })
 export class WorkspaceActions {
   private readonly api = inject(WorkspacesService);
@@ -25,7 +28,7 @@ export class WorkspaceActions {
     try {
       await firstValueFrom(this.api.workspacesControllerStop(workspace.id, {}));
     } catch (error) {
-      const said = error instanceof HttpErrorResponse ? (error.error as Busy | null) : null;
+      const said = saidIn(error);
       if (said?.code !== 'WORKSPACE_BUSY') throw error;
       const { running = [], jobs = 0 } = said;
       const going = [...running, ...(jobs ? [jobs === 1 ? 'a job' : `${jobs} jobs`] : [])];
@@ -41,5 +44,29 @@ export class WorkspaceActions {
         await firstValueFrom(this.api.workspacesControllerStop(workspace.id, { force: true }));
       }
     }
+  }
+
+  /** False when its owner chose to keep it. A Workspace that is off has none left. */
+  async closeTerminal(id: string, terminal: string, name = terminal): Promise<boolean> {
+    try {
+      await firstValueFrom(this.api.workspacesControllerCloseTerminal(id, terminal, {}));
+      return true;
+    } catch (error) {
+      const code = saidIn(error)?.code;
+      if (code === 'WORKSPACE_IS_OFF') return true;
+      if (code !== 'WORKSPACE_BUSY') throw error;
+    }
+    const sure = await this.confirmer.confirm({
+      title: `Close ${name}?`,
+      body: 'Something is still running in it, and this ends it.',
+      confirmLabel: 'Close',
+      destructive: true,
+    });
+    if (sure) {
+      await firstValueFrom(
+        this.api.workspacesControllerCloseTerminal(id, terminal, { force: true }),
+      );
+    }
+    return sure;
   }
 }

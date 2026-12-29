@@ -1,3 +1,4 @@
+import { WorkspaceChatDto } from '../../core/api/model/workspaceChatDto';
 import { WorkspaceDto } from '../../core/api/model/workspaceDto';
 import { WorkspaceTerminalDto } from '../../core/api/model/workspaceTerminalDto';
 import { programOf, tasksOf } from './tasks';
@@ -60,5 +61,20 @@ describe('the tasks of the agents', () => {
       'Off',
       false,
     ]);
+  });
+
+  it('shows conversations beside terminals, and one that asks before all', () => {
+    const chat = (id: string, state: string, title: string | null) =>
+      ({ id, state, title, label: 'Codex', folder: '/work/shop' }) as unknown as WorkspaceChatDto;
+    const tasks = tasksOf(
+      [workspace({ terminals: [terminal('main')] })],
+      new Map([['w1', [chat('a', 'idle', null), chat('b', 'asking', 'Fix it')]]]),
+    );
+    expect(tasks.map((t) => `${t.title}: ${t.state}, ${t.note}`)).toEqual([
+      'Fix it: Your turn, Codex, shop',
+      'Codex: Finished, Codex, shop',
+      'Main: Ready, Lab one',
+    ]);
+    expect([tasks[0].chat, tasks[2].terminal]).toEqual(['b', 'main']);
   });
 });
