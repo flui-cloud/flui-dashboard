@@ -28,6 +28,10 @@ export interface WorkspaceChatDto {
      * Asking waits for its owner. Off starts again with the next message.
      */
     state: WorkspaceChatDto.StateEnum;
+    /**
+     * Its last turn ended with something wrong.
+     */
+    failed: boolean;
     updatedAt: string;
 }
 export namespace WorkspaceChatDto {

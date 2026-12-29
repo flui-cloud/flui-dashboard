@@ -39,12 +39,12 @@ function sayState(state: WorkspaceTerminalDto['state'], agent: boolean): string 
 
 const taskOf =
   (workspace: WorkspaceDto) =>
-  ({ id, title, label, folder, state }: WorkspaceChatDto): Task => ({
+  ({ id, title, label, folder, state, failed }: WorkspaceChatDto): Task => ({
     workspace: workspace.id,
     key: `${workspace.id}/chats/${id}`,
     title: title || label,
     note: `${label}, ${folder === '/work' ? workspace.name : lastPart(folder)}`,
-    state: stateOfChat(state).label,
+    state: stateOfChat(state, failed).label,
     yours: state === 'asking',
     moving: state === 'working',
     chat: id,
