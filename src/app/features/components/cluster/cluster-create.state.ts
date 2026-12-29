@@ -117,6 +117,12 @@ export class ClusterCreateState {
     );
   });
 
+  readonly pricingUrl = computed<string | null>(() => {
+    const provider = this.selectedProvider();
+    if (!provider) return null;
+    return this.wizardService.getProviderDefinition(provider)?.pricingUrl ?? null;
+  });
+
   private readonly controlCluster = computed(
     () => this.clusterService.clusters().find((c) => isControlClusterType(c.clusterType)) ?? null,
   );

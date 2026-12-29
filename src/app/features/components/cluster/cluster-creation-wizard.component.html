@@ -162,6 +162,7 @@
               [ruleCount]="state.getFirewallRulesArray().length"
               [sourceCidrs]="firewall.getTotalCustomCIDRs()"
               [monthlyCost]="getEstimatedMonthlyCost()"
+              [pricingUrl]="state.pricingUrl()"
               (edit)="steps.editStep($event)"
             />
           }

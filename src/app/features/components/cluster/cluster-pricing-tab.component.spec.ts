@@ -75,6 +75,7 @@ const BILLING: ClusterBilling = {
   },
   vat: { included: true, ratePercent: '19' },
   billedAs: 'Billed by the hour, never more than the monthly price in one month',
+  pricingUrl: 'https://www.hetzner.com/cloud#pricing',
   unpricedItems: 0,
   listPricedItems: 16,
   calculatedAt: '2026-09-26T14:00:00.000Z',
@@ -108,6 +109,7 @@ describe('the Pricing tab', () => {
     expect(text).toContain('Expected by month end');
     expect(text).toContain('€11.39');
     expect(text).toContain('Monthly cost of this setup');
+    expect(text).toContain('Provider prices');
     expect(text).toContain('incl. 19% VAT');
     expect(text).not.toContain('Run rate');
   });

@@ -21,6 +21,7 @@ export interface CostProvider {
   provider: string;
   priced: boolean;
   billedAs: string | null;
+  pricingUrl?: string | null;
   vatIncluded: boolean;
   vatRatePercent: string | null;
   months: CostMonth[];

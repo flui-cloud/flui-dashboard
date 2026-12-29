@@ -85,6 +85,7 @@ export interface ClusterBilling {
   };
   vat?: { included: boolean; ratePercent: string | null };
   billedAs?: string | null;
+  pricingUrl?: string | null;
   unpricedItems?: number;
   listPricedItems?: number;
   calculatedAt: string;

@@ -136,6 +136,9 @@ export class ProviderCardComponent {
     if (this.definition().documentationUrl) {
       items.push({ id: 'docs', label: 'Open documentation' });
     }
+    if (this.definition().pricingUrl) {
+      items.push({ id: 'prices', label: 'See prices' });
+    }
     return items;
   });
 
@@ -146,5 +149,6 @@ export class ProviderCardComponent {
     if (id === 'docs' && d.documentationUrl) {
       window.open(d.documentationUrl, '_blank', 'noopener');
     }
+    if (id === 'prices' && d.pricingUrl) window.open(d.pricingUrl, '_blank', 'noopener');
   }
 }

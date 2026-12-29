@@ -45,6 +45,7 @@ export class ClusterCreateStepReview {
   readonly ruleCount = input(0);
   readonly sourceCidrs = input(0);
   readonly monthlyCost = input('0.00');
+  readonly pricingUrl = input<string | null>(null);
   readonly edit = output<string>();
 
   protected readonly architecture = computed(() =>

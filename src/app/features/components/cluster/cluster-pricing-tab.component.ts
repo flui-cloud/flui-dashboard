@@ -102,10 +102,16 @@ interface CostColumn {
             [criticalAt]="101"
           />
 
-          @if (b.billedAs || b.unpricedItems || b.listPricedItems) {
+          @if (b.billedAs || b.pricingUrl || b.unpricedItems || b.listPricedItems) {
             <div class="flex flex-col gap-1 text-fl-body-sm text-fl-ink-muted">
               @if (b.billedAs) {
                 <p class="m-0">{{ b.provider }}: {{ b.billedAs }}.</p>
+              }
+              @if (b.pricingUrl; as url) {
+                <p class="m-0">
+                  Estimated from list prices.
+                  <a class="fl-link" [href]="url" target="_blank" rel="noopener">Provider prices</a>
+                </p>
               }
               @if (b.unpricedItems) {
                 <p class="m-0">

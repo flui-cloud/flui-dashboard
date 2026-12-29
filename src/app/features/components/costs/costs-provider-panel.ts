@@ -21,6 +21,9 @@ import { clusterRows, providerTitle, vatNote } from './costs-view';
         } @else {
           {{ provider().note }}
         }
+        @if (provider().pricingUrl; as url) {
+          · <a class="fl-link" [href]="url" target="_blank" rel="noopener">Provider prices</a>
+        }
       </p>
       <div class="fl-table-wrap">
         <table flTable density="dense">

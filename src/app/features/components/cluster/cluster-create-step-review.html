@@ -144,5 +144,10 @@
       <span class="text-fl-ink-muted"> for {{ nodes() }} node{{ nodes() > 1 ? 's' : '' }}</span>
     </fl-kv-item>
   </fl-key-value>
-  <p class="m-0 text-fl-body-sm text-fl-ink-muted">Based on 24/7 usage. Actual costs may vary.</p>
+  <p class="m-0 text-fl-body-sm text-fl-ink-muted">
+    Based on 24/7 usage. Actual costs may vary.
+    @if (pricingUrl(); as url) {
+      <a class="fl-link" [href]="url" target="_blank" rel="noopener">Provider prices</a>
+    }
+  </p>
 </app-deploy-review-group>

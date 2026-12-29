@@ -22,6 +22,7 @@ const COSTS: Costs = {
       provider: 'hetzner',
       priced: true,
       billedAs: 'Billed by the hour, never more than the monthly price in one month',
+      pricingUrl: 'https://www.hetzner.com/cloud#pricing',
       vatIncluded: true,
       vatRatePercent: '19',
       months: [m('2026-08', false, 20.004), m('2026-09', true, 11.2449, 12.3051)],
@@ -75,12 +76,18 @@ describe('the Costs page', () => {
     const amounts = Array.from(
       (fixture.nativeElement as HTMLElement).querySelectorAll('td.is-num'),
     ).map((cell) => cell.textContent!.trim());
-    return { text: fixture.nativeElement.textContent as string, load, amounts };
+    const months = (fixture.nativeElement as HTMLElement).querySelector('select')!;
+    const selected = months.selectedOptions[0]?.textContent?.trim();
+    const links = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('a')).map(
+      (a) => a.href,
+    );
+    return { text: fixture.nativeElement.textContent as string, load, amounts, links, selected };
   };
 
   it('shows spent, expected and last month, month by month and provider by provider', async () => {
-    const { text, load, amounts } = await render(COSTS);
+    const { text, load, amounts, links, selected } = await render(COSTS);
     expect(load).toHaveBeenCalledWith(6);
+    expect(selected).toBe('Last 6 months');
     expect(text).toContain('Spent this month');
     expect(text).toContain('€11.24');
     expect(text).toContain('€12.31');
@@ -89,6 +96,8 @@ describe('the Costs page', () => {
     expect(text).toContain('wc-1');
     expect(text).toContain('deleted');
     expect(text).toContain('19% VAT on this account');
+    expect(text).toContain('Estimated from list prices');
+    expect(links).toEqual(['https://www.hetzner.com/cloud#pricing']);
     expect(text).toContain('not priced');
     expect(text).toContain("priced at today's list price");
     expect(amounts.length).toBeGreaterThan(0);

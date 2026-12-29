@@ -49,7 +49,9 @@ import { CostsProviderPanel } from './costs-provider-panel';
               (change)="setMonths($any($event.target).value)"
             >
               @for (option of monthOptions; track option) {
-                <option [value]="option">Last {{ option }} months</option>
+                <option [value]="option" [selected]="option === months()">
+                  Last {{ option }} months
+                </option>
               }
             </select>
           </span>
@@ -153,8 +155,8 @@ import { CostsProviderPanel } from './costs-provider-panel';
               </table>
             </div>
             <p class="border-t border-fl-border px-4 py-3 text-fl-caption text-fl-ink-muted">
-              Excluding VAT. The running month shows what was spent so far; Expected is its
-              forecast.
+              Estimated from list prices, excluding VAT. The running month shows what was spent so
+              far; Expected is its forecast.
             </p>
           </fl-panel>
 
