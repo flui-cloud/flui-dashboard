@@ -12,6 +12,8 @@ export class AskFlui {
   private readonly _asked = signal(0);
 
   readonly ready = this.starter.ready;
+  /** Known only after asking: until then neither the questions nor the guide are shown. */
+  readonly unable = this.starter.unable;
   readonly busy = this.starter.busy;
   /** Grows with every question, for the assistant beside the page to open. */
   readonly asked = this._asked.asReadonly();

@@ -25,8 +25,17 @@ const STATES: Record<ChatState, Shown> = {
 
 const NOT_DONE: Shown = { tone: 'warning', label: 'Not done', icon: 'lucideTriangleAlert' };
 
-export const stateOfChat = (state: ChatState, failed = false): Shown =>
-  failed && (state === 'idle' || state === 'off') ? NOT_DONE : STATES[state];
+const STOPPED: Shown = { tone: 'neutral', label: 'Stopped', icon: 'lucideSquare' };
+
+export function stateOfChat(chat: {
+  readonly state: ChatState;
+  readonly failed?: boolean;
+  readonly stopped?: boolean;
+}): Shown {
+  if (chat.state === 'working' || chat.state === 'asking') return STATES[chat.state];
+  if (chat.failed) return NOT_DONE;
+  return chat.stopped ? STOPPED : STATES[chat.state];
+}
 
 export type StepKind = 'command' | 'edit' | 'read' | 'web' | 'agent' | 'plan' | 'tool';
 
@@ -107,6 +116,7 @@ export interface ChatView {
   readonly state: ChatState;
   /** Its last turn went wrong, or was cut off half way. */
   readonly failed: boolean;
+  readonly stopped: boolean;
   /** The last thing kept that this page has. */
   readonly n: number;
   readonly ready: boolean;
@@ -122,6 +132,7 @@ export const NO_CHAT: ChatView = {
   title: null,
   state: 'off',
   failed: false,
+  stopped: false,
   n: 0,
   ready: false,
   missing: false,
@@ -139,6 +150,7 @@ export interface ChatEvent {
   readonly title?: string;
   readonly state?: string;
   readonly failed?: boolean;
+  readonly stopped?: boolean;
   readonly text?: string;
   readonly waits?: boolean;
   readonly whole?: boolean;
@@ -211,6 +223,7 @@ export function withEvents(view: ChatView, events: readonly ChatEvent[]): ChatVi
       case 'state':
         next.state = (event.state as ChatState | undefined) ?? next.state;
         next.failed = !!event.failed;
+        next.stopped = !!event.stopped;
         if (next.state === 'off') settle();
         break;
       case 'you': {

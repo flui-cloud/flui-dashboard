@@ -34,7 +34,10 @@ describe('the introduction opened from a page', () => {
         provideRouter([{ path: 'elsewhere', component: Elsewhere }]),
         { provide: LayoutService, useValue: { phone } },
         { provide: InstallPromptService, useValue: { dialogOpen: install } },
-        { provide: AskFlui, useValue: { ready: signal(true), busy: signal(false), asked } },
+        {
+          provide: AskFlui,
+          useValue: { ready: signal(true), unable: signal(false), busy: signal(false), asked },
+        },
       ],
     });
     overlay = TestBed.inject(OverlayContainer).getContainerElement();
@@ -60,6 +63,15 @@ describe('the introduction opened from a page', () => {
     await settle();
     expect(panes()).toBe(1);
     expect(overlay.querySelector('[data-testid="first"]')).toBeNull();
+  });
+
+  it('goes when the page takes its button away', async () => {
+    const fixture = await page();
+    await settle();
+    expect(panes()).toBe(1);
+    fixture.destroy();
+    await settle();
+    expect(panes()).toBe(0);
   });
 
   it('offers what the page offers when it covers it', async () => {

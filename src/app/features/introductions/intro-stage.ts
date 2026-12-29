@@ -103,7 +103,7 @@ const WIDE = 1000;
           <p><app-intro-text [note]="i.note" /></p>
         </div>
         <div>
-          <b>{{ flui.ready() ? 'Ask Flui' : 'Learn more' }}</b>
+          <b>{{ flui.unable() ? 'Learn more' : 'Ask Flui' }}</b>
           <app-intro-ask [intro]="i" />
         </div>
       </div>

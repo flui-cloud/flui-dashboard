@@ -79,12 +79,21 @@ describe('A conversation with an agent', () => {
 
   it('is not done when its last turn went wrong, until the next one', () => {
     const bad = after({ type: 'state', state: 'off', failed: true });
-    expect(stateOfChat(bad.state, bad.failed).label).toBe('Not done');
+    expect(stateOfChat(bad).label).toBe('Not done');
     const next = withEvents(bad, [{ type: 'state', state: 'working' }]);
-    expect(stateOfChat(next.state, next.failed).label).toBe('Working');
+    expect(stateOfChat(next).label).toBe('Working');
     const good = withEvents(next, [{ type: 'state', state: 'idle' }]);
-    expect(stateOfChat(good.state, good.failed).label).toBe('Finished');
-    expect(stateOfChat('working', true).label).toBe('Working');
+    expect(stateOfChat(good).label).toBe('Finished');
+    expect(stateOfChat({ state: 'working', failed: true }).label).toBe('Working');
+  });
+
+  it('is stopped when its owner stopped it, until the next message', () => {
+    const halted = after({ type: 'state', state: 'idle', stopped: true });
+    expect(stateOfChat(halted).label).toBe('Stopped');
+    const next = withEvents(halted, [{ type: 'state', state: 'working' }]);
+    expect(stateOfChat(next).label).toBe('Working');
+    expect(stateOfChat({ state: 'off', stopped: true }).label).toBe('Stopped');
+    expect(stateOfChat({ state: 'idle', stopped: true, failed: true }).label).toBe('Not done');
   });
 
   it('keeps two notes apart that were never numbered', () => {

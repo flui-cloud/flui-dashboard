@@ -35,7 +35,12 @@ describe('the apps of the phone, when none is shown', () => {
         },
         {
           provide: AskFlui,
-          useValue: { ready: signal(true), busy: signal(false), asked: signal(0) },
+          useValue: {
+            ready: signal(true),
+            unable: signal(false),
+            busy: signal(false),
+            asked: signal(0),
+          },
         },
       ],
     }).overrideComponent(AppsScreen, {

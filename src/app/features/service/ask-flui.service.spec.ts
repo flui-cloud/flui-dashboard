@@ -17,7 +17,10 @@ describe('a question asked from a page', () => {
     router.navigateByUrl.calls.reset();
     TestBed.configureTestingModule({
       providers: [
-        { provide: ChatStarter, useValue: { start, ready: signal(true), busy: signal(false) } },
+        {
+          provide: ChatStarter,
+          useValue: { start, ready: signal(true), unable: signal(false), busy: signal(false) },
+        },
         { provide: LayoutService, useValue: { phone } },
         { provide: Router, useValue: router },
       ],

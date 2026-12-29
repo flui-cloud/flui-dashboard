@@ -88,7 +88,7 @@ import { Introduction } from './introduction.model';
           >
             <fl-icon name="lucideMessageCircle" [size]="24" />
           </button>
-        } @else {
+        } @else if (flui.unable()) {
           <a
             class="in-round"
             aria-label="Read the guide"

@@ -182,7 +182,12 @@ describe('ApplicationsListComponent', () => {
         { provide: CurrentSurfaceService, useValue: { set: () => undefined } },
         {
           provide: AskFlui,
-          useValue: { ready: signal(true), busy: signal(false), asked: signal(0) },
+          useValue: {
+            ready: signal(true),
+            unable: signal(false),
+            busy: signal(false),
+            asked: signal(0),
+          },
         },
         {
           provide: SandboxService,

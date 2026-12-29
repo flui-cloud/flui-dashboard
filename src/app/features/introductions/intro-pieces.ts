@@ -39,7 +39,7 @@ export class IntroText {
           {{ question }}
         </button>
       }
-    } @else {
+    } @else if (flui.unable()) {
       <a [href]="intro().guide" target="_blank" rel="noopener" data-testid="intro-guide">
         Read the guide
       </a>

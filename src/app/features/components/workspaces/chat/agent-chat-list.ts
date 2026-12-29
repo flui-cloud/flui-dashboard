@@ -26,12 +26,9 @@ const sayAgo = (at: string): string =>
             [attr.aria-current]="chat.id === here() ? 'page' : null"
             data-testid="chat"
           >
-            <span
-              class="fl-disc fl-disc--{{ state(chat.state, chat.failed).tone }}"
-              aria-hidden="true"
-            >
+            <span class="fl-disc fl-disc--{{ state(chat).tone }}" aria-hidden="true">
               <fl-icon
-                [name]="state(chat.state, chat.failed).icon"
+                [name]="state(chat).icon"
                 [size]="16"
                 [class.is-turning]="chat.state === 'working'"
               />
@@ -41,9 +38,9 @@ const sayAgo = (at: string): string =>
               <span class="fl-row-link__note block truncate">{{ note(chat) }}</span>
             </span>
             @if (chat.state === 'asking') {
-              <span class="fl-can fl-can--warning">{{ state(chat.state, chat.failed).label }}</span>
+              <span class="fl-can fl-can--warning">{{ state(chat).label }}</span>
             } @else {
-              <span class="sr-only">{{ state(chat.state, chat.failed).label }}</span>
+              <span class="sr-only">{{ state(chat).label }}</span>
             }
           </a>
         </li>

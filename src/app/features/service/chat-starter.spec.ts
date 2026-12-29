@@ -41,8 +41,10 @@ describe('a question asked by a button', () => {
   it('does not say there is no model when it could not look, and looks again', async () => {
     inference.loadProviders.and.resolveTo(false);
     const starter = build();
+    expect(starter.unable()).toBeFalse();
     await settle();
     expect(starter.known()).toBeFalse();
+    expect(starter.unable()).toBeTrue();
     inference.loadProviders.and.resolveTo(true);
     await starter.look();
     expect(starter.known()).toBeTrue();

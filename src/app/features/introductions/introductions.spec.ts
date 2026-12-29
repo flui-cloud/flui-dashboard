@@ -55,6 +55,7 @@ class Host {
 describe('an introduction on the page', () => {
   const flui = {
     ready: signal(true),
+    unable: signal(false),
     busy: signal(false),
     asked: signal(0),
     ask: jasmine.createSpy('ask'),
@@ -72,6 +73,7 @@ describe('an introduction on the page', () => {
 
   beforeEach(async () => {
     flui.ready.set(true);
+    flui.unable.set(false);
     flui.ask.calls.reset();
     TestBed.configureTestingModule({
       imports: [Host],
@@ -114,6 +116,9 @@ describe('an introduction on the page', () => {
     flui.ready.set(false);
     await seen();
     expect(all('intro-question').length).toBe(0);
+    expect(all('intro-guide').length).toBe(0);
+    flui.unable.set(true);
+    await seen();
     expect(all('intro-guide')[0].getAttribute('href')).toBe(INTRODUCTIONS.workspaces.guide);
   });
 

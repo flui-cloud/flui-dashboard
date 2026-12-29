@@ -1,4 +1,4 @@
-import { Dialog } from '@angular/cdk/dialog';
+import { Dialog, DialogRef } from '@angular/cdk/dialog';
 import { createGlobalPositionStrategy } from '@angular/cdk/overlay';
 import { Injector, TemplateRef, Type } from '@angular/core';
 import { LayoutService } from '../../core/services/layout.service';
@@ -14,7 +14,7 @@ type Open = (
   injector: Injector,
   section: IntroSection,
   action: TemplateRef<unknown> | null,
-) => void;
+) => DialogRef<void>;
 
 /** Fetches the pane, and gives back what opens it. */
 export async function loadIntroduction(): Promise<Open> {
@@ -28,10 +28,10 @@ function show(
   injector: Injector,
   section: IntroSection,
   action: TemplateRef<unknown> | null,
-): void {
+): DialogRef<void> {
   const whole = injector.get(LayoutService).phone();
   const place = createGlobalPositionStrategy(injector);
-  injector.get(Dialog).open<void, IntroPaneData>(pane, {
+  return injector.get(Dialog).open<void, IntroPaneData>(pane, {
     data: { section, action, whole },
     ariaLabelledBy: 'introduction-title',
     ariaModal: true,

@@ -12,6 +12,7 @@ export class ChatStarter {
   private looking = false;
 
   private readonly looked = signal(false);
+  private readonly tried = signal(false);
 
   /** Whether there is a model is known only once it was read. */
   readonly known = this.looked.asReadonly();
@@ -19,6 +20,9 @@ export class ChatStarter {
     () =>
       this.inference.configuredProviders().length > 0 || this.inference.connections().length > 0,
   );
+
+  /** Asked once already, and no model is known. */
+  readonly unable = computed(() => this.tried() && !this.ready());
 
   /** One answer at a time: a question asked meanwhile would be lost. */
   readonly busy = computed(() => this.chat.sending());
@@ -36,6 +40,7 @@ export class ChatStarter {
       this.inference.loadConnections(),
     ]);
     this.looking = false;
+    this.tried.set(true);
     this.looked.set(answers.every(Boolean));
   }
 

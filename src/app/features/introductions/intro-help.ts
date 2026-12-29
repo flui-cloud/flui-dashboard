@@ -1,3 +1,4 @@
+import { DialogRef } from '@angular/cdk/dialog';
 import { Component, DestroyRef, Injector, TemplateRef, inject, input } from '@angular/core';
 import { LayoutService } from '../../core/services/layout.service';
 import { FlButton } from '../../ui/primitives/button';
@@ -40,9 +41,14 @@ export class IntroHelp {
 
   private opening = false;
   private gone = false;
+  private pane: DialogRef<void> | undefined;
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => (this.gone = true));
+    inject(DestroyRef).onDestroy(() => {
+      this.gone = true;
+      // The page may turn out to be empty, and tell the same by itself.
+      this.pane?.close();
+    });
   }
 
   /** The pane is fetched the first time: a second press, or leaving meanwhile, must not open another. */
@@ -51,7 +57,7 @@ export class IntroHelp {
     this.opening = true;
     try {
       const open = await loadIntroduction();
-      if (!this.gone) open(this.injector, this.section(), this.action());
+      if (!this.gone) this.pane = open(this.injector, this.section(), this.action());
     } finally {
       this.opening = false;
     }
