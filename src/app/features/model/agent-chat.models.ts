@@ -23,7 +23,10 @@ const STATES: Record<ChatState, Shown> = {
   off: { tone: 'success', label: 'Finished', icon: 'lucideCheck' },
 };
 
-export const stateOfChat = (state: ChatState): Shown => STATES[state];
+const NOT_DONE: Shown = { tone: 'warning', label: 'Not done', icon: 'lucideTriangleAlert' };
+
+export const stateOfChat = (state: ChatState, failed = false): Shown =>
+  failed && (state === 'idle' || state === 'off') ? NOT_DONE : STATES[state];
 
 export type StepKind = 'command' | 'edit' | 'read' | 'web' | 'agent' | 'plan' | 'tool';
 
@@ -102,6 +105,8 @@ export interface ChatView {
   readonly folder: string;
   readonly title: string | null;
   readonly state: ChatState;
+  /** Its last turn went wrong, or was cut off half way. */
+  readonly failed: boolean;
   /** The last thing kept that this page has. */
   readonly n: number;
   readonly ready: boolean;
@@ -116,6 +121,7 @@ export const NO_CHAT: ChatView = {
   folder: '/work',
   title: null,
   state: 'off',
+  failed: false,
   n: 0,
   ready: false,
   missing: false,
@@ -132,6 +138,7 @@ export interface ChatEvent {
   readonly folder?: string;
   readonly title?: string;
   readonly state?: string;
+  readonly failed?: boolean;
   readonly text?: string;
   readonly waits?: boolean;
   readonly whole?: boolean;
@@ -203,6 +210,7 @@ export function withEvents(view: ChatView, events: readonly ChatEvent[]): ChatVi
         break;
       case 'state':
         next.state = (event.state as ChatState | undefined) ?? next.state;
+        next.failed = !!event.failed;
         if (next.state === 'off') settle();
         break;
       case 'you': {

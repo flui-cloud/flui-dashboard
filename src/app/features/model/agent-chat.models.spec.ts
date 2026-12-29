@@ -3,6 +3,7 @@ import {
   NO_CHAT,
   blocksOf,
   sayAnswer,
+  stateOfChat,
   waitingAsk,
   withEvents,
 } from './agent-chat.models';
@@ -74,6 +75,16 @@ describe('A conversation with an agent', () => {
       jasmine.objectContaining({ answered: null }),
       jasmine.objectContaining({ at: 'unsent' }),
     ]);
+  });
+
+  it('is not done when its last turn went wrong, until the next one', () => {
+    const bad = after({ type: 'state', state: 'off', failed: true });
+    expect(stateOfChat(bad.state, bad.failed).label).toBe('Not done');
+    const next = withEvents(bad, [{ type: 'state', state: 'working' }]);
+    expect(stateOfChat(next.state, next.failed).label).toBe('Working');
+    const good = withEvents(next, [{ type: 'state', state: 'idle' }]);
+    expect(stateOfChat(good.state, good.failed).label).toBe('Finished');
+    expect(stateOfChat('working', true).label).toBe('Working');
   });
 
   it('keeps two notes apart that were never numbered', () => {

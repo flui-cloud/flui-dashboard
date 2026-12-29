@@ -284,8 +284,9 @@ export class AgentChatComponent {
     return this.view().title ? `${this.label()}, ${where}` : where;
   });
   protected readonly shownState = computed(() => {
-    const { items, state, missing } = this.view();
-    return items.length && this.live() && !missing ? stateOfChat(state) : null;
+    const view = this.view();
+    const shown = view.items.length && this.live() && !view.missing;
+    return shown ? stateOfChat(view.state, view.failed) : null;
   });
   protected readonly trouble = computed(() => {
     const why = whyOf(this.chat.reason());

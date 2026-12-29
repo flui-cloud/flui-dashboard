@@ -64,15 +64,22 @@ describe('the tasks of the agents', () => {
   });
 
   it('shows conversations beside terminals, and one that asks before all', () => {
-    const chat = (id: string, state: string, title: string | null) =>
-      ({ id, state, title, label: 'Codex', folder: '/work/shop' }) as unknown as WorkspaceChatDto;
+    const chat = (id: string, state: string, title: string | null, failed = false) =>
+      ({
+        id,
+        state,
+        failed,
+        title,
+        label: 'Codex',
+        folder: '/work/shop',
+      }) as unknown as WorkspaceChatDto;
     const tasks = tasksOf(
       [workspace({ terminals: [terminal('main')] })],
-      new Map([['w1', [chat('a', 'idle', null), chat('b', 'asking', 'Fix it')]]]),
+      new Map([['w1', [chat('a', 'idle', null, true), chat('b', 'asking', 'Fix it')]]]),
     );
     expect(tasks.map((t) => `${t.title}: ${t.state}, ${t.note}`)).toEqual([
       'Fix it: Your turn, Codex, shop',
-      'Codex: Finished, Codex, shop',
+      'Codex: Not done, Codex, shop',
       'Main: Ready, Lab one',
     ]);
     expect([tasks[0].chat, tasks[2].terminal]).toEqual(['b', 'main']);

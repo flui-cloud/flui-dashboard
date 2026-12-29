@@ -212,8 +212,9 @@ describe('The page of a conversation', () => {
     await open(
       { type: 'you', id: 'a', n: 1, text: 'fix it' },
       { type: 'note', n: 2, code: 'plan', text: 'Plans work in its own terminal.' },
-      { type: 'state', state: 'idle' },
+      { type: 'state', state: 'idle', failed: true },
     );
+    expect(find('state')!.textContent).toContain('Not done');
     find('to-terminal')!.click();
     expect(TestBed.inject(WorkspaceHandoffService).carried()?.text).toBe('fix it');
     expect(go.calls.mostRecent().args[1]).toEqual({
