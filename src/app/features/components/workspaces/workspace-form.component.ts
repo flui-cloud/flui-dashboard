@@ -12,6 +12,7 @@ import { FlPageHeader } from '../../../ui/patterns/page-header';
 import { FlErrorState, FlLoadingState } from '../../../ui/patterns/states';
 import { FlButton } from '../../../ui/primitives/button';
 import { FlIcon } from '../../../ui/primitives/icon';
+import { ClaudeCodeService, FOR_CLAUDE } from '../../service/claude-code.service';
 import { saidBy } from '../operators/operators.component';
 import {
   AgentKeyProjectsService,
@@ -137,6 +138,11 @@ const FILES = [5, 10, 20, 50];
                   </button>
                 }
               </div>
+              @if (forClaude && !projectIds().length) {
+                <p class="m-0 text-fl-caption text-fl-ink-muted" data-testid="no-project">
+                  Without one, Claude Code does not see your apps.
+                </p>
+              }
             </section>
           }
 
@@ -233,8 +239,10 @@ export class WorkspaceFormComponent {
   private readonly projectsApi = inject(AgentKeyProjectsService);
   private readonly router = inject(Router);
   private readonly confirmer = inject(ConfirmService);
+  private readonly claude = inject(ClaudeCodeService);
 
-  protected readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id');
+  private readonly route = inject(ActivatedRoute).snapshot;
+  protected readonly id = this.route.paramMap.get('id');
   protected readonly filesChoices = FILES;
 
   protected readonly options = signal<WorkspaceOptionsDto | null>(null);
@@ -242,6 +250,9 @@ export class WorkspaceFormComponent {
   protected readonly unread = signal(false);
   protected readonly busy = signal(false);
   protected readonly problem = signal<string | null>(null);
+
+  /** On the way there from the chat, which this page is a step of. */
+  protected readonly forClaude = this.route.queryParamMap.get('for') === FOR_CLAUDE.for;
 
   private readonly before = signal('');
   protected readonly name = signal('');
@@ -342,7 +353,8 @@ export class WorkspaceFormComponent {
               filesGb: this.filesGb(),
             }),
       );
-      await this.router.navigate(['/workspaces', id], { replaceUrl: true });
+      if (this.forClaude) await this.claude.openIn({ id });
+      else await this.router.navigate(['/workspaces', id], { replaceUrl: true });
     });
   }
 

@@ -60,6 +60,20 @@
   background: var(--fa-night-pick);
   font-weight: 600;
 }
+.fa-session__tab {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+.fa-session__tab > a {
+  flex: 1;
+  min-width: 0;
+}
+.fa-session__pick .fa-session__tab > button {
+  justify-content: center;
+  width: 56px;
+  padding: 0;
+}
 .fa-session__pick :disabled {
   opacity: 0.45;
 }

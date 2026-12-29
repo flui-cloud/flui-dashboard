@@ -18,6 +18,7 @@ import { FlSpinner } from '../../../ui/primitives/spinner';
 import { AssistantModelSelectionService } from '../../service/assistant-model-selection.service';
 import { AssistantChatService, Decision } from '../../service/assistant.service';
 import { InferenceSettingsService } from '../../service/inference-settings.service';
+import { AssistantClaudeCode } from './assistant-claude-code';
 import { AssistantComposerComponent } from './assistant-composer.component';
 import { AssistantConfirmCardComponent } from './assistant-confirm-card.component';
 import { AssistantConversationList } from './assistant-conversation-list';
@@ -38,6 +39,7 @@ import { AssistantStreamingRow } from './assistant-streaming-row';
     AssistantEmptyStateComponent,
     AssistantConversationList,
     AssistantStreamingRow,
+    AssistantClaudeCode,
   ],
   styles: [
     `
@@ -92,7 +94,9 @@ import { AssistantStreamingRow } from './assistant-streaming-row';
             (configure)="openProviderSettings()"
             (imgError)="imgOk.set(false)"
           />
-          @if (!noInference()) {
+          @if (noInference()) {
+            <app-assistant-claude-code (navigated)="navigated.emit()" />
+          } @else {
             <div class="w-full max-w-2xl">
               <app-assistant-composer
                 [fullscreen]="true"
@@ -153,6 +157,12 @@ import { AssistantStreamingRow } from './assistant-streaming-row';
               {{ chatService.error() }}
             </fl-alert>
           }
+          @if (mayMoveOn()) {
+            <app-assistant-claude-code
+              [messages]="chatService.displayMessages()"
+              (navigated)="navigated.emit()"
+            />
+          }
         </div>
 
         @if (chatService.pendingActions().length > 0) {
@@ -193,6 +203,12 @@ export class AssistantThreadComponent implements OnDestroy {
   readonly navigated = output<void>();
 
   protected readonly imgOk = signal(true);
+  /** Nothing is being answered or asked: the conversation can go on elsewhere. */
+  protected readonly mayMoveOn = computed(() => {
+    const chat = this.chatService;
+    if (chat.loading() || chat.sending() || chat.pendingActions().length) return false;
+    return chat.displayMessages().length > 0 || this.noInference();
+  });
   protected readonly noInference = computed(
     () =>
       this.inferenceService.configuredProviders().length === 0 &&

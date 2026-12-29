@@ -15,7 +15,7 @@ export type SessionAct = 'copy' | 'paste' | 'text';
   host: { '(document:keydown.escape)': 'more.set(false)' },
   template: `
     <header class="fa-session__bar">
-      <a class="fa-round" routerLink="/workspaces" aria-label="Back" data-testid="back"
+      <a class="fa-round" [routerLink]="back()" aria-label="Back" data-testid="back"
         ><fl-icon name="lucideChevronLeft" [size]="24"
       /></a>
       <h1 class="fa-session__title">{{ title() }}</h1>
@@ -33,15 +33,25 @@ export type SessionAct = 'copy' | 'paste' | 'text';
     @if (more()) {
       <div class="fa-session__pick" data-testid="session-more">
         @for (name of names(); track name) {
-          <a
-            [routerLink]="[]"
-            [queryParams]="{ t: name }"
-            [replaceUrl]="true"
-            [attr.aria-current]="name === terminal() ? 'page' : null"
-            (click)="more.set(false)"
-            data-testid="tab"
-            ><fl-icon name="lucideSquareTerminal" [size]="20" />{{ said(name) }}</a
-          >
+          <div class="fa-session__tab">
+            <a
+              [routerLink]="[]"
+              [queryParams]="{ t: name }"
+              [replaceUrl]="true"
+              [attr.aria-current]="name === terminal() ? 'page' : null"
+              (click)="more.set(false)"
+              data-testid="tab"
+              ><fl-icon name="lucideSquareTerminal" [size]="20" />{{ said(name) }}</a
+            >
+            <button
+              type="button"
+              [attr.aria-label]="'Close ' + said(name)"
+              (click)="shut.emit(name)"
+              data-testid="close-tab"
+            >
+              <fl-icon name="lucideX" [size]="20" />
+            </button>
+          </div>
         }
         <a
           [routerLink]="[]"
@@ -74,7 +84,9 @@ export class SessionBar {
   readonly names = input.required<string[]>();
   readonly fresh = input.required<string>();
   readonly open = input(false);
+  readonly back = input<string | string[]>('/workspaces');
   readonly act = output<SessionAct>();
+  readonly shut = output<string>();
 
   protected readonly more = signal(false);
   protected readonly title = computed(() => this.said(this.terminal()));

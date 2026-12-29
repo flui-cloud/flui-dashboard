@@ -1,15 +1,12 @@
+import { WorkspaceChatDto } from '../../core/api/model/workspaceChatDto';
 import { WorkspaceDto } from '../../core/api/model/workspaceDto';
 import { WorkspaceTerminalDto } from '../../core/api/model/workspaceTerminalDto';
-import { stateOfWorkspace } from '../../features/model/workspaces.models';
+import { AGENTS, agentCalled, stateOfChat } from '../../features/model/agent-chat.models';
+import { lastPart, stateOfWorkspace } from '../../features/model/workspaces.models';
 import { spoken } from './words';
 
-const PROGRAMS: Record<string, string> = {
-  claude: 'Claude Code',
-  codex: 'Codex',
-  opencode: 'OpenCode',
-  pi: 'Pi',
-  vibe: 'Mistral Vibe',
-};
+/** The last conversations; the others are on the page of the Workspace. */
+const CHATS = 8;
 
 export interface Task {
   readonly key: string;
@@ -20,13 +17,16 @@ export interface Task {
   readonly yours: boolean;
   readonly moving: boolean;
   readonly workspace: string;
-  readonly terminal: string;
+  /** Where it goes on: a terminal of the Workspace, or a conversation. */
+  readonly terminal?: string;
+  readonly chat?: string;
 }
 
 /** A terminal is called after the program and the folder it was opened in. */
 export function programOf(terminal: string): { program: string | null; rest: string } {
   const [first, ...rest] = terminal.split('-');
-  const program = PROGRAMS[first] ?? null;
+  const agent = agentCalled(first);
+  const program = agent && AGENTS[agent];
   return { program, rest: program ? rest.join('-') : terminal };
 }
 
@@ -37,12 +37,31 @@ function sayState(state: WorkspaceTerminalDto['state'], agent: boolean): string 
   return agent ? 'Open' : 'Ready';
 }
 
+const taskOf =
+  (workspace: WorkspaceDto) =>
+  ({ id, title, label, folder, state }: WorkspaceChatDto): Task => ({
+    workspace: workspace.id,
+    key: `${workspace.id}/chats/${id}`,
+    title: title || label,
+    note: `${label}, ${folder === '/work' ? workspace.name : lastPart(folder)}`,
+    state: stateOfChat(state).label,
+    yours: state === 'asking',
+    moving: state === 'working',
+    chat: id,
+  });
+
 /** What waits for the person comes first. */
-export function tasksOf(workspaces: readonly WorkspaceDto[]): Task[] {
+export function tasksOf(
+  workspaces: readonly WorkspaceDto[],
+  chats: ReadonlyMap<string, readonly WorkspaceChatDto[]> = new Map(),
+): Task[] {
   const tasks = workspaces.flatMap((workspace): Task[] => {
     const state = stateOfWorkspace(workspace);
     const base = { workspace: workspace.id, moving: state.tone === 'progress' };
-    if (workspace.status !== 'running' || !workspace.terminals.length) {
+    const on = workspace.status === 'running';
+    const talks = on ? (chats.get(workspace.id) ?? []).slice(0, CHATS).map(taskOf(workspace)) : [];
+    if (talks.length && !workspace.terminals.length) return talks;
+    if (!on || !workspace.terminals.length) {
       return [
         {
           ...base,
@@ -55,7 +74,7 @@ export function tasksOf(workspaces: readonly WorkspaceDto[]): Task[] {
         },
       ];
     }
-    return workspace.terminals.map(({ name, state: at }) => {
+    const terminals = workspace.terminals.map(({ name, state: at }): Task => {
       const { program, rest } = programOf(name);
       return {
         ...base,
@@ -67,6 +86,7 @@ export function tasksOf(workspaces: readonly WorkspaceDto[]): Task[] {
         terminal: name,
       };
     });
+    return [...talks, ...terminals];
   });
   return tasks.sort((a, b) => Number(b.yours) - Number(a.yours));
 }

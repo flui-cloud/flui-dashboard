@@ -5,6 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom, map } from 'rxjs';
 import { WorkspacesService } from '../../../core/api/api/workspaces.service';
 import { WorkspaceDto } from '../../../core/api/model/workspaceDto';
+import { WorkspaceChatDto } from '../../../core/api/model/workspaceChatDto';
 import { whenBack } from '../../../core/state/when-back';
 import { FlAlert } from '../../../ui/patterns/alert';
 import { FlPageHeader } from '../../../ui/patterns/page-header';
@@ -12,6 +13,7 @@ import { FlErrorState, FlLoadingState } from '../../../ui/patterns/states';
 import { FlIcon } from '../../../ui/primitives/icon';
 import { isMoving } from '../../model/workspaces.models';
 import { saidBy } from '../operators/operators.component';
+import { AgentChatList } from './chat/agent-chat-list';
 import { WorkspaceActions } from './workspace-actions';
 import { WorkspaceAgentsComponent } from './workspace-agents.component';
 import { WorkspaceBackupsComponent } from './workspace-backups.component';
@@ -21,6 +23,7 @@ import { WorkspaceJobsComponent } from './workspace-jobs.component';
 
 const LOOK_AGAIN_MS = 2_000;
 const QUIET_MS = 20_000;
+const FEW = 5;
 
 @Component({
   selector: 'app-workspace',
@@ -31,6 +34,7 @@ const QUIET_MS = 20_000;
     FlErrorState,
     FlLoadingState,
     FlIcon,
+    AgentChatList,
     WorkspaceAgentsComponent,
     WorkspaceBackupsComponent,
     WorkspaceCardComponent,
@@ -69,6 +73,26 @@ const QUIET_MS = 20_000;
             </div>
           </section>
         }
+        @if (chats().length) {
+          <section class="flex flex-col gap-2" data-testid="chats">
+            <h2 class="m-0 text-fl-section-title">Conversations</h2>
+            <app-agent-chat-list
+              class="fl-panel"
+              [workspaceId]="workspace.id"
+              [chats]="allChats() ? chats() : chats().slice(0, few)"
+            />
+            @if (chats().length > few && !allChats()) {
+              <button
+                type="button"
+                class="fl-can fl-can--link self-start"
+                (click)="allChats.set(true)"
+                data-testid="all-chats"
+              >
+                All {{ chats().length }}
+              </button>
+            }
+          </section>
+        }
         @if (workspace.status === 'running') {
           <app-workspace-agents [workspaceId]="workspace.id" />
         }
@@ -97,6 +121,9 @@ export class WorkspaceComponent {
   protected readonly unread = signal(false);
   protected readonly busy = signal(false);
   protected readonly problem = signal<string | null>(null);
+  protected readonly chats = signal<WorkspaceChatDto[]>([]);
+  protected readonly allChats = signal(false);
+  protected readonly few = FEW;
   protected readonly others = computed(() => this.workspace()?.terminals ?? []);
 
   constructor() {
@@ -120,12 +147,26 @@ export class WorkspaceComponent {
       }
       this.unread.set(true);
     }
+    await this.lookAtChats();
     if (this.gone || document.hidden) return;
     const now = this.workspace();
     this.timer = setTimeout(
       () => void this.load(),
       now && isMoving(now) ? LOOK_AGAIN_MS : QUIET_MS,
     );
+  }
+
+  /** They are in the Workspace itself, which says nothing about them while it is off. */
+  private async lookAtChats(): Promise<void> {
+    if (this.workspace()?.status !== 'running') {
+      this.chats.set([]);
+      return;
+    }
+    try {
+      this.chats.set(await firstValueFrom(this.api.workspacesControllerListChats(this.id())));
+    } catch {
+      // The rest of the page does not depend on them.
+    }
   }
 
   protected async turnOff(workspace: WorkspaceDto): Promise<void> {

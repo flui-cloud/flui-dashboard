@@ -22,6 +22,14 @@ export const workspacesRoutes: Routes = [
   },
   { path: 'new', loadComponent: form, title },
   {
+    path: 'claude',
+    loadComponent: () =>
+      import('./features/components/workspaces/workspace-claude.component').then(
+        (m) => m.WorkspaceClaudeComponent,
+      ),
+    title,
+  },
+  {
     path: 'everyone',
     loadComponent: () =>
       import('./features/components/workspaces/workspaces-everyone.component').then(
@@ -41,6 +49,15 @@ export const workspacesRoutes: Routes = [
   { path: ':id/settings', loadComponent: form, title },
   { path: ':id/jobs/new', loadComponent: job, title },
   { path: ':id/jobs/:jobId', loadComponent: job, title },
+  {
+    path: ':id/chats/:chatId',
+    loadComponent: () =>
+      import('./features/components/workspaces/chat/agent-chat.component').then(
+        (m) => m.AgentChatComponent,
+      ),
+    data: { fill: true, width: 'full', app: true, tabs: false },
+    title: 'Agent - flui.cloud',
+  },
   {
     path: ':id/terminal',
     loadComponent: () =>

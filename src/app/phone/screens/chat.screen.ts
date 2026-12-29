@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { SandboxService } from '../../core/services/sandbox.service';
+import { AssistantClaudeCode } from '../../features/components/assistant/assistant-claude-code';
 import { AssistantMessageComponent } from '../../features/components/assistant/assistant-message.component';
 import { AssistantStreamingRow } from '../../features/components/assistant/assistant-streaming-row';
 import { wireMarkdown } from '../../features/components/assistant/assistant-markdown-wiring';
@@ -33,6 +34,7 @@ const FOLLOWED_PX = 60;
   imports: [
     RouterLink,
     FlIcon,
+    AssistantClaudeCode,
     AssistantMessageComponent,
     AssistantModelPickerComponent,
     AssistantStreamingRow,
@@ -169,6 +171,9 @@ const FOLLOWED_PX = 60;
         @if (chat.error(); as said) {
           <p class="fa-note" role="alert">{{ said }}</p>
         }
+        @if (!chat.loading() && !chat.sending() && !chat.pendingActions().length) {
+          <app-assistant-claude-code [messages]="chat.displayMessages()" />
+        }
       </div>
     } @else {
       <div class="fa-body fa-home">
@@ -247,6 +252,7 @@ const FOLLOWED_PX = 60;
           <a class="fa-btn fa-btn--small" routerLink="/settings" fragment="inference-connections"
             >Connect</a
           >
+          <app-assistant-claude-code />
         </section>
       }
     }
