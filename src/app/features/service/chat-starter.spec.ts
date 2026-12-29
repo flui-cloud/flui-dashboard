@@ -1,8 +1,8 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { AssistantModelSelectionService } from '../../features/service/assistant-model-selection.service';
-import { AssistantChatService } from '../../features/service/assistant.service';
-import { InferenceSettingsService } from '../../features/service/inference-settings.service';
+import { AssistantModelSelectionService } from './assistant-model-selection.service';
+import { AssistantChatService } from './assistant.service';
+import { InferenceSettingsService } from './inference-settings.service';
 import { ChatStarter } from './chat-starter';
 
 describe('a question asked by a button', () => {

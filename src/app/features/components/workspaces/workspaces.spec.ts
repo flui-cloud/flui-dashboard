@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Type } from '@angular/core';
+import { Type, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
@@ -11,6 +11,7 @@ import { AgentKeyProjectsService } from '../settings/agent-keys/agent-key-projec
 import { WorkspaceFormComponent } from './workspace-form.component';
 import { WorkspaceJobFormComponent } from './workspace-job-form.component';
 import { WorkspaceComponent } from './workspace.component';
+import { AskFlui } from '../../service/ask-flui.service';
 import { WorkspacesEveryoneComponent } from './workspaces-everyone.component';
 import { WorkspacesComponent } from './workspaces.component';
 
@@ -119,6 +120,10 @@ describe('Workspaces on screen', () => {
           ),
         },
         { provide: ConfirmService, useValue: { confirm } },
+        {
+          provide: AskFlui,
+          useValue: { ready: signal(true), busy: signal(false), asked: signal(0) },
+        },
         { provide: PermissionService, useValue: { can: () => manages } },
         {
           provide: AgentKeyProjectsService,
@@ -178,6 +183,16 @@ describe('Workspaces on screen', () => {
     const { find } = await show(WorkspacesComponent);
     expect(find('unavailable')!.textContent).toContain('turned off on this installation');
     expect(find('new')).toBeNull();
+  });
+
+  it('introduces the section to somebody who has none', async () => {
+    expect((await show(WorkspacesComponent)).find('introduction')).toBeNull();
+    api['List'].and.returnValue(of([]));
+    const { find } = await show(WorkspacesComponent);
+    expect(find('introduction')).not.toBeNull();
+    expect(find('new')).not.toBeNull();
+    api['List'].and.returnValue(refusal({ message: 'no' }));
+    expect((await show(WorkspacesComponent)).find('introduction')).toBeNull();
   });
 
   it('offers one more only while there is room for one more', async () => {

@@ -1,7 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { AssistantModelSelectionService } from '../../features/service/assistant-model-selection.service';
-import { AssistantChatService } from '../../features/service/assistant.service';
-import { InferenceSettingsService } from '../../features/service/inference-settings.service';
+import { AssistantModelSelectionService } from './assistant-model-selection.service';
+import { AssistantChatService } from './assistant.service';
+import { InferenceSettingsService } from './inference-settings.service';
 
 /** A question asked from outside the chat, by somebody touching a button. */
 @Injectable({ providedIn: 'root' })
@@ -19,6 +19,9 @@ export class ChatStarter {
     () =>
       this.inference.configuredProviders().length > 0 || this.inference.connections().length > 0,
   );
+
+  /** One answer at a time: a question asked meanwhile would be lost. */
+  readonly busy = computed(() => this.chat.sending());
 
   constructor() {
     void this.look();

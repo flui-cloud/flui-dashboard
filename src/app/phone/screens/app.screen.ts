@@ -12,7 +12,7 @@ import { ToastService } from '../../shared/services/toast.service';
 import { ConfirmService } from '../../ui/overlays/confirm';
 import { FlIcon } from '../../ui/primitives/icon';
 import { AppMeasures } from '../model/app-measures';
-import { ChatStarter } from '../model/chat-starter';
+import { ChatStarter } from '../../features/service/chat-starter';
 import { appNow } from '../model/condition';
 import { sayDuration, sayPercent } from '../model/usual';
 import { sayDay } from '../model/words';

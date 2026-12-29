@@ -32,7 +32,7 @@ const OPTIONS: readonly SourceOption[] = [
   },
   {
     id: 'marketplace',
-    title: 'From the Marketplace',
+    title: 'From the App catalog',
     description:
       'A packaged app curated by Flui: databases, CMS, analytics, queues. No code and no Dockerfile.',
   },

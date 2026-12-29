@@ -13,7 +13,7 @@ export type ReviewDomainMode = 'auto' | 'custom' | 'skip';
   host: { class: 'fl-stack' },
   template: `
     <app-deploy-review-group
-      title="Marketplace install"
+      title="App catalog install"
       step="catalog-overview"
       [editable]="editable()"
       (edit)="edit.emit($event)"

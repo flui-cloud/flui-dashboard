@@ -7,6 +7,8 @@ import { WorkspaceDto } from '../../core/api/model/workspaceDto';
 import { WorkspaceOptionsDto } from '../../core/api/model/workspaceOptionsDto';
 import { SandboxService } from '../../core/services/sandbox.service';
 import { whenBack } from '../../core/state/when-back';
+import { IntroHelp } from '../../features/introductions/intro-help';
+import { IntroStage } from '../../features/introductions/intro-stage';
 import { isMoving } from '../../features/model/workspaces.models';
 import { FlIcon } from '../../ui/primitives/icon';
 import { Task, tasksOf } from '../model/tasks';
@@ -19,11 +21,20 @@ const QUIET_MS = 15_000;
 /** What the person's coding agents are on. Looking here never turns a Workspace on. */
 @Component({
   selector: 'app-agents-screen',
-  imports: [RouterLink, FlIcon, PhoneBar],
+  imports: [RouterLink, FlIcon, IntroHelp, IntroStage, PhoneBar],
   providers: [PHONE_ICONS],
   host: { class: 'fa-screen' },
   template: `
-    <app-bar title="Workspaces" />
+    <ng-template #first>
+      <a class="fa-btn fa-btn--grow" routerLink="/workspaces/new" data-testid="new"
+        ><fl-icon name="lucidePlus" [size]="20" />New Workspace</a
+      >
+    </ng-template>
+    <app-bar title="Workspaces">
+      @if (workspaces()?.length) {
+        <app-intro-help section="workspaces" />
+      }
+    </app-bar>
     <div class="fa-body" style="padding: 12px 20px 16px">
       @if (workspaces()) {
         @if (tasks().length) {
@@ -60,18 +71,20 @@ const QUIET_MS = 15_000;
               </li>
             }
           </ul>
-        } @else {
+        } @else if (workspaces()?.length) {
           <div class="fa-empty">
             <span class="fa-disc fa-disc--large fa-disc--soft"
-              ><fl-icon [name]="ready() ? 'lucideSquareTerminal' : 'lucideLock'" [size]="32"
+              ><fl-icon name="lucideSquareTerminal" [size]="32"
             /></span>
-            <h2 class="fa-empty__title">
-              {{ ready() ? 'Your coding agents, in your pocket' : 'No coding agents here yet' }}
-            </h2>
-            @if (!ready()) {
-              <p class="fa-empty__text" data-testid="unavailable">{{ unavailable() }}</p>
-            }
+            <h2 class="fa-empty__title">Your coding agents, in your pocket</h2>
           </div>
+        } @else {
+          <app-intro-stage
+            section="workspaces"
+            [titled]="false"
+            [action]="first"
+            [blocked]="ready() ? null : unavailable()"
+          />
         }
       } @else if (unread()) {
         <div class="fa-empty">
@@ -122,15 +135,10 @@ const QUIET_MS = 15_000;
         </ul>
       }
     </div>
-    @if (ready()) {
+    @if (ready() && workspaces()?.length) {
       <div class="fa-foot">
-        <a
-          class="fa-btn fa-btn--grow"
-          [routerLink]="workspaces()?.length ? '/workspaces/task' : '/workspaces/new'"
-          data-testid="new"
-          ><fl-icon name="lucidePlus" [size]="20" />{{
-            workspaces()?.length ? 'New task' : 'New Workspace'
-          }}</a
+        <a class="fa-btn fa-btn--grow" routerLink="/workspaces/task" data-testid="new"
+          ><fl-icon name="lucidePlus" [size]="20" />New task</a
         >
       </div>
     }

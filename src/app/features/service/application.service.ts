@@ -140,7 +140,11 @@ function aggregateStatus(statuses: ApplicationStatus[]): ApplicationStatus {
 
 /** Not allowed, or no longer there: asking again changes nothing. */
 function isRefusal(error: unknown): boolean {
-  return [403, 404].includes((error as { status?: number } | null)?.status ?? 0);
+  return [403, 404].includes(statusOf(error));
+}
+
+function statusOf(error: unknown): number {
+  return (error as { status?: number } | null)?.status ?? 0;
 }
 
 function bundleMetaOf(group: ApplicationGroupDto): { installId: string; meta: BundleMeta } | null {
@@ -180,6 +184,9 @@ export class ApplicationService {
   /** Clusters whose applications could not be read: what is listed for them is what was known. */
   private readonly _unanswered = signal(0);
   readonly unanswered = this._unanswered.asReadonly();
+  private readonly _refused = signal(false);
+  /** Some cluster would not say what runs there: what is listed may not be everything. */
+  readonly refused = this._refused.asReadonly();
   private readonly bundleMeta = signal<Record<string, BundleMeta>>({});
   private readonly selectedApplicationSignal = signal<Application | null>(null);
   private readonly isLoading = signal<boolean>(false);
@@ -390,6 +397,7 @@ export class ApplicationService {
       const allApps: Application[] = [];
       const meta: Record<string, BundleMeta> = {};
       let unanswered = 0;
+      let refused = false;
       for (const [index, result] of results.entries()) {
         const askedCluster = validClusters[index].id!;
         if (result.status === 'rejected' && !isRefusal(result.reason)) {
@@ -400,6 +408,7 @@ export class ApplicationService {
             if (id && this.bundleMeta()[id]) meta[id] = this.bundleMeta()[id];
           }
         }
+        if (result.status === 'rejected' && statusOf(result.reason) === 403) refused = true;
         if (result.status !== 'fulfilled' || !Array.isArray(result.value)) continue;
         for (const group of result.value) {
           allApps.push(...withClusterOf(group.components, askedCluster));
@@ -408,6 +417,7 @@ export class ApplicationService {
         }
       }
       this.bundleMeta.set(meta);
+      this._refused.set(refused);
       if (refresh || unanswered) this._unanswered.set(unanswered);
 
       const filtered = allApps.filter(

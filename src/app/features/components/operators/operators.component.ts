@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
@@ -12,6 +13,8 @@ import { FlEmptyState, FlErrorState, FlLoadingState } from '../../../ui/patterns
 import { FlButton } from '../../../ui/primitives/button';
 import { FlIcon } from '../../../ui/primitives/icon';
 import { formatTimeSince } from '../../model/dns.models';
+import { IntroHelp } from '../../introductions/intro-help';
+import { IntroStage } from '../../introductions/intro-stage';
 import { isGoingOn, resultOf } from '../../model/operators.models';
 import { OperatorCardComponent } from './operator-card.component';
 import { OPERATOR_ICONS } from './operator-icons';
@@ -23,6 +26,7 @@ const RUNS_SHOWN = 12;
 @Component({
   selector: 'app-operators',
   imports: [
+    NgTemplateOutlet,
     RouterLink,
     FlAlert,
     FlPageHeader,
@@ -31,86 +35,97 @@ const RUNS_SHOWN = 12;
     FlLoadingState,
     FlButton,
     FlIcon,
+    IntroHelp,
+    IntroStage,
     OperatorCardComponent,
   ],
   providers: [OPERATOR_ICONS],
   template: `
-    <div class="fl-page">
-      <fl-page-header title="Operators">
-        @if (operators()?.length) {
-          <a headerActions flButton="primary" routerLink="/operators/new" data-testid="new">
-            <fl-icon name="lucidePlus" />New
-          </a>
-        }
-      </fl-page-header>
+    <ng-template #first>
+      <a flButton="primary" routerLink="/operators/new" data-testid="new">
+        <fl-icon name="lucidePlus" />New Operator
+      </a>
+    </ng-template>
 
-      @if (problem(); as said) {
-        <fl-alert tone="error" title="That did not work">{{ said }}</fl-alert>
-      }
-
-      @if (operators(); as list) {
-        @if (list.length) {
-          <div class="fl-cards">
-            @for (operator of list; track operator.id) {
-              <app-operator-card
-                [operator]="operator"
-                [busy]="busy() === operator.id"
-                (look)="look(operator)"
-                (suspend)="suspend(operator)"
-                (resume)="resume(operator)"
-              />
-            }
-          </div>
-        } @else {
-          <fl-empty-state
-            icon="lucideBot"
-            title="Somebody on watch"
-            body="It finds out what went wrong and asks you before it changes anything."
-          >
-            <a flButton="primary" routerLink="/operators/new" data-testid="new">
-              <fl-icon name="lucidePlus" />New Operator
+    @if (operators()?.length === 0 && !runs().length) {
+      <app-intro-stage section="operators" [action]="first" />
+    } @else {
+      <div class="fl-page">
+        <fl-page-header title="Operators">
+          <app-intro-help headerStatus section="operators" [action]="first" />
+          @if (operators()?.length) {
+            <a headerActions flButton="primary" routerLink="/operators/new" data-testid="new">
+              <fl-icon name="lucidePlus" />New
             </a>
-          </fl-empty-state>
+          }
+        </fl-page-header>
+
+        @if (problem(); as said) {
+          <fl-alert tone="error" title="That did not work">{{ said }}</fl-alert>
         }
-        @if (runs().length) {
-          <section class="flex flex-col gap-2">
-            <h2 class="m-0 text-fl-section-title">Lately</h2>
-            <ul class="fl-card fl-rows m-0 list-none !gap-0 !p-0">
-              @for (run of shownRuns(); track run.id) {
-                <li>
-                  <a
-                    class="fl-row-link"
-                    [routerLink]="['/operators/runs', run.id]"
-                    data-testid="run"
-                  >
-                    <span class="fl-disc fl-disc--{{ run.result.tone }}">
-                      <fl-icon
-                        [name]="run.result.icon"
-                        [size]="18"
-                        [class.is-turning]="run.result.tone === 'progress'"
-                      />
-                    </span>
-                    <span class="fl-row-link__text">
-                      <span class="block truncate font-medium">{{ run.title }}</span>
-                      <span class="fl-row-link__note block truncate"
-                        >{{ run.application }} · {{ run.result.label }}</span
-                      >
-                    </span>
-                    <time class="fl-row-link__note fl-num" [attr.datetime]="run.at">{{
-                      run.since
-                    }}</time>
-                  </a>
-                </li>
+
+        @if (operators(); as list) {
+          @if (list.length) {
+            <div class="fl-cards">
+              @for (operator of list; track operator.id) {
+                <app-operator-card
+                  [operator]="operator"
+                  [busy]="busy() === operator.id"
+                  (look)="look(operator)"
+                  (suspend)="suspend(operator)"
+                  (resume)="resume(operator)"
+                />
               }
-            </ul>
-          </section>
+            </div>
+          } @else {
+            <fl-empty-state
+              icon="lucideBot"
+              title="No Operator is on watch"
+              body="What the previous ones found is still here."
+            >
+              <ng-container [ngTemplateOutlet]="first" />
+            </fl-empty-state>
+          }
+          @if (runs().length) {
+            <section class="flex flex-col gap-2">
+              <h2 class="m-0 text-fl-section-title">Lately</h2>
+              <ul class="fl-card fl-rows m-0 list-none !gap-0 !p-0">
+                @for (run of shownRuns(); track run.id) {
+                  <li>
+                    <a
+                      class="fl-row-link"
+                      [routerLink]="['/operators/runs', run.id]"
+                      data-testid="run"
+                    >
+                      <span class="fl-disc fl-disc--{{ run.result.tone }}">
+                        <fl-icon
+                          [name]="run.result.icon"
+                          [size]="18"
+                          [class.is-turning]="run.result.tone === 'progress'"
+                        />
+                      </span>
+                      <span class="fl-row-link__text">
+                        <span class="block truncate font-medium">{{ run.title }}</span>
+                        <span class="fl-row-link__note block truncate"
+                          >{{ run.application }} · {{ run.result.label }}</span
+                        >
+                      </span>
+                      <time class="fl-row-link__note fl-num" [attr.datetime]="run.at">{{
+                        run.since
+                      }}</time>
+                    </a>
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+        } @else if (unread()) {
+          <fl-error-state title="Flui did not answer" (retry)="load()" />
+        } @else {
+          <fl-loading-state [rows]="4" />
         }
-      } @else if (unread()) {
-        <fl-error-state title="Flui did not answer" (retry)="load()" />
-      } @else {
-        <fl-loading-state [rows]="4" />
-      }
-    </div>
+      </div>
+    }
   `,
 })
 export class OperatorsComponent {
