@@ -47,6 +47,19 @@
         />
       }
       <ng-container headerActions>
+        @if (choices.available() && app.id) {
+          <button
+            flButton
+            type="button"
+            [iconOnly]="true"
+            aria-label="Notifications"
+            title="Notifications"
+            (click)="notify.open('application', app.id)"
+            data-testid="app-notify"
+          >
+            <fl-icon name="lucideBell" />
+          </button>
+        }
         @if (openUrl(); as url) {
           <a flButton [href]="url" target="_blank" rel="noopener noreferrer" data-testid="app-open"
             >Open</a

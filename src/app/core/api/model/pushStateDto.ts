@@ -30,5 +30,9 @@ export interface PushStateDto {
      * Finished work too, not only what waits for an answer or went wrong.
      */
     everything: boolean;
+    /**
+     * Notifications name what they are about, on the locked screen too. When false they only say that there is something.
+     */
+    names: boolean;
 }
 

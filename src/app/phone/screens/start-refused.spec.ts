@@ -11,6 +11,7 @@ import { AppMeasures } from '../model/app-measures';
 import { ChatStarter } from '../model/chat-starter';
 import { AppScreen } from './app.screen';
 import { CopiesScreen } from './copies.screen';
+import { NotifyChoicesService } from '../../core/services/notify-choices.service';
 
 const WHY = 'It may be without its data.';
 
@@ -40,6 +41,7 @@ describe('a database that may be without its data, on the phone', () => {
       providers: [
         provideRouter([]),
         { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: 'a1' })) } },
+        { provide: NotifyChoicesService, useValue: { available: () => false } },
         {
           provide: ApplicationService,
           useValue: { selectedApplication: app, getApplication: async () => app() },

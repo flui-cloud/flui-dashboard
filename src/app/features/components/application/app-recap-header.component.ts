@@ -1,7 +1,8 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { provideIcons } from '@ng-icons/core';
-import { lucideArrowUpRight, lucideFileText, lucideSettings2 } from '@ng-icons/lucide';
+import { lucideArrowUpRight, lucideBell, lucideFileText, lucideSettings2 } from '@ng-icons/lucide';
+import { NotifyChoicesService } from '../../../core/services/notify-choices.service';
 import { AppGroupView } from '../../model/application.models';
 import { Crumb } from '../../../ui/patterns/breadcrumb';
 import { FlPageHeader } from '../../../ui/patterns/page-header';
@@ -10,13 +11,14 @@ import { FlIcon } from '../../../ui/primitives/icon';
 import { FlStatus, StatusTone } from '../../../ui/primitives/status';
 import { FlTag } from '../../../ui/primitives/tag';
 import { statusToneOf } from '../dashboard/home-state';
+import { NotifyDialogService } from '../notify/notify-dialog.service';
 import { statusOf } from './app-recap-bundle';
 import { HeaderPart } from './app-recap-header';
 
 @Component({
   selector: 'app-recap-header',
   imports: [RouterLink, FlPageHeader, FlButton, FlIcon, FlStatus, FlTag],
-  providers: [provideIcons({ lucideArrowUpRight, lucideFileText, lucideSettings2 })],
+  providers: [provideIcons({ lucideArrowUpRight, lucideBell, lucideFileText, lucideSettings2 })],
   host: { class: 'block' },
   template: `
     @let g = group();
@@ -35,6 +37,19 @@ import { HeaderPart } from './app-recap-header';
         }
       </span>
       <ng-container headerActions>
+        @if (choices.available() && notifyAppId(); as notifyId) {
+          <button
+            flButton
+            type="button"
+            [iconOnly]="true"
+            aria-label="Notifications"
+            title="Notifications"
+            (click)="notify.open('application', notifyId)"
+            data-testid="recap-notify"
+          >
+            <fl-icon name="lucideBell" />
+          </button>
+        }
         @if (openUrl()) {
           <a
             flButton
@@ -85,6 +100,11 @@ export class AppRecapHeaderComponent {
   readonly recapPath = input.required<string>();
   readonly openUrl = input('');
 
+  protected readonly choices = inject(NotifyChoicesService);
+  protected readonly notify = inject(NotifyDialogService);
+  protected readonly notifyAppId = computed(
+    () => this.group().primaryComponentId ?? this.group().components[0]?.id,
+  );
   protected readonly status = computed(() => statusOf(this.group().status));
   protected readonly tone = computed<StatusTone>(() => statusToneOf(this.status().tone));
   protected readonly breadcrumb = computed<Crumb[]>(() => [

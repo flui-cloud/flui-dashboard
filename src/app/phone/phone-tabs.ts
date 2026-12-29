@@ -77,7 +77,7 @@ export class PhoneTabs {
       tab('chat', 'Chat', 'lucideMessageCircle', '/assistant'),
       ...(monitor ? [tab('monitor', 'Monitor', 'lucideActivity', monitor)] : []),
       ...(this.sandbox.allows('GET', '/workspaces')
-        ? [tab('agents', 'Agents', 'lucideSquareTerminal', '/workspaces')]
+        ? [tab('agents', 'Workspaces', 'lucideSquareTerminal', '/workspaces')]
         : []),
       ...(this.inbox.available()
         ? [tab('approvals', 'Inbox', 'lucideInbox', '/inbox', this.forYou())]

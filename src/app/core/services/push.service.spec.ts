@@ -50,7 +50,14 @@ describe('PushService', () => {
 
   beforeEach(() => {
     localStorage.clear();
-    server = { available: true, publicKey: KEY, browser: 's1', on: false, everything: false };
+    server = {
+      available: true,
+      publicKey: KEY,
+      browser: 's1',
+      on: false,
+      everything: false,
+      names: true,
+    };
     permission = 'granted';
     kept = null;
     notices = [];
@@ -99,9 +106,46 @@ describe('PushService', () => {
       p256dh: 'p',
       auth: 'a',
       everything: true,
+      names: true,
     });
     expect(push.status()).toBe('on');
-    expect(toldHere()).toEqual({ user: 'ada', browser: 's1', everything: true });
+    expect(toldHere()).toEqual({ user: 'ada', browser: 's1', everything: true, names: true });
+  });
+
+  it('changes one choice without losing the other', async () => {
+    server = { ...server, on: true, everything: true, names: false };
+    const push = await start();
+    await push.turnOn(false);
+    expect(api.pushControllerTurnOn.calls.mostRecent().args[0]).toEqual(
+      jasmine.objectContaining({ everything: false, names: false }),
+    );
+    expect(toldHere()).toEqual(jasmine.objectContaining({ everything: false, names: false }));
+  });
+
+  it('is as it was when it is turned on again, for the same person only', async () => {
+    const push = await start();
+    await push.turnOn(true, false);
+    await push.turnOff();
+    await push.turnOn();
+    expect(api.pushControllerTurnOn.calls.mostRecent().args[0]).toEqual(
+      jasmine.objectContaining({ everything: true, names: false }),
+    );
+    await push.turnOff();
+    user.set({ userId: 'bob' });
+    TestBed.tick();
+    await settle();
+    await push.turnOn();
+    expect(api.pushControllerTurnOn.calls.mostRecent().args[0]).toEqual(
+      jasmine.objectContaining({ everything: false, names: true }),
+    );
+  });
+
+  it('keeps names hidden after a new sign-in', async () => {
+    rememberTold({ user: 'ada', browser: 'old', everything: false, names: false });
+    await start();
+    expect(api.pushControllerTurnOn.calls.mostRecent().args[0]).toEqual(
+      jasmine.objectContaining({ names: false }),
+    );
   });
 
   it('leaves everything as it was when the person says no', async () => {

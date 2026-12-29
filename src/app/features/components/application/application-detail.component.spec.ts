@@ -13,6 +13,7 @@ import { ApplicationSnapshotsService } from '../../service/application-snapshots
 import { ApplicationService } from '../../service/application.service';
 import { CrashDiagnosesService } from '../../service/crash-diagnoses.service';
 import { ApplicationDetailComponent } from './application-detail.component';
+import { NotifyChoicesService } from '../../../core/services/notify-choices.service';
 
 describe('the head of an application', () => {
   const app = { id: 'a1', name: 'orders-db', status: 'running', category: 'user', replicas: 1 };
@@ -29,6 +30,7 @@ describe('the head of an application', () => {
       providers: [
         provideRouter([]),
         { provide: ActivatedRoute, useValue: { snapshot, paramMap: NEVER } },
+        { provide: NotifyChoicesService, useValue: { available: () => false } },
         {
           provide: ApplicationService,
           useValue: {

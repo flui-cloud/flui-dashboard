@@ -1,3 +1,4 @@
+import { NotifyChoicesService } from '../../../core/services/notify-choices.service';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, ActivatedRoute, Router, convertToParamMap } from '@angular/router';
@@ -94,6 +95,7 @@ describe('AppRecapComponent', () => {
       imports: [AppRecapComponent],
       providers: [
         provideRouter([]),
+        { provide: NotifyChoicesService, useValue: { available: () => true } },
         {
           provide: ActivatedRoute,
           useValue: {

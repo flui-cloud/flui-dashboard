@@ -101,6 +101,19 @@
   text-decoration: none;
   cursor: pointer;
 }
+.fa-with-act {
+  display: flex;
+  align-items: center;
+}
+.fa-with-act > .fa-line {
+  flex: 1;
+  min-width: 0;
+}
+.fa-with-act > .fa-round {
+  flex: none;
+  margin-right: -10px;
+  color: var(--fa-muted);
+}
 .fa-line--tall {
   min-height: 72px;
 }
