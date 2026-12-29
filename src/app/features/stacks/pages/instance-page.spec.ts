@@ -196,7 +196,7 @@ describe('the page of a temporary instance', () => {
         error: null,
       },
     });
-    expect(text()).toContain('45% · Not running yet: db');
+    expect(text()).toContain('45% · Waiting for: db');
   });
 
   it('starts again on data that needs a check only once somebody says it is good', async () => {

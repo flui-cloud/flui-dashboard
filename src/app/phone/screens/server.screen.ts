@@ -8,7 +8,7 @@ import { ServerMetricsHistoryDto } from '../../core/api/model/serverMetricsHisto
 import { poll } from '../../core/state/poll';
 import { ToastService } from '../../shared/services/toast.service';
 import { FlIcon } from '../../ui/primitives/icon';
-import { ChatStarter } from '../model/chat-starter';
+import { ChatStarter } from '../../features/service/chat-starter';
 import { appLink } from '../model/condition';
 import { NowStore } from '../model/now.store';
 import { sayPercent } from '../model/usual';

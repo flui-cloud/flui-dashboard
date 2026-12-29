@@ -8,7 +8,7 @@ import { ApplicationService } from '../../features/service/application.service';
 import { ToastService } from '../../shared/services/toast.service';
 import { ConfirmService } from '../../ui/overlays/confirm';
 import { AppMeasures } from '../model/app-measures';
-import { ChatStarter } from '../model/chat-starter';
+import { ChatStarter } from '../../features/service/chat-starter';
 import { AppScreen } from './app.screen';
 import { CopiesScreen } from './copies.screen';
 import { NotifyChoicesService } from '../../core/services/notify-choices.service';

@@ -48,6 +48,7 @@ import {
   lucideTriangleAlert,
   lucideUsers,
   lucideWrench,
+  lucideX,
 } from '@ng-icons/lucide';
 
 export const WORKSPACE_ICONS = provideIcons({
@@ -99,4 +100,5 @@ export const WORKSPACE_ICONS = provideIcons({
   lucideTriangleAlert,
   lucideUsers,
   lucideWrench,
+  lucideX,
 });

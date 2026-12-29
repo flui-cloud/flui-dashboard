@@ -1,6 +1,8 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { IntroHelp } from '../../features/introductions/intro-help';
+import { IntroStage } from '../../features/introductions/intro-stage';
 import { StackAccess } from '../../features/stacks/data/stack-access';
 import { IMPORT_STACK_LINK, NEW_STACK_LINK } from '../../features/stacks/data/stack-links';
 import { FlIcon } from '../../ui/primitives/icon';
@@ -17,11 +19,19 @@ function noteOf({ stack }: AppNow, project: string | undefined): string {
 
 @Component({
   selector: 'app-apps-screen',
-  imports: [NgTemplateOutlet, RouterLink, FlIcon, PhoneBar],
+  imports: [NgTemplateOutlet, RouterLink, FlIcon, IntroHelp, IntroStage, PhoneBar],
   providers: [PHONE_ICONS],
   host: { class: 'fa-screen' },
   template: `
+    <ng-template #first>
+      <a class="fa-btn fa-btn--grow" routerLink="/apps/deploy/new" data-testid="deploy"
+        ><fl-icon name="lucidePlus" [size]="20" />Deploy an app</a
+      >
+    </ng-template>
     <app-bar title="Apps" back="/monitor">
+      @if (!nothingYet()) {
+        <app-intro-help section="applications" [action]="first" />
+      }
       <button
         type="button"
         class="fa-round"
@@ -104,12 +114,29 @@ function noteOf({ stack }: AppNow, project: string | undefined): string {
             <ng-container [ngTemplateOutlet]="importing" />
           </ul>
         }
+      } @else if (nothingYet()) {
+        <app-intro-stage section="applications" [titled]="false" [action]="first" />
+        @if (stacks.mayCreate() && stacks.mayImport()) {
+          <ul class="fa-list" aria-label="Stacks">
+            <ng-container [ngTemplateOutlet]="importing" />
+          </ul>
+        }
       } @else {
         <div class="fa-empty">
           <span class="fa-disc fa-disc--large fa-disc--soft"
-            ><fl-icon [name]="words() ? 'lucideSearch' : 'lucideRocket'" [size]="32"
+            ><fl-icon name="lucideSearch" [size]="32"
           /></span>
-          <h2 class="fa-empty__title">{{ words() ? 'Nothing found' : 'No apps yet' }}</h2>
+          <h2 class="fa-empty__title">{{ noneTitle() }}</h2>
+          @if (!words() && now.picked()) {
+            <button
+              type="button"
+              class="fa-btn"
+              (click)="now.project.set(null)"
+              data-testid="every-project"
+            >
+              Show all projects
+            </button>
+          }
         </div>
         @if (stacks.mayCreate() && stacks.mayImport() && !words()) {
           <ul class="fa-list" aria-label="Stacks">
@@ -118,12 +145,8 @@ function noteOf({ stack }: AppNow, project: string | undefined): string {
         }
       }
     </div>
-    @if (now.ready() && !words()) {
-      <div class="fa-foot">
-        <a class="fa-btn fa-btn--grow" routerLink="/apps/deploy/new" data-testid="deploy"
-          ><fl-icon name="lucidePlus" [size]="20" />Deploy an app</a
-        >
-      </div>
+    @if (now.ready() && !words() && !nothingYet()) {
+      <div class="fa-foot"><ng-container [ngTemplateOutlet]="first" /></div>
     }
     <ng-template #importing>
       @if (stacks.mayImport()) {
@@ -162,6 +185,13 @@ export class AppsScreen {
         (a, b) =>
           FIRST.indexOf(a.condition) - FIRST.indexOf(b.condition) || a.name.localeCompare(b.name),
       );
+  });
+
+  protected readonly nothingYet = computed(() => !this.words() && this.now.nothingYet());
+  protected readonly noneTitle = computed(() => {
+    if (this.words()) return 'Nothing found';
+    const project = this.now.picked();
+    return project ? `No apps in ${project.name}` : 'No apps you can see';
   });
 
   constructor() {

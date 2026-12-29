@@ -38,9 +38,9 @@ export class NowStore {
 
   readonly project = storedSignal<string | null>('phone-project', null);
   readonly projects = this.projectList.projects;
-  readonly projectName = computed(
-    () => this.projects().find((p) => p.id === this.project())?.name ?? 'All projects',
-  );
+  /** The project that was picked, unless it is gone. */
+  readonly picked = computed(() => this.projects().find((p) => p.id === this.project()) ?? null);
+  readonly projectName = computed(() => this.picked()?.name ?? 'All projects');
 
   private readonly late = computed(() => this.failed() || this.applications.unanswered() > 0);
   readonly unread = computed(() => this.late() && !this.apps().length);
@@ -64,16 +64,25 @@ export class NowStore {
     () => this.read() && (this.rest() !== 'coming' || this.waited() || this.troubles().length > 0),
   );
 
-  readonly apps = computed(() => this.nowOf(this.applications.applicationGroups()));
+  private readonly everyApp = computed(() => this.nowOf(this.applications.applicationGroups()));
+  /** Of the project that was picked, when one was. */
+  readonly apps = computed(() => this.ofPicked(this.everyApp()));
   /** The same as a list shows them: a stack is one of them. */
-  readonly listed = computed(() => this.nowOf(this.applications.listedGroups()));
+  readonly listed = computed(() => this.ofPicked(this.nowOf(this.applications.listedGroups())));
+  /** Nothing in any project, and every cluster said so. */
+  readonly nothingYet = computed(
+    () => this.read() && !this.late() && !this.applications.refused() && !this.everyApp().length,
+  );
 
   private nowOf(groups: readonly AppGroupView[]): AppNow[] {
-    const project = this.projects().some((p) => p.id === this.project()) ? this.project() : null;
     return groups
       .filter((g) => g.category !== 'system' && getGroupKind(g) !== 'SYSTEM')
-      .map((g) => appNow(g, this.slow()))
-      .filter((app) => !project || app.projectId === project);
+      .map((g) => appNow(g, this.slow()));
+  }
+
+  private ofPicked(apps: AppNow[]): AppNow[] {
+    const project = this.picked()?.id;
+    return apps.filter((app) => !project || app.projectId === project);
   }
   readonly servers = computed(() => this.installation.now()?.nodes ?? []);
   readonly troubles = computed(() =>

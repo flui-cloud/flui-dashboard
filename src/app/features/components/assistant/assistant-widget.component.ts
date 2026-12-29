@@ -4,12 +4,14 @@ import {
   OnInit,
   afterNextRender,
   computed,
+  effect,
   inject,
   signal,
   viewChild,
 } from '@angular/core';
 import { provideIcons } from '@ng-icons/core';
 import { lucideBot, lucideChevronLeft, lucideX } from '@ng-icons/lucide';
+import { AskFlui } from '../../service/ask-flui.service';
 import { AssistantChatService } from '../../service/assistant.service';
 import { InferenceSettingsService } from '../../service/inference-settings.service';
 import { AssistantModelSelectionService } from '../../service/assistant-model-selection.service';
@@ -179,6 +181,14 @@ export class AssistantWidgetComponent implements OnInit {
 
   constructor() {
     afterNextRender(() => this.ready.set(true));
+    const { asked } = inject(AskFlui);
+    let seen = asked();
+    effect(() => {
+      if (asked() === seen) return;
+      seen = asked();
+      this.showHistory.set(false);
+      this.open();
+    });
   }
 
   ngOnInit(): void {
@@ -188,12 +198,15 @@ export class AssistantWidgetComponent implements OnInit {
   }
 
   toggle(): void {
-    this.expanded.update((v) => !v);
-    if (this.expanded()) {
-      this.hasOpened.set(true);
-      setTimeout(() => this.thread()?.toEnd());
-      setTimeout(() => this.focusPanel());
-    }
+    if (this.expanded()) this.expanded.set(false);
+    else this.open();
+  }
+
+  private open(): void {
+    this.expanded.set(true);
+    this.hasOpened.set(true);
+    setTimeout(() => this.thread()?.toEnd());
+    setTimeout(() => this.focusPanel());
   }
 
   private focusPanel(): void {

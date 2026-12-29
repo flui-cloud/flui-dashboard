@@ -14,7 +14,7 @@ import { PlatformUpdateService } from '../../features/service/platform-update.se
 import { userBadge } from '../../layout/console/user-badge';
 import { ToastService } from '../../shared/services/toast.service';
 import { FlIcon } from '../../ui/primitives/icon';
-import { ChatStarter } from '../model/chat-starter';
+import { ChatStarter } from '../../features/service/chat-starter';
 import { PhoneBar } from '../ui/bar';
 import { PHONE_ICONS } from '../ui/icons';
 

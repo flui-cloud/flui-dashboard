@@ -8,6 +8,8 @@ import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { AuthService as ApiAuthService } from '../../../core/api/api/auth.service';
 import { PermissionService } from '../../../core/services/permission.service';
+import { AppConfigService } from '../../../core/services/app-config.service';
+import { AskFlui } from '../../service/ask-flui.service';
 import { AgentSkillService } from '../settings/agent-keys/agent-skill.service';
 import {
   ActivityScope,
@@ -103,6 +105,8 @@ describe('the agents section', () => {
       actors?: AgentIdentityActivity[];
       identities?: AgentIdentity[];
       identitiesFail?: boolean;
+      noKeys?: boolean;
+      authMode?: 'local' | 'oidc';
     } = {},
   ): Promise<void> => {
     cycle = jasmine.createSpyObj<AgentCycleService>('AgentCycleService', [
@@ -149,7 +153,7 @@ describe('the agents section', () => {
 
     keys = jasmine.createSpyObj<ApiAuthService>('ApiAuthService', ['apiKeysControllerListApiKeys']);
     keys.apiKeysControllerListApiKeys.and.returnValue(
-      of([{ id: 'k-1', name: "Dawit's MacBook" }]) as never,
+      of(opts.noKeys ? [] : [{ id: 'k-1', name: "Dawit's MacBook" }]) as never,
     );
 
     await TestBed.configureTestingModule({
@@ -161,6 +165,16 @@ describe('the agents section', () => {
         { provide: AgentCycleService, useValue: cycle },
         { provide: ApiAuthService, useValue: keys },
         { provide: CLOSE_TAB, useValue: closeTab },
+        { provide: AppConfigService, useValue: { authMode: opts.authMode ?? 'oidc' } },
+        {
+          provide: AskFlui,
+          useValue: {
+            ready: signal(true),
+            unable: signal(false),
+            busy: signal(false),
+            asked: signal(0),
+          },
+        },
         {
           provide: AgentSkillService,
           useValue: { skill: () => throwError(() => ({ status: 404 })) },
@@ -203,6 +217,42 @@ describe('the agents section', () => {
 
   beforeEach(() => latest.set([]));
   afterEach(() => TestBed.resetTestingModule());
+
+  describe('with no agent yet', () => {
+    it('says what the section is and how to connect one', async () => {
+      await build({ noKeys: true });
+      expect(find('introduction')?.textContent).toContain('Agents');
+      expect(find('ceiling')).toBeNull();
+      expect(find('unavailable')).toBeNull();
+    });
+
+    it('says so where no key can be issued', async () => {
+      await build({ noKeys: true, authMode: 'local' });
+      expect(find('unavailable')?.textContent).toContain('Agent keys need OIDC sign-in');
+    });
+
+    it('is not taken for empty when something is there or was not read', async () => {
+      const identity = { userId: 'u-2', userName: 'ci', fluiUserId: null } as AgentIdentity;
+      const something = [
+        { concessions: [CONCESSION] },
+        { proposals: [live()] },
+        { activity: [ACTED] },
+        { identities: [identity] },
+        { activityFails: true },
+        { proposalsFail: true },
+      ];
+      for (const opts of something) {
+        await build({ noKeys: true, ...opts });
+        expect(find('introduction')).withContext(Object.keys(opts)[0]).toBeNull();
+        TestBed.resetTestingModule();
+      }
+    });
+
+    it('still introduces the section to somebody who may not list identities', async () => {
+      await build({ noKeys: true, identitiesFail: true });
+      expect(find('introduction')).not.toBeNull();
+    });
+  });
 
   describe('the ceiling, stated first', () => {
     it('says an agent can never do more than you can', async () => {

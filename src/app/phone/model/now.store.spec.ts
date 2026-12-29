@@ -27,6 +27,8 @@ describe('how everything is right now', () => {
   let clusters: jasmine.Spy;
   const apps = signal<AppGroupView[]>([]);
   const unanswered = signal(0);
+  const kept = signal(false);
+  const projects = signal<{ id: string; name: string }[]>([]);
   const now = signal<InstallationNow | null>(null);
   const error = signal<string | null>(null);
   const refused = signal(false);
@@ -36,6 +38,8 @@ describe('how everything is right now', () => {
   beforeEach(() => {
     apps.set([app()]);
     unanswered.set(0);
+    kept.set(false);
+    projects.set([]);
     now.set(null);
     error.set(null);
     refused.set(false);
@@ -51,6 +55,7 @@ describe('how everything is right now', () => {
             applicationGroups: apps,
             listedGroups: apps,
             unanswered,
+            refused: kept,
             loadApplications: loading,
           },
         },
@@ -69,7 +74,7 @@ describe('how everything is right now', () => {
         },
         { provide: ApplicationTrafficService, useValue: {} },
         { provide: SandboxService, useValue: { guest } },
-        { provide: ProjectsService, useValue: { projects: signal([]) } },
+        { provide: ProjectsService, useValue: { projects, loadProjects: () => undefined } },
       ],
     });
     store = TestBed.inject(NowStore);
@@ -79,6 +84,32 @@ describe('how everything is right now', () => {
     now.set({ nodes: [] } as unknown as InstallationNow);
     needs.set('ready');
   };
+
+  it('is empty only when every cluster said it has nothing', async () => {
+    expect(store.nothingYet()).toBeFalse();
+    apps.set([]);
+    expect(store.nothingYet()).toBeFalse();
+    await store.load();
+    expect(store.nothingYet()).toBeTrue();
+    unanswered.set(1);
+    expect(store.nothingYet()).toBeFalse();
+    unanswered.set(0);
+    kept.set(true);
+    expect(store.nothingYet()).toBeFalse();
+  });
+
+  it('is not empty because the picked project is', async () => {
+    projects.set([{ id: 'p1', name: 'Web' }]);
+    store.project.set('p1');
+    await store.load();
+    expect(store.apps()).toEqual([]);
+    expect(store.nothingYet()).toBeFalse();
+    expect(store.picked()?.name).toBe('Web');
+    projects.set([]);
+    expect(store.picked()).toBeNull();
+    expect(store.apps().length).toBe(1);
+    store.project.set(null);
+  });
 
   it('says everything is fine only when everything answered', async () => {
     await store.load();

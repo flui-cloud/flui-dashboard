@@ -19,7 +19,7 @@ import { AssistantModelSelectionService } from '../../features/service/assistant
 import { AssistantChatService, Decision } from '../../features/service/assistant.service';
 import { ConfirmService } from '../../ui/overlays/confirm';
 import { FlIcon } from '../../ui/primitives/icon';
-import { ChatStarter } from '../model/chat-starter';
+import { ChatStarter } from '../../features/service/chat-starter';
 import { NowStore } from '../model/now.store';
 import { sayDay } from '../model/words';
 import { PhoneMe } from '../ui/bar';

@@ -19,6 +19,8 @@ import { FlAlert } from '../../../ui/patterns/alert';
 import { FlEmptyState, FlLoadingState } from '../../../ui/patterns/states';
 import { FlButton } from '../../../ui/primitives/button';
 import { FlIcon } from '../../../ui/primitives/icon';
+import { IntroHelp } from '../../introductions/intro-help';
+import { IntroStage } from '../../introductions/intro-stage';
 import { ApplicationService } from '../../service/application.service';
 import { ClusterService } from '../../service/cluster.service';
 import { ProvidersService } from '../../service/providers.service';
@@ -87,88 +89,112 @@ import { AddScope, AddWorkloadMenuComponent } from './add-workload-menu.componen
     FlAlert,
     FlButton,
     FlIcon,
+    IntroHelp,
+    IntroStage,
     FlLoadingState,
     FlEmptyState,
   ],
   providers: [provideIcons({ lucideRefreshCw })],
   template: `
-    <div class="fl-page">
-      <fl-page-header [title]="pageTitle() + ' (' + listOwnGroups().length + ')'">
-        <span headerMeta data-testid="apps-summary">{{ summary() }}</span>
-        @if (isBackgroundRefreshing()) {
-          <span headerMeta class="text-fl-ink-muted">Syncing…</span>
-        }
-        <ng-container headerActions>
-          <button
-            flButton
-            type="button"
-            [iconOnly]="true"
-            aria-label="Refresh"
-            [disabled]="isLoading()"
-            (click)="refreshApplications()"
-          >
-            <fl-icon name="lucideRefreshCw" />
-          </button>
-          @if (addScope(); as scope) {
-            <app-add-workload-menu [scope]="scope" />
+    <ng-template #first>
+      <app-add-workload-menu [scope]="addScope()" [label]="firstLabel()" />
+    </ng-template>
+    <ng-template #again>
+      <button
+        type="button"
+        class="in-ghost"
+        [disabled]="isLoading()"
+        (click)="refreshApplications()"
+        data-testid="look-again"
+      >
+        <fl-icon name="lucideRefreshCw" [size]="14" />Refresh
+      </button>
+    </ng-template>
+
+    @if (introduces(); as section) {
+      <app-intro-stage [section]="section" [action]="first" [tools]="again" />
+    } @else {
+      <div class="fl-page">
+        <fl-page-header [title]="pageTitle() + ' (' + listOwnGroups().length + ')'">
+          @if (addScope(); as section) {
+            <app-intro-help headerStatus [section]="section" [action]="first" />
           }
-        </ng-container>
-      </fl-page-header>
-
-      @if (errorMessage() && !isLoading()) {
-        <fl-alert tone="error" title="Could not load the list">{{ errorMessage() }}</fl-alert>
-      }
-
-      @if (list() === 'applications') {
-        <app-applications-list-superseded />
-      }
-
-      <fl-panel [flush]="true">
-        <app-applications-list-toolbar
-          panelToolbar
-          [filters]="filtersState()"
-          [counts]="counts()"
-          [typeOptions]="typeOptions()"
-          [backupKnown]="coverageById() !== null"
-          [clusterOptions]="clusterOptions()"
-          [projectOptions]="projectOptions()"
-          [resultCount]="ownRows().length"
-          (filterChange)="updateFilter($event.field, $event.value)"
-        />
-        @if (isInitialLoading()) {
-          <fl-loading-state [rows]="5" />
-        } @else if (ownRows().length === 0) {
-          <fl-empty-state
-            [title]="emptyTitle()"
-            [body]="activeFiltersCount() > 0 ? 'Nothing matches these filters.' : emptySubtitle()"
-          >
-            @if (activeFiltersCount() > 0) {
-              <button flButton size="sm" type="button" (click)="clearFilters()">
-                Clear filters
-              </button>
-            } @else if (addScope(); as scope) {
+          <span headerMeta data-testid="apps-summary">{{ summary() }}</span>
+          @if (isBackgroundRefreshing()) {
+            <span headerMeta class="text-fl-ink-muted">Syncing…</span>
+          }
+          <ng-container headerActions>
+            <button
+              flButton
+              type="button"
+              [iconOnly]="true"
+              aria-label="Refresh"
+              [disabled]="isLoading()"
+              (click)="refreshApplications()"
+            >
+              <fl-icon name="lucideRefreshCw" />
+            </button>
+            @if (addScope(); as scope) {
               <app-add-workload-menu [scope]="scope" />
             }
-          </fl-empty-state>
-        } @else {
-          <app-applications-list-table
-            [rows]="ownRows()"
-            [nameHeader]="list() === 'data' ? 'Data store' : 'Application'"
-            [search]="filtersState().search"
+          </ng-container>
+        </fl-page-header>
+
+        @if (errorMessage() && !isLoading()) {
+          <fl-alert tone="error" title="Could not load the list">{{ errorMessage() }}</fl-alert>
+        }
+
+        @if (list() === 'applications') {
+          <app-applications-list-superseded />
+        }
+
+        <fl-panel [flush]="true">
+          <app-applications-list-toolbar
+            panelToolbar
+            [filters]="filtersState()"
+            [counts]="counts()"
+            [typeOptions]="typeOptions()"
+            [backupKnown]="coverageById() !== null"
+            [clusterOptions]="clusterOptions()"
+            [projectOptions]="projectOptions()"
+            [resultCount]="ownRows().length"
+            (filterChange)="updateFilter($event.field, $event.value)"
+          />
+          @if (isInitialLoading()) {
+            <fl-loading-state [rows]="5" />
+          } @else if (ownRows().length === 0) {
+            <fl-empty-state
+              [title]="emptyTitle()"
+              [body]="activeFiltersCount() > 0 ? 'Nothing matches these filters.' : emptySubtitle()"
+            >
+              @if (activeFiltersCount() > 0) {
+                <button flButton size="sm" type="button" (click)="clearFilters()">
+                  Clear filters
+                </button>
+              } @else if (addScope(); as scope) {
+                <app-add-workload-menu [scope]="scope" />
+              }
+            </fl-empty-state>
+          } @else {
+            <app-applications-list-table
+              [rows]="ownRows()"
+              [nameHeader]="list() === 'data' ? 'Data store' : 'Application'"
+              [search]="filtersState().search"
+              (open)="openRecap($event)"
+            />
+          }
+        </fl-panel>
+
+        @if (showcaseRows().length > 0) {
+          <app-applications-list-showcase
+            [rows]="showcaseRows()"
+            [readOnly]="showcaseReadOnly()"
+            [why]="showcaseWhy()"
             (open)="openRecap($event)"
           />
         }
-      </fl-panel>
-
-      @if (showcaseRows().length > 0) {
-        <app-applications-list-showcase
-          [rows]="showcaseRows()"
-          [readOnly]="showcaseReadOnly()"
-          [why]="showcaseWhy()"
-          (open)="openRecap($event)"
-        />
-      }
-    </div>
+      </div>
+    }
   `,
 })
 export class ApplicationsListComponent implements OnInit, OnDestroy {
@@ -208,8 +234,37 @@ export class ApplicationsListComponent implements OnInit, OnDestroy {
     const list = this.list();
     return list === 'system' ? null : list;
   });
-  emptyTitle = computed(() => this.copy().emptyTitle);
-  emptySubtitle = computed(() => this.copy().emptySubtitle);
+  protected readonly firstLabel = computed(() =>
+    this.list() === 'data' ? 'Add a data store' : 'Deploy an application',
+  );
+  /** Until it was read, and after a read that failed, a full list looks like an empty one. */
+  private readonly looked = signal(false);
+  protected readonly introduces = computed<AddScope>(() =>
+    !this.looked() ||
+    this.unanswered() ||
+    this.refused() ||
+    this.errorMessage() ||
+    this.listGroups().length ||
+    this.activeFiltersCount()
+      ? null
+      : this.addScope(),
+  );
+  private readonly unanswered = this.appService.unanswered;
+  private readonly refused = this.appService.refused;
+  emptyTitle = computed(() =>
+    this.unanswered()
+      ? 'Not every cluster answered'
+      : this.refused()
+        ? 'Nothing you can see here'
+        : this.copy().emptyTitle,
+  );
+  emptySubtitle = computed(() =>
+    this.unanswered()
+      ? 'What runs there cannot be shown now.'
+      : this.refused()
+        ? 'Your access does not cover every cluster.'
+        : this.copy().emptySubtitle,
+  );
 
   allGroups = this.appService.listedGroups;
 
@@ -412,6 +467,7 @@ export class ApplicationsListComponent implements OnInit, OnDestroy {
     } catch (error) {
       console.error('Failed to refresh applications:', error);
     }
+    this.looked.set(!this.errorMessage());
     void this.fleet.loadCoverage();
     void this.loadUsage();
   }

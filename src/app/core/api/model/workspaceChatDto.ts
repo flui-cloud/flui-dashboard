@@ -32,6 +32,10 @@ export interface WorkspaceChatDto {
      * Its last turn ended with something wrong.
      */
     failed: boolean;
+    /**
+     * Its owner stopped its last turn.
+     */
+    stopped: boolean;
     updatedAt: string;
 }
 export namespace WorkspaceChatDto {

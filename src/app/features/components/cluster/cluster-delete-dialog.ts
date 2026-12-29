@@ -56,9 +56,9 @@ export function lockedOnceGivenBack(view: SshAccessView | null): string[] {
         <div class="fl-dialog__body">
           @if (ownServers()) {
             <p data-testid="give-back-summary">
-              This removes the cluster and everything running on it. Your servers stay yours: Flui
-              gives each one back, cleared of the cluster and of Flui's own access. Your keys, users
-              and packages stay.
+              This removes the cluster and everything on it, Workspaces and their files included.
+              Your servers stay yours: Flui gives each one back, cleared of the cluster and of
+              Flui's own access. Your keys, users and packages stay.
             </p>
             @if (locked().length > 0) {
               <p class="text-fl-warning" data-testid="give-back-locked">
@@ -68,7 +68,8 @@ export function lockedOnceGivenBack(view: SshAccessView | null): string[] {
             }
           } @else {
             <p>
-              This removes the cluster, its nodes and everything running on it. It cannot be undone.
+              This removes the cluster, its nodes and everything on it, Workspaces and their files
+              included. It cannot be undone.
             </p>
           }
           @if (instances(); as held) {

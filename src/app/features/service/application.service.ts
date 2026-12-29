@@ -160,7 +160,11 @@ export function aggregateStatus(statuses: ApplicationStatus[]): ApplicationStatu
 
 /** Not allowed, or no longer there: asking again changes nothing. */
 function isRefusal(error: unknown): boolean {
-  return [403, 404].includes((error as { status?: number } | null)?.status ?? 0);
+  return [403, 404].includes(statusOf(error));
+}
+
+function statusOf(error: unknown): number {
+  return (error as { status?: number } | null)?.status ?? 0;
 }
 
 function bundleMetaOf(group: ApplicationGroupDto): { installId: string; meta: BundleMeta } | null {
@@ -200,6 +204,9 @@ export class ApplicationService {
   /** Clusters whose applications could not be read: what is listed for them is what was known. */
   private readonly _unanswered = signal(0);
   readonly unanswered = this._unanswered.asReadonly();
+  private readonly _refused = signal(false);
+  /** Some cluster would not say what runs there: what is listed may not be everything. */
+  readonly refused = this._refused.asReadonly();
   private readonly bundleMeta = signal<Record<string, BundleMeta>>({});
   private readonly stackRecords = signal<StackRecord[]>([]);
   private readonly selectedApplicationSignal = signal<Application | null>(null);
@@ -404,10 +411,14 @@ export class ApplicationService {
       const meta: Record<string, BundleMeta> = {};
       const stacks: StackRecord[] = [];
       let unanswered = 0;
+      let refused = false;
       for (const [index, result] of results.entries()) {
         const askedCluster = validClusters[index].id!;
         if (result.status === 'rejected') {
-          if (isRefusal(result.reason)) continue;
+          if (isRefusal(result.reason)) {
+            if (statusOf(result.reason) === 403) refused = true;
+            continue;
+          }
           unanswered++;
           const known = this.applicationsList().filter((a) => a.clusterId === askedCluster);
           allApps.push(...known);
@@ -426,6 +437,7 @@ export class ApplicationService {
       }
       this.bundleMeta.set(meta);
       this.stackRecords.set(stacks);
+      this._refused.set(refused);
       if (refresh || unanswered) this._unanswered.set(unanswered);
 
       const filtered = allApps.filter(

@@ -46,6 +46,7 @@ export function catalogQueryFor(scope: AddScope): Record<string, string> {
       [cdkMenuTriggerFor]="menu"
       [cdkMenuPosition]="[
         { originX: 'end', originY: 'bottom', overlayX: 'end', overlayY: 'top', offsetY: 4 },
+        { originX: 'end', originY: 'top', overlayX: 'end', overlayY: 'bottom', offsetY: -4 },
       ]"
       data-testid="add-workload"
     >
@@ -73,7 +74,7 @@ export function catalogQueryFor(scope: AddScope): Record<string, string> {
           data-testid="add-from-catalog"
         >
           <fl-icon name="lucideStore" [size]="14" />
-          Install from the catalog
+          Install from the App catalog
         </button>
         @if (scope() === 'applications' && stacks.mayCreate()) {
           <div class="fl-menu__sep" role="separator"></div>

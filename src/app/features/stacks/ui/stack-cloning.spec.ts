@@ -56,7 +56,13 @@ describe('a permanent copy on its way', () => {
   it('says how far it is', async () => {
     await render(async () => testClone());
     expect(text()).toContain('Being made as a copy of Shop');
-    expect(text()).toContain('40% · Not running yet: api');
+    expect(text()).toContain('40% · Waiting for: api');
+  });
+
+  it('leaves the figure out while only data is copied', async () => {
+    await render(async () => testClone({ progress: 0, waitingFor: ['the data of "db"'] }));
+    expect(text()).toContain('Waiting for: the data of "db"');
+    expect(text()).not.toContain('0%');
   });
 
   it('repeats why it stopped, and goes on', async () => {

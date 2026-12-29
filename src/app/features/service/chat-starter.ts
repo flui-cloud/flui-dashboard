@@ -1,7 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { AssistantModelSelectionService } from '../../features/service/assistant-model-selection.service';
-import { AssistantChatService } from '../../features/service/assistant.service';
-import { InferenceSettingsService } from '../../features/service/inference-settings.service';
+import { AssistantModelSelectionService } from './assistant-model-selection.service';
+import { AssistantChatService } from './assistant.service';
+import { InferenceSettingsService } from './inference-settings.service';
 
 /** A question asked from outside the chat, by somebody touching a button. */
 @Injectable({ providedIn: 'root' })
@@ -12,6 +12,7 @@ export class ChatStarter {
   private looking = false;
 
   private readonly looked = signal(false);
+  private readonly tried = signal(false);
 
   /** Whether there is a model is known only once it was read. */
   readonly known = this.looked.asReadonly();
@@ -19,6 +20,12 @@ export class ChatStarter {
     () =>
       this.inference.configuredProviders().length > 0 || this.inference.connections().length > 0,
   );
+
+  /** Asked once already, and no model is known. */
+  readonly unable = computed(() => this.tried() && !this.ready());
+
+  /** One answer at a time: a question asked meanwhile would be lost. */
+  readonly busy = computed(() => this.chat.sending());
 
   constructor() {
     void this.look();
@@ -33,6 +40,7 @@ export class ChatStarter {
       this.inference.loadConnections(),
     ]);
     this.looking = false;
+    this.tried.set(true);
     this.looked.set(answers.every(Boolean));
   }
 

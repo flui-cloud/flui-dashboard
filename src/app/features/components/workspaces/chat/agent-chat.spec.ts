@@ -223,6 +223,25 @@ describe('The page of a conversation', () => {
     });
   });
 
+  it('shows a no with its mark, and that it was stopped', async () => {
+    await show();
+    await open(
+      {
+        type: 'ask',
+        id: 'q',
+        n: 1,
+        title: 'Run it',
+        choices: [{ id: 'n', label: 'Deny', kind: 'deny' }],
+      },
+      { type: 'answered', id: 'q', n: 2, choice: 'n' },
+      { type: 'stopped', n: 3 },
+      { type: 'state', state: 'idle', stopped: true },
+    );
+    expect(find('answered')!.textContent).toContain('Deny');
+    expect(find('answered')!.querySelector('svg')).not.toBeNull();
+    expect(find('state')!.textContent).toContain('Stopped');
+  });
+
   it('keeps in sight one deleted elsewhere, and takes nothing more for it', async () => {
     await show();
     await open({ type: 'you', id: 'a', n: 1, text: 'fix it' }, { type: 'state', state: 'idle' });

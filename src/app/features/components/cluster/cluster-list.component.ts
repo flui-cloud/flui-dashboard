@@ -4,6 +4,8 @@ import { Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { provideIcons } from '@ng-icons/core';
 import { lucidePlus, lucideRefreshCw, lucideSearch } from '@ng-icons/lucide';
+import { IntroHelp } from '../../introductions/intro-help';
+import { IntroStage } from '../../introductions/intro-stage';
 import { ClusterService } from '../../service/cluster.service';
 import { ProvidersService } from '../../service/providers.service';
 import { onOwnServer, providerLabel } from './cluster-overview-view';
@@ -69,205 +71,236 @@ const STATUS_FILTERS = [
     FlTag,
     FlButton,
     FlIcon,
+    IntroHelp,
+    IntroStage,
     ClusterDeleteDialog,
   ],
   providers: [provideIcons({ lucidePlus, lucideRefreshCw, lucideSearch })],
   template: `
-    <div class="fl-page">
-      <fl-page-header [title]="'Clusters (' + allClusters().length + ')'">
-        <span headerMeta>Kubernetes clusters across your providers</span>
-        <ng-container headerActions>
-          <button
-            flButton
-            type="button"
-            [iconOnly]="true"
-            aria-label="Refresh"
-            title="Refresh"
-            [disabled]="isLoading()"
-            (click)="refreshClusters()"
-          >
-            <fl-icon name="lucideRefreshCw" />
-          </button>
-          <button
-            flButton="primary"
-            type="button"
-            [appReadOnlySection]="CLUSTER_SECTION_KEYS"
-            data-testid="cluster-create"
-            (click)="createNewCluster()"
-          >
-            <fl-icon name="lucidePlus" />
-            Create cluster
-          </button>
-        </ng-container>
-      </fl-page-header>
+    <ng-template #first>
+      <button
+        flButton="primary"
+        type="button"
+        [appReadOnlySection]="CLUSTER_SECTION_KEYS"
+        data-testid="cluster-create"
+        (click)="createNewCluster()"
+      >
+        <fl-icon name="lucidePlus" />
+        Create cluster
+      </button>
+    </ng-template>
+    <ng-template #again>
+      <button
+        type="button"
+        class="in-ghost"
+        [disabled]="isLoading()"
+        (click)="refreshClusters()"
+        data-testid="look-again"
+      >
+        <fl-icon name="lucideRefreshCw" [size]="14" />Refresh
+      </button>
+    </ng-template>
 
-      @if (errorMessage() && !isLoading()) {
-        <fl-alert tone="error" title="Could not load the clusters">{{ errorMessage() }}</fl-alert>
-      }
-
-      <fl-panel [flush]="true">
-        <div
-          panelToolbar
-          class="fl-toolbar"
-          [class.fl-not-on-phone]="allClusters().length <= FEW"
-          role="toolbar"
-          aria-label="Filters"
-        >
-          <div class="fl-toolbar__group">
-            <label class="fl-input">
-              <fl-icon name="lucideSearch" [size]="14" />
-              <span class="fl-sr">Search</span>
-              <input
-                type="search"
-                placeholder="Search by name"
-                aria-label="Search clusters"
-                [ngModel]="filtersState().search"
-                (ngModelChange)="updateFilter('search', $event)"
-              />
-            </label>
-            <span class="fl-select-wrap">
-              <select
-                class="fl-select fl-select--sm"
-                aria-label="Provider"
-                [ngModel]="filtersState().provider"
-                (ngModelChange)="updateFilter('provider', $event)"
-              >
-                <option value="">Provider: All</option>
-                @for (p of availableProviders(); track p.id) {
-                  <option [value]="p.id">{{ p.displayName }}</option>
-                }
-              </select>
-            </span>
-            <span class="fl-select-wrap">
-              <select
-                class="fl-select fl-select--sm"
-                aria-label="Status"
-                [ngModel]="filtersState().status"
-                (ngModelChange)="updateFilter('status', $event)"
-              >
-                <option value="">Status: All</option>
-                @for (o of statusOptions; track o.value) {
-                  <option [value]="o.value">{{ o.label }}</option>
-                }
-              </select>
-            </span>
-            <label class="fl-input">
-              <span class="fl-sr">Region</span>
-              <input
-                type="search"
-                placeholder="Region"
-                aria-label="Filter by region"
-                [ngModel]="filtersState().region"
-                (ngModelChange)="updateFilter('region', $event)"
-              />
-            </label>
-          </div>
-          <div class="fl-toolbar__group">
-            <span class="fl-toolbar__info"
-              >{{ filteredClusters().length }}
-              {{ filteredClusters().length === 1 ? 'cluster' : 'clusters' }}</span
+    @if (nothingYet()) {
+      <app-intro-stage section="clusters" [action]="first" [tools]="again" />
+    } @else {
+      <div class="fl-page">
+        <fl-page-header [title]="'Clusters (' + allClusters().length + ')'">
+          <app-intro-help headerStatus section="clusters" [action]="first" />
+          <span headerMeta>Kubernetes clusters across your providers</span>
+          <ng-container headerActions>
+            <button
+              flButton
+              type="button"
+              [iconOnly]="true"
+              aria-label="Refresh"
+              title="Refresh"
+              [disabled]="isLoading()"
+              (click)="refreshClusters()"
             >
-          </div>
-        </div>
+              <fl-icon name="lucideRefreshCw" />
+            </button>
+            <button
+              flButton="primary"
+              type="button"
+              [appReadOnlySection]="CLUSTER_SECTION_KEYS"
+              data-testid="cluster-create"
+              (click)="createNewCluster()"
+            >
+              <fl-icon name="lucidePlus" />
+              Create cluster
+            </button>
+          </ng-container>
+        </fl-page-header>
 
-        @if (isLoading() && allClusters().length === 0) {
-          <fl-loading-state [rows]="4" />
-        } @else if (filteredClusters().length === 0) {
-          <fl-empty-state
-            [title]="activeFiltersCount() > 0 ? 'No matching clusters' : 'No clusters yet'"
-            [body]="
-              activeFiltersCount() > 0
-                ? 'Nothing matches these filters.'
-                : 'Create a cluster on one of your providers to start deploying.'
-            "
-          >
-            @if (activeFiltersCount() > 0) {
-              <button flButton size="sm" type="button" (click)="clearFilters()">
-                Clear filters
-              </button>
-            } @else {
-              <button
-                flButton="primary"
-                size="sm"
-                type="button"
-                [appReadOnlySection]="CLUSTER_SECTION_KEYS"
-                (click)="createNewCluster()"
-              >
-                Create cluster
-              </button>
-            }
-          </fl-empty-state>
-        } @else {
-          <div class="fl-table-wrap">
-            <table flTable density="dense" data-testid="cluster-table">
-              <thead>
-                <tr>
-                  <th scope="col">Cluster</th>
-                  <th scope="col">Status</th>
-                  <th scope="col">Provider</th>
-                  <th scope="col">Region</th>
-                  <th scope="col" class="is-num">Nodes</th>
-                  <th scope="col">Version</th>
-                  <th scope="col" class="is-num">Created</th>
-                  <th scope="col" class="is-fit"><span class="fl-sr">Actions</span></th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (cluster of filteredClusters(); track cluster.id) {
-                  @let st = statusOf(cluster);
-                  @let deleting = cluster.status === ClusterStatus.DELETING;
-                  <tr [attr.data-testid]="'cluster-row-' + cluster.id">
-                    <td class="fl-cell-name">
-                      @if (deleting) {
-                        <span>{{ cluster.name }}</span>
-                      } @else {
-                        <a class="fl-link" [routerLink]="['/cluster', cluster.id]">{{
-                          cluster.name
-                        }}</a>
-                      }
-                      @if (managedByCli(cluster)) {
-                        <fl-tag class="ml-2">{{
-                          cluster.clusterType === 'observability' ? 'observability' : 'control'
-                        }}</fl-tag>
-                      }
-                    </td>
-                    <td>
-                      <fl-status
-                        [tone]="st.tone"
-                        [label]="
-                          deletionProgress()[cluster.id!] !== undefined
-                            ? st.label + ' ' + deletionProgress()[cluster.id!] + '%'
-                            : st.label
-                        "
-                      />
-                    </td>
-                    <td>{{ getProviderLabel(cluster.provider) }}</td>
-                    <td class="fl-mono">{{ regionLabel(cluster) }}</td>
-                    <td class="is-num">{{ cluster.nodeCount ?? '—' }}</td>
-                    <td class="fl-mono">{{ cluster.version || '—' }}</td>
-                    <td class="is-num">
-                      {{ cluster.createdAt ? formatDate(cluster.createdAt) : '—' }}
-                    </td>
-                    <td class="is-fit">
-                      <fl-actions-menu
-                        *fluiCan="'cluster:destroy'"
-                        label="Cluster actions"
-                        [compact]="true"
-                        [items]="rowActions"
-                        [appReadOnlySection]="CLUSTER_SECTION_KEYS"
-                        [class.hidden]="deleting || managedByCli(cluster)"
-                        [attr.data-testid]="'cluster-actions-' + cluster.id"
-                        (action)="confirmDelete(cluster)"
-                      />
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
+        @if (errorMessage() && !isLoading()) {
+          <fl-alert tone="error" title="Could not load the clusters">{{ errorMessage() }}</fl-alert>
         }
-      </fl-panel>
-    </div>
+
+        <fl-panel [flush]="true">
+          <div
+            panelToolbar
+            class="fl-toolbar"
+            [class.fl-not-on-phone]="allClusters().length <= FEW"
+            role="toolbar"
+            aria-label="Filters"
+          >
+            <div class="fl-toolbar__group">
+              <label class="fl-input">
+                <fl-icon name="lucideSearch" [size]="14" />
+                <span class="fl-sr">Search</span>
+                <input
+                  type="search"
+                  placeholder="Search by name"
+                  aria-label="Search clusters"
+                  [ngModel]="filtersState().search"
+                  (ngModelChange)="updateFilter('search', $event)"
+                />
+              </label>
+              <span class="fl-select-wrap">
+                <select
+                  class="fl-select fl-select--sm"
+                  aria-label="Provider"
+                  [ngModel]="filtersState().provider"
+                  (ngModelChange)="updateFilter('provider', $event)"
+                >
+                  <option value="">Provider: All</option>
+                  @for (p of availableProviders(); track p.id) {
+                    <option [value]="p.id">{{ p.displayName }}</option>
+                  }
+                </select>
+              </span>
+              <span class="fl-select-wrap">
+                <select
+                  class="fl-select fl-select--sm"
+                  aria-label="Status"
+                  [ngModel]="filtersState().status"
+                  (ngModelChange)="updateFilter('status', $event)"
+                >
+                  <option value="">Status: All</option>
+                  @for (o of statusOptions; track o.value) {
+                    <option [value]="o.value">{{ o.label }}</option>
+                  }
+                </select>
+              </span>
+              <label class="fl-input">
+                <span class="fl-sr">Region</span>
+                <input
+                  type="search"
+                  placeholder="Region"
+                  aria-label="Filter by region"
+                  [ngModel]="filtersState().region"
+                  (ngModelChange)="updateFilter('region', $event)"
+                />
+              </label>
+            </div>
+            <div class="fl-toolbar__group">
+              <span class="fl-toolbar__info"
+                >{{ filteredClusters().length }}
+                {{ filteredClusters().length === 1 ? 'cluster' : 'clusters' }}</span
+              >
+            </div>
+          </div>
+
+          @if (isLoading() && allClusters().length === 0) {
+            <fl-loading-state [rows]="4" />
+          } @else if (filteredClusters().length === 0) {
+            <fl-empty-state
+              [title]="activeFiltersCount() > 0 ? 'No matching clusters' : 'No clusters yet'"
+              [body]="
+                activeFiltersCount() > 0
+                  ? 'Nothing matches these filters.'
+                  : 'Create a cluster on one of your providers to start deploying.'
+              "
+            >
+              @if (activeFiltersCount() > 0) {
+                <button flButton size="sm" type="button" (click)="clearFilters()">
+                  Clear filters
+                </button>
+              } @else {
+                <button
+                  flButton="primary"
+                  size="sm"
+                  type="button"
+                  [appReadOnlySection]="CLUSTER_SECTION_KEYS"
+                  (click)="createNewCluster()"
+                >
+                  Create cluster
+                </button>
+              }
+            </fl-empty-state>
+          } @else {
+            <div class="fl-table-wrap">
+              <table flTable density="dense" data-testid="cluster-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Cluster</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Provider</th>
+                    <th scope="col">Region</th>
+                    <th scope="col" class="is-num">Nodes</th>
+                    <th scope="col">Version</th>
+                    <th scope="col" class="is-num">Created</th>
+                    <th scope="col" class="is-fit"><span class="fl-sr">Actions</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (cluster of filteredClusters(); track cluster.id) {
+                    @let st = statusOf(cluster);
+                    @let deleting = cluster.status === ClusterStatus.DELETING;
+                    <tr [attr.data-testid]="'cluster-row-' + cluster.id">
+                      <td class="fl-cell-name">
+                        @if (deleting) {
+                          <span>{{ cluster.name }}</span>
+                        } @else {
+                          <a class="fl-link" [routerLink]="['/cluster', cluster.id]">{{
+                            cluster.name
+                          }}</a>
+                        }
+                        @if (managedByCli(cluster)) {
+                          <fl-tag class="ml-2">{{
+                            cluster.clusterType === 'observability' ? 'observability' : 'control'
+                          }}</fl-tag>
+                        }
+                      </td>
+                      <td>
+                        <fl-status
+                          [tone]="st.tone"
+                          [label]="
+                            deletionProgress()[cluster.id!] !== undefined
+                              ? st.label + ' ' + deletionProgress()[cluster.id!] + '%'
+                              : st.label
+                          "
+                        />
+                      </td>
+                      <td>{{ getProviderLabel(cluster.provider) }}</td>
+                      <td class="fl-mono">{{ regionLabel(cluster) }}</td>
+                      <td class="is-num">{{ cluster.nodeCount ?? '—' }}</td>
+                      <td class="fl-mono">{{ cluster.version || '—' }}</td>
+                      <td class="is-num">
+                        {{ cluster.createdAt ? formatDate(cluster.createdAt) : '—' }}
+                      </td>
+                      <td class="is-fit">
+                        <fl-actions-menu
+                          *fluiCan="'cluster:destroy'"
+                          label="Cluster actions"
+                          [compact]="true"
+                          [items]="rowActions"
+                          [appReadOnlySection]="CLUSTER_SECTION_KEYS"
+                          [class.hidden]="deleting || managedByCli(cluster)"
+                          [attr.data-testid]="'cluster-actions-' + cluster.id"
+                          (action)="confirmDelete(cluster)"
+                        />
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </fl-panel>
+      </div>
+    }
 
     @if (showDeleteModal()) {
       <app-cluster-delete-dialog
@@ -365,6 +398,16 @@ export class ClusterListComponent implements OnInit, OnDestroy {
     return count;
   });
 
+  /** Until it was read, and after a read that failed, a full list looks like an empty one. */
+  private readonly looked = signal(false);
+  protected readonly nothingYet = computed(
+    () =>
+      this.looked() &&
+      !this.errorMessage() &&
+      !this.allClusters().length &&
+      !this.activeFiltersCount(),
+  );
+
   private readonly surfaceRevision = new ClusterListSurfaceRevision();
 
   readonly surface = computed(() => {
@@ -408,6 +451,7 @@ export class ClusterListComponent implements OnInit, OnDestroy {
     } catch (error) {
       console.error('Failed to load clusters:', error);
     }
+    this.looked.set(!this.errorMessage());
   }
 
   async refreshClusters() {
