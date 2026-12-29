@@ -135,7 +135,63 @@ const LINK = /https:\/\/[^\s"'<>`│┃|\\^{}]+/g;
  */
 export function linksIn(lines: readonly string[], cols: number): string[] {
   let text = '';
-  for (const line of lines) text += line.length >= cols ? line : `${line}\n`;
+  let goesOn = '';
+  for (const line of lines) {
+    const next = goesOn && line.startsWith(goesOn) ? line.slice(goesOn.length) : line;
+    const full = line.length >= cols;
+    text += full ? next : `${next}\n`;
+    goesOn = full && /https:\/\/\S*$/.test(text) ? (/^ */.exec(line)?.[0] ?? '') : '';
+  }
   const found = (text.match(LINK) ?? []).map((link) => link.replace(/[.,;:!?)\]]+$/, ''));
   return [...new Set(found)].filter((link) => URL.canParse(link)).reverse();
+}
+
+/** A program on the screen asking the person to sign in on a page of its own maker. */
+export interface ScreenSignIn {
+  readonly address: string;
+  readonly host: string;
+  /** The page gives a code that this screen waits for. */
+  readonly wantsCode: boolean;
+  /** The screen gives a code that the page asks for. */
+  readonly code: string | null;
+}
+
+const SIGN_IN_PAGE = /(^|[/.-])(oauth2?|authori[sz]e|device|login|sign-?in|activate)([/.-]|$)/i;
+const WANTS_CODE =
+  /\bpaste (the |your |this )?(authori[sz]ation |auth |login |sign-?in |verification )?code\b/i;
+const ONE_TIME_CODE = /\b(?=[A-Z0-9-]*[A-Z])[A-Z0-9]{4}-[A-Z0-9]{4,5}\b/;
+const TAIL = 12;
+
+export function signInOn(lines: readonly string[], cols: number): ScreenSignIn | null {
+  const page = linksIn(lines, cols)
+    .map((address) => ({ address, url: new URL(address) }))
+    .find(({ url }) => SIGN_IN_PAGE.test(url.host + url.pathname));
+  if (!page) return null;
+  const text = lines.join('\n');
+  const wantsCode = WANTS_CODE.test(text);
+  return {
+    address: page.address,
+    host: page.url.host,
+    wantsCode,
+    code: wantsCode || !/\bcode\b/i.test(text) ? null : (ONE_TIME_CODE.exec(text)?.[0] ?? null),
+  };
+}
+
+/**
+ * Whether the screen is still at it, by what is left of it: a keyboard that
+ * opens leaves few lines, and the start of the address may not be among them.
+ */
+export function stillAsks(page: ScreenSignIn, lines: readonly string[]): boolean {
+  const text = lines.join('\n');
+  return (
+    text.replace(/\s+/g, '').includes(page.address.slice(-TAIL)) ||
+    (page.wantsCode && WANTS_CODE.test(text)) ||
+    (!!page.code && text.includes(page.code))
+  );
+}
+
+/** What a sign-in page gives to copy: one word, and never the address of the page itself. */
+export function codeIn(text: string): string | null {
+  const code = text.trim();
+  return /^[\w#.~+/=-]{6,2000}$/.test(code) && !/^https?:/i.test(code) ? code : null;
 }

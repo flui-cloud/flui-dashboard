@@ -131,6 +131,11 @@ export class AuthService {
       .pipe(switchMap(() => this.loadCurrentUser()));
   }
 
+  /** For somebody who is signed in, in a way that does not open everything any more. */
+  signInAgain(returnTo: string): Observable<void> {
+    return this.isOidc ? this.oidc.login({ returnTo }) : this.logout();
+  }
+
   /** Leaves the page: nothing the person had on screen or in memory stays. */
   logout(): Observable<void> {
     if (this.holdsToken()) {

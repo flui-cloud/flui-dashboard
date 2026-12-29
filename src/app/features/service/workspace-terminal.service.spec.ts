@@ -133,6 +133,14 @@ describe('WorkspaceTerminalService', () => {
     expect(socket.asked('open').length).toBe(1);
   });
 
+  it('knows when signing in again is what it takes', () => {
+    socket.connect();
+    socket.hear('refused', { code: 'SIGN_IN_AGAIN', message: 'Sign in again.' });
+    expect(service.signInAgain()).toBeTrue();
+    socket.hear('refused', { code: null, message: 'Not yours.' });
+    expect(service.signInAgain()).toBeFalse();
+  });
+
   it('sends a long text in pieces the server takes', () => {
     open();
     service.send('x'.repeat(100_000));

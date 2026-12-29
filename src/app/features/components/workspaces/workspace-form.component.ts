@@ -104,6 +104,21 @@ const FILES = [5, 10, 20, 50];
                 }
               </div>
             </section>
+          } @else if (!id && clusters()[0]; as only) {
+            <section class="flex flex-col gap-2" data-testid="where">
+              <h2 class="m-0 text-fl-body-sm font-semibold">Where</h2>
+              <p class="m-0 inline-flex items-center gap-1.5 text-fl-body-sm text-fl-ink-muted">
+                <fl-icon name="lucideServer" [size]="14" />{{ only.name }}
+              </p>
+            </section>
+          } @else if (!id) {
+            <fl-alert tone="warning" title="No cluster can run it yet">
+              {{
+                options()?.allowed
+                  ? 'A new cluster needs a few minutes. If this stays, ask whoever runs this installation.'
+                  : 'Ask an administrator for permission to create apps.'
+              }}
+            </fl-alert>
           }
 
           @if (projects().length) {

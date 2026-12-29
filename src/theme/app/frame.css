@@ -183,3 +183,15 @@ body:has(.fl-shell--phone .fa-tabs) {
   outline: 2px solid var(--fa-accent);
   outline-offset: 2px;
 }
+.fl-shell--phone
+  :is(.fl-input, .fa-search, .fa-composer, .fa-pick)
+  :is(input, textarea, select):focus-visible {
+  outline: none;
+}
+.fl-shell--phone :is(.fl-select, .fl-textarea):focus-visible {
+  outline: none;
+}
+.fl-shell--phone :is(.fl-input:focus-within, .fl-select:focus-visible, .fl-textarea:focus-visible) {
+  border-color: var(--fa-accent);
+  box-shadow: 0 0 0 1px var(--fa-accent);
+}
