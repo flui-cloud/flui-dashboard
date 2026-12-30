@@ -136,6 +136,18 @@ export function applicationNames(stack: StackDetail): string {
   return `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
 }
 
+/** What leaves the repositories with the applications that do not stay. Null when nothing does. */
+export function previewFilesGo(
+  { previewFiles = [] }: Pick<StackDetail, 'previewFiles'>,
+  staying: readonly string[] = [],
+): string | null {
+  const where = new Set(
+    previewFiles.filter((f) => !staying.includes(f.applicationId)).map((f) => f.repository),
+  );
+  if (!where.size) return null;
+  return `Flui also takes its preview files out of ${[...where].join(', ')}, or opens a pull request there.`;
+}
+
 /** What a stack is made of, and nothing of how its applications are doing. */
 export const composition = ({ components, sharedDependencies }: StackDetail): string =>
   JSON.stringify([

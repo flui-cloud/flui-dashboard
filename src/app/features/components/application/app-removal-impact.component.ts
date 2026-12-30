@@ -60,6 +60,11 @@ import { RemovalPreview } from '../../service/application.service';
     @if (p.backupNote) {
       <p class="text-fl-body-sm text-fl-ink-muted" data-testid="backup-note">{{ p.backupNote }}</p>
     }
+    @if (p.previewNote) {
+      <p class="text-fl-body-sm text-fl-ink-muted" data-testid="preview-note">
+        {{ p.previewNote }}
+      </p>
+    }
   `,
 })
 export class AppRemovalImpactComponent {

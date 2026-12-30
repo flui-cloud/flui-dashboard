@@ -10,6 +10,7 @@
 import { CopiedDataDto } from './copiedDataDto';
 import { StackSharedDependencyResponseDto } from './stackSharedDependencyResponseDto';
 import { StackNoticeDto } from './stackNoticeDto';
+import { StackPreviewFilesDto } from './stackPreviewFilesDto';
 import { StackInstanceDefaultsDto } from './stackInstanceDefaultsDto';
 import { StackComponentResponseDto } from './stackComponentResponseDto';
 import { StackOrigin } from './stackOrigin';
@@ -59,6 +60,10 @@ export interface StackDetailResponseDto {
      * What to look at. Nothing in the stack changes because of it.
      */
     notices: Array<StackNoticeDto>;
+    /**
+     * Components with files for previews in their repository. Flui takes them out once the application leaves the stack or is deleted.
+     */
+    previewFiles?: Array<StackPreviewFilesDto>;
 }
 export namespace StackDetailResponseDto {
     export const CloningEnum = {
