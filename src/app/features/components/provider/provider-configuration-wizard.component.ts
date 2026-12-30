@@ -27,7 +27,7 @@ import {
   credentialKind,
   credentialSchema,
 } from './provider-presentation';
-import { fallbackCredentialFields } from './provider-credentials';
+import { credentialsFrom, fallbackCredentialFields } from './provider-credentials';
 import { ProviderWizardCredentials } from './provider-wizard-credentials';
 import { ProviderWizardCheck, ValidationStatus, WizardRegion } from './provider-wizard-check';
 import { ProviderWizardRegions } from './provider-wizard-regions';
@@ -110,8 +110,6 @@ export interface ConfigurationResult {
                 [supportsExpiry]="supportsExpiry()"
                 [demo]="demo()"
                 [demoPlaceholder]="demoPlaceholder"
-                [showPasswords]="showPasswords()"
-                (toggleSecret)="togglePasswordVisibility($event)"
               />
             }
             @case (1) {
@@ -193,7 +191,6 @@ export class ProviderConfigurationWizardComponent implements OnInit {
   validationStatus = signal<ValidationStatus>('idle');
   validationError = signal<string>('');
   selectedRegions = signal<string[]>([]);
-  showPasswords = signal<Record<string, boolean>>({});
   availableRegions = signal<WizardRegion[]>([]);
   isCompleting = signal<boolean>(false);
   completionError = signal<string>('');
@@ -329,26 +326,12 @@ export class ProviderConfigurationWizardComponent implements OnInit {
   }
 
   private createProviderCredentials(): ProviderCredentialsDto {
-    const formValue = this.credentialsForm.value;
-    const credentialType = this.getCredentialType() ?? 'api_key';
-
-    const credentials: ProviderCredentialsDto = {
-      provider: this.provider().id as ProviderCredentialsDto.ProviderEnum,
-      type: credentialType as ProviderCredentialsDto.TypeEnum,
-    };
-
-    for (const field of this.getDynamicCredentialFields()) {
-      const value = formValue[field.key];
-      if (value !== undefined && value !== '') {
-        (credentials as unknown as Record<string, unknown>)[field.key] = value;
-      }
-    }
-
-    if (formValue.expiresAt) {
-      credentials.expiresAt = new Date(formValue.expiresAt).toISOString();
-    }
-
-    return credentials;
+    return credentialsFrom(
+      this.provider().id,
+      this.getCredentialType() ?? 'api_key',
+      this.getDynamicCredentialFields(),
+      this.credentialsForm.value,
+    );
   }
 
   async validateCredentials(): Promise<void> {
@@ -400,13 +383,6 @@ export class ProviderConfigurationWizardComponent implements OnInit {
         return [...regions, regionId];
       }
     });
-  }
-
-  togglePasswordVisibility(fieldKey: string): void {
-    this.showPasswords.update((passwords) => ({
-      ...passwords,
-      [fieldKey]: !passwords[fieldKey],
-    }));
   }
 
   protected goToStep(index: number): void {

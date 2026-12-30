@@ -9,24 +9,19 @@ import {
   signal,
 } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { provideIcons } from '@ng-icons/core';
-import { lucideEye, lucideEyeOff } from '@ng-icons/lucide';
 import { ProvidersService } from '../../service/providers.service';
-import {
-  ProviderConfigurationDto,
-  ProviderCredentialsDto,
-  ProviderDefinitionDto,
-} from '../../../core/api';
+import { ProviderConfigurationDto, ProviderDefinitionDto } from '../../../core/api';
 import { ReadOnlySectionDirective } from '../../../shared/directives/read-only-section.directive';
 import { FlPanel } from '../../../ui/patterns/panel';
 import { FlKeyValue, FlKvItem } from '../../../ui/patterns/key-value';
 import { FlField } from '../../../ui/patterns/field';
 import { FlAlert } from '../../../ui/patterns/alert';
 import { FlButton } from '../../../ui/primitives/button';
-import { FlIcon } from '../../../ui/primitives/icon';
 import { FlStatus } from '../../../ui/primitives/status';
 import { CredentialFieldDefinition, formatDateTime } from './provider-presentation';
+import { ProviderCredentialInput } from './provider-credential-input';
 import {
+  credentialsFrom,
   dateInputValue,
   errorMessageOf,
   expiryDaysLeft,
@@ -35,15 +30,6 @@ import {
   fallbackCredentialFields,
   savedCredentialLabel,
 } from './provider-credentials';
-
-interface CredentialField {
-  key: string;
-  label: string;
-  providerLabel?: string;
-  hint?: string;
-  secret: boolean;
-  required: boolean;
-}
 
 @Component({
   selector: 'provider-credentials-panel',
@@ -56,10 +42,9 @@ interface CredentialField {
     FlField,
     FlAlert,
     FlButton,
-    FlIcon,
+    ProviderCredentialInput,
     FlStatus,
   ],
-  providers: [provideIcons({ lucideEye, lucideEyeOff })],
   changeDetection: ChangeDetectionStrategy.Eager,
   host: { class: 'fl-stack' },
   template: `
@@ -158,33 +143,7 @@ interface CredentialField {
               saved ones.
             </p>
             @for (field of credentialFields(); track field.key) {
-              <fl-field
-                [label]="
-                  (field.providerLabel || field.label) + (field.required ? '' : ' (optional)')
-                "
-                [for]="'rotate-' + field.key"
-                [hint]="field.hint"
-              >
-                <span class="fl-input fl-input--lg">
-                  <input
-                    [id]="'rotate-' + field.key"
-                    [type]="field.secret && !showPasswords()[field.key] ? 'password' : 'text'"
-                    [formControlName]="field.key"
-                    autocomplete="off"
-                    spellcheck="false"
-                  />
-                  @if (field.secret) {
-                    <button
-                      type="button"
-                      class="inline-flex text-fl-ink-muted hover:text-fl-ink"
-                      [attr.aria-label]="showPasswords()[field.key] ? 'Hide value' : 'Show value'"
-                      (click)="togglePwd(field.key)"
-                    >
-                      <fl-icon [name]="showPasswords()[field.key] ? 'lucideEyeOff' : 'lucideEye'" />
-                    </button>
-                  }
-                </span>
-              </fl-field>
+              <app-provider-credential-input [form]="rotateForm" [field]="field" prefix="rotate-" />
             }
 
             @if (supportsExpiry()) {
@@ -234,13 +193,12 @@ export class ProviderCredentialsPanelComponent implements OnInit {
   protected expiryError = signal('');
   protected rotateError = signal('');
   protected pendingExpiry = signal<string | null>(null);
-  protected showPasswords = signal<Record<string, boolean>>({});
 
   rotateForm!: FormGroup;
 
-  protected credentialFields = computed<CredentialField[]>(() => {
+  protected credentialFields = computed<CredentialFieldDefinition[]>(() => {
     const schema = (
-      this.provider() as unknown as { credentialFields?: { fields?: CredentialField[] } }
+      this.provider() as unknown as { credentialFields?: { fields?: CredentialFieldDefinition[] } }
     ).credentialFields;
     if (schema?.fields?.length) return schema.fields;
     return this.fallbackFields();
@@ -327,20 +285,12 @@ export class ProviderCredentialsPanelComponent implements OnInit {
     this.isRotating.set(true);
     this.rotateError.set('');
     try {
-      const formValue = this.rotateForm.value;
-      const credentials: ProviderCredentialsDto = {
-        provider: this.provider().id as ProviderCredentialsDto.ProviderEnum,
-        type: (this.configuration().credentialsType ??
-          'api_key') as ProviderCredentialsDto.TypeEnum,
-      };
-      for (const field of this.credentialFields()) {
-        if (formValue[field.key]) {
-          (credentials as unknown as Record<string, unknown>)[field.key] = formValue[field.key];
-        }
-      }
-      if (formValue['expiresAt']) {
-        credentials.expiresAt = new Date(formValue['expiresAt']).toISOString();
-      }
+      const credentials = credentialsFrom(
+        this.provider().id,
+        this.configuration().credentialsType ?? 'api_key',
+        this.credentialFields(),
+        this.rotateForm.value,
+      );
       const config = await this.providersService.rotateCredentials(this.provider().id, credentials);
       this.updated.emit(config);
       this.showRotateForm.set(false);
@@ -350,10 +300,6 @@ export class ProviderCredentialsPanelComponent implements OnInit {
     } finally {
       this.isRotating.set(false);
     }
-  }
-
-  togglePwd(key: string): void {
-    this.showPasswords.update((s) => ({ ...s, [key]: !s[key] }));
   }
 
   protected formatDate(value: string | undefined): string {

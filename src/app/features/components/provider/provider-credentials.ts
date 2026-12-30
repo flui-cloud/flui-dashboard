@@ -1,3 +1,4 @@
+import type { ProviderCredentialsDto } from '../../../core/api';
 import type { StatusTone } from '../../../ui/primitives/status';
 import type { CredentialFieldDefinition } from './provider-presentation';
 
@@ -83,6 +84,24 @@ export function fallbackCredentialFields(
   }
 }
 
+/** What was typed, in the shape the installation keeps for that kind of credentials. */
+export function credentialsFrom(
+  provider: string,
+  type: string,
+  fields: CredentialFieldDefinition[],
+  typed: Record<string, string | null | undefined>,
+): ProviderCredentialsDto {
+  const values = Object.fromEntries(
+    fields.filter(({ key }) => typed[key]).map(({ key }) => [key, typed[key]]),
+  );
+  return {
+    provider,
+    type,
+    ...(type === 'fields' ? { fields: values } : values),
+    ...(typed['expiresAt'] ? { expiresAt: new Date(typed['expiresAt']).toISOString() } : {}),
+  } as unknown as ProviderCredentialsDto;
+}
+
 export function savedCredentialLabel(type: string | undefined): string {
   switch (type) {
     case 'api_key':
@@ -93,6 +112,8 @@ export function savedCredentialLabel(type: string | undefined): string {
       return 'Bearer token';
     case 'user_password':
       return 'Username and password';
+    case 'fields':
+      return 'Account details';
     default:
       return type ?? 'Unknown';
   }

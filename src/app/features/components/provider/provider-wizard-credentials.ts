@@ -1,17 +1,14 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { provideIcons } from '@ng-icons/core';
-import { lucideEye, lucideEyeOff } from '@ng-icons/lucide';
 import { ProviderDefinitionDto } from '../../../core/api';
 import { FlAlert } from '../../../ui/patterns/alert';
 import { FlField } from '../../../ui/patterns/field';
-import { FlIcon } from '../../../ui/primitives/icon';
+import { ProviderCredentialInput } from './provider-credential-input';
 import { CredentialFieldDefinition } from './provider-presentation';
 
 @Component({
   selector: 'app-provider-wizard-credentials',
-  imports: [ReactiveFormsModule, FlAlert, FlField, FlIcon],
-  providers: [provideIcons({ lucideEye, lucideEyeOff })],
+  imports: [ReactiveFormsModule, FlAlert, FlField, ProviderCredentialInput],
   changeDetection: ChangeDetectionStrategy.Eager,
   host: { class: 'fl-stack' },
   template: `
@@ -42,37 +39,11 @@ import { CredentialFieldDefinition } from './provider-presentation';
 
     <form [formGroup]="form()" class="fl-stack">
       @for (field of fields(); track field.key) {
-        <fl-field
-          [label]="(field.providerLabel || field.label) + (field.required ? '' : ' (optional)')"
-          [for]="'credential-' + field.key"
-          [hint]="field.hint"
-          [error]="
-            form().get(field.key)?.errors && form().get(field.key)?.touched
-              ? 'This field is required'
-              : null
-          "
-        >
-          <span class="fl-input fl-input--lg">
-            <input
-              [id]="'credential-' + field.key"
-              [type]="field.secret && !showPasswords()[field.key] ? 'password' : 'text'"
-              [formControlName]="field.key"
-              [attr.placeholder]="demo() ? demoPlaceholder() : null"
-              autocomplete="off"
-              spellcheck="false"
-            />
-            @if (field.secret && !demo()) {
-              <button
-                type="button"
-                class="inline-flex text-fl-ink-muted hover:text-fl-ink"
-                [attr.aria-label]="showPasswords()[field.key] ? 'Hide value' : 'Show value'"
-                (click)="toggleSecret.emit(field.key)"
-              >
-                <fl-icon [name]="showPasswords()[field.key] ? 'lucideEyeOff' : 'lucideEye'" />
-              </button>
-            }
-          </span>
-        </fl-field>
+        <app-provider-credential-input
+          [form]="form()"
+          [field]="field"
+          [placeholder]="demo() ? demoPlaceholder() : ''"
+        />
       }
 
       @if (supportsExpiry()) {
@@ -96,6 +67,4 @@ export class ProviderWizardCredentials {
   readonly supportsExpiry = input(false);
   readonly demo = input(false);
   readonly demoPlaceholder = input('');
-  readonly showPasswords = input<Record<string, boolean>>({});
-  readonly toggleSecret = output<string>();
 }

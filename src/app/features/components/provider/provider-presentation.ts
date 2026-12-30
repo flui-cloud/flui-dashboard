@@ -39,6 +39,7 @@ export interface CredentialFieldDefinition {
   hint?: string;
   secret: boolean;
   required: boolean;
+  format?: string;
 }
 
 export interface CredentialSchema {
@@ -69,6 +70,8 @@ export function credentialKindLabel(kind: string | undefined): string {
       return 'Bearer token';
     case 'user_password':
       return 'User and password';
+    case 'fields':
+      return 'Account details';
     case 'ssh':
       return 'SSH';
     default:
