@@ -132,15 +132,20 @@ describe('where an event leads', () => {
 
 describe('sourceGroups', () => {
   it('has who wrote errors first, and the silent apart', () => {
-    const count = (id: string, errors: number, others: number) => ({
+    const count = (id: string, errors: number, wrote: boolean) => ({
       ...app,
       id,
       name: id,
       errors,
       warnings: 0,
-      others,
+      others: 0,
+      wrote,
     });
-    const [group, ...more] = sourceGroups([count('a', 0, 4), count('b', 2, 0), count('c', 0, 0)]);
+    const [group, ...more] = sourceGroups([
+      count('a', 0, true),
+      count('b', 2, true),
+      count('c', 0, false),
+    ]);
     expect(more).toEqual([]);
     expect(group.items.map((s) => s.name)).toEqual(['b', 'a']);
     expect(group.quiet.map((s) => s.name)).toEqual(['c']);

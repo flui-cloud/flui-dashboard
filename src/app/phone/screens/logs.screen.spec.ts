@@ -73,11 +73,18 @@ describe('LogsScreen', () => {
       logsControllerOverview: jasmine.createSpy().and.returnValue(
         of({
           sources: [
-            { ...source('a1', 'shop'), errors: 1, warnings: 0, others: 4 },
-            { ...source('n1', 'worker-1', 'server'), errors: 0, warnings: 31, others: 0 },
+            { ...source('a1', 'shop'), errors: 1, warnings: 0, others: 4, wrote: true },
+            {
+              ...source('n1', 'worker-1', 'server'),
+              errors: 0,
+              warnings: 31,
+              others: 0,
+              wrote: true,
+            },
           ],
           buckets: [],
           step: 60,
+          everyLine: true,
           from: new Date(T).toISOString(),
           to: new Date(T).toISOString(),
         }),

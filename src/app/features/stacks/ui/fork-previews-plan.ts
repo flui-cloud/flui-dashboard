@@ -58,6 +58,15 @@ import { WorkflowChanges } from './workflow-changes';
         <app-said class="text-fl-body" [text]="text" data-testid="forks-moved" />
       }
     </fl-panel>
+    @if (plan().needs?.length) {
+      <fl-panel title="To do for it to work">
+        <ul class="flex flex-col gap-1.5 text-fl-body" data-testid="forks-needs">
+          @for (one of plan().needs; track $index) {
+            <li><app-said [text]="one" /></li>
+          }
+        </ul>
+      </fl-panel>
+    }
     @if (plan().adds.length) {
       <app-workflow-changes title="Added to the repositories" [changes]="plan().adds" />
     }

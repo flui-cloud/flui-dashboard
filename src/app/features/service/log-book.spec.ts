@@ -40,11 +40,12 @@ describe('LogBook', () => {
     overview = jasmine.createSpy('overview').and.returnValue(
       of({
         sources: [
-          { ...source, errors: 0, warnings: 0, others: 2 },
-          { ...source, id: 'a2', name: 'api', errors: 0, warnings: 0, others: 0 },
+          { ...source, errors: 0, warnings: 0, others: 2, wrote: true },
+          { ...source, id: 'a2', name: 'api', errors: 0, warnings: 0, others: 0, wrote: false },
         ],
         buckets: [],
         step: 60,
+        everyLine: true,
         from: '',
         to: '',
       }),

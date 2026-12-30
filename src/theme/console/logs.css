@@ -179,6 +179,12 @@
   padding: 14px 16px 8px;
   border-bottom: 1px solid var(--fl-border);
 }
+.fl-logchart__note {
+  margin: 0 0 6px;
+  color: var(--fl-ink-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
 .fl-logchart__bars {
   display: flex;
   align-items: flex-end;

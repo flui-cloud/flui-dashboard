@@ -293,8 +293,6 @@ const GROUPS = [
   { kind: 'flui', label: 'Platform' },
 ] as const;
 
-const wrote = (s: LogSourceCountDto) => s.errors + s.warnings + s.others > 0;
-
 /** The ones with something wrong come first; the silent ones stay out of the way. */
 export function sourceGroups(sources: readonly LogSourceCountDto[]): SourceGroup[] {
   return GROUPS.flatMap(({ kind, label }) => {
@@ -304,8 +302,7 @@ export function sourceGroups(sources: readonly LogSourceCountDto[]): SourceGroup
         (a, b) => b.errors - a.errors || b.warnings - a.warnings || a.name.localeCompare(b.name),
       );
     if (!all.length) return [];
-    const loud = all.filter(wrote);
-    return [{ label, items: loud, quiet: all.filter((s) => !wrote(s)) }];
+    return [{ label, items: all.filter((s) => s.wrote), quiet: all.filter((s) => !s.wrote) }];
   });
 }
 
