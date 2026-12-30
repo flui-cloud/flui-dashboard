@@ -89,7 +89,7 @@ export class ClusterCreateSubmit {
       diskSizeGb: state.needsDiskConfig() ? state.diskSizeGb() : undefined,
       firewallRules: this.firewall.buildFirewallRules(),
       vnetConfig:
-        !state.environmentNetwork() && !state.fluiBuildsNetwork() && vnetId && subnetId
+        !state.environmentNetwork() && !state.networkComesWithCluster() && vnetId && subnetId
           ? { vnetId, subnetId, autoAssignIp: true }
           : undefined,
       fluiManagedNetwork: this.buildFluiManagedNetwork(),
@@ -102,7 +102,7 @@ export class ClusterCreateSubmit {
   }
 
   private buildFluiManagedNetwork(): ClusterConfiguration['fluiManagedNetwork'] {
-    if (!this.state.fluiBuildsNetwork()) {
+    if (!this.state.fluiBuildsNetwork() || !this.state.canBuildNetwork()) {
       return undefined;
     }
     const ipRange = this.state.fluiNetworkCidr().trim();

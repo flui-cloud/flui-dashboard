@@ -86,6 +86,7 @@ export class ClusterCreateProvider {
     state.availability.set(STANDARD_AVAILABILITY);
     state.providerRefusal.set(null);
     state.environmentNetwork.set(null);
+    state.fluiBuildsNetwork.set(true);
     if (providerId) {
       void this.wizardService.loadServerTypesAllRegions(providerId).catch(() => undefined);
       void this.checkWorkloadProvider(providerId);

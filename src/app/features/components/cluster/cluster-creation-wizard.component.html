@@ -76,6 +76,7 @@
             <app-cluster-create-step-network
               [environmentNetwork]="state.environmentNetwork()"
               [canBuildNetwork]="state.canBuildNetwork()"
+              [canCreateNetwork]="state.canCreateNetwork()"
               [fluiBuilds]="state.fluiBuildsNetwork()"
               [cidr]="state.fluiNetworkCidr()"
               [showHelp]="state.showNetworkHelp()"
@@ -156,6 +157,7 @@
               "
               [environmentNetwork]="state.environmentNetwork()"
               [vnet]="network.reviewVnet()"
+              [networkComesWithCluster]="state.networkComesWithCluster()"
               [endpointMode]="state.endpointHostnameMode()"
               [zoneName]="state.selectedZone()?.zoneName ?? null"
               [firewallEnabled]="!!firewallConfigForm.get('enabled')?.value"

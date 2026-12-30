@@ -1,4 +1,5 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
+import { ProvidersService } from '../../service/providers.service';
 import { ProviderMarkComponent } from '../../../shared/components/provider-mark.component';
 
 const NAMES: Record<string, string> = {
@@ -22,7 +23,11 @@ const NAMES: Record<string, string> = {
   `,
 })
 export class ProviderBadgeComponent {
+  private readonly providers = inject(ProvidersService);
+
   provider = input.required<string>();
 
-  readonly displayName = computed(() => NAMES[this.provider().toLowerCase()] ?? this.provider());
+  readonly displayName = computed(
+    () => NAMES[this.provider().toLowerCase()] ?? this.providers.nameOf(this.provider()),
+  );
 }

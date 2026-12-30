@@ -62,7 +62,7 @@ export class ClusterCreateState {
   readonly endpointHostnameMode = signal<'ip' | 'domain'>('ip');
   readonly selectedDnsZoneId = signal<string | null>(null);
 
-  readonly fluiBuildsNetwork = signal(false);
+  readonly fluiBuildsNetwork = signal(true);
   readonly fluiNetworkCidr = signal('');
   readonly showNetworkHelp = signal(false);
 
@@ -117,6 +117,19 @@ export class ClusterCreateState {
     );
   });
 
+  /** The provider has networks of its own, so Flui can create one there for the cluster. */
+  readonly canCreateNetwork = computed<boolean>(() => {
+    const capabilities = this.wizardService.getProviderDefinition(
+      this.selectedProvider(),
+    )?.capabilities;
+    return !!capabilities?.vnetTopology && !capabilities.supportsFluiManagedVNet;
+  });
+
+  /** No network to choose: it comes with the cluster. */
+  readonly networkComesWithCluster = computed(
+    () => this.fluiBuildsNetwork() && (this.canBuildNetwork() || this.canCreateNetwork()),
+  );
+
   readonly pricingUrl = computed<string | null>(() => {
     const provider = this.selectedProvider();
     if (!provider) return null;
@@ -162,7 +175,7 @@ export class ClusterCreateState {
   }
 
   isNetworkStepValid(): boolean {
-    if (this.environmentNetwork()) return true;
+    if (this.environmentNetwork() || this.networkComesWithCluster()) return true;
     if (this.vnetRequired()) return !!this.selectedVNetId() && this.hasUsableSubnetSelected();
     if (this.selectedVNetId()) return this.hasUsableSubnetSelected();
     return true;

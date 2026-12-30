@@ -39,6 +39,7 @@ export class ClusterCreateStepReview {
   readonly sshKey = input<ReviewSshKey | null>(null);
   readonly environmentNetwork = input<EnvironmentNetwork | null>(null);
   readonly vnet = input<ReviewVnet | null>(null);
+  readonly networkComesWithCluster = input(false);
   readonly endpointMode = input<'ip' | 'domain'>('ip');
   readonly zoneName = input<string | null>(null);
   readonly firewallEnabled = input(false);

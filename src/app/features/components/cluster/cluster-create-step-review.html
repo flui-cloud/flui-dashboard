@@ -80,6 +80,8 @@
       <fl-kv-item key="Environment network" [mono]="true"
         >{{ env.name }} · {{ env.ipRange }}</fl-kv-item
       >
+    } @else if (networkComesWithCluster()) {
+      <fl-kv-item key="Private network">Created with the cluster</fl-kv-item>
     } @else if (vnet(); as net) {
       <fl-kv-item key="VNet">{{ net.name || 'N/A' }}</fl-kv-item>
       <fl-kv-item key="VNet range" [mono]="true">{{ net.ipRange || 'N/A' }}</fl-kv-item>

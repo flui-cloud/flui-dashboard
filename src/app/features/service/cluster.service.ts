@@ -1,3 +1,4 @@
+import { ProvidersService } from './providers.service';
 import { Injectable, signal, computed, inject } from '@angular/core';
 import { Observable, interval, map, firstValueFrom } from 'rxjs';
 import {
@@ -45,6 +46,7 @@ export class ClusterService {
   private readonly operationsApi = inject(InfrastructureOperationsService);
   private readonly instancesApi = inject(VirtualInstancesService);
   private readonly providersApi = inject(ProviderManagementService);
+  private readonly providersService = inject(ProvidersService);
   private readonly infrastructureWs = inject(InfrastructureWebSocketService);
   private readonly installLogApi = inject(InstallLogService);
   private readonly sandbox = inject(SandboxService);
@@ -1172,7 +1174,7 @@ export class ClusterService {
       case ProviderType.BYOS:
         return 'Your own server';
       default:
-        return 'Unknown Provider';
+        return provider ? this.providersService.nameOf(provider) : 'Unknown Provider';
     }
   }
 

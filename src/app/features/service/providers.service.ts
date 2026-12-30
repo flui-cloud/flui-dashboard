@@ -89,6 +89,18 @@ export class ProvidersService {
     return this.getProviderById(id) ?? this.providerDefs()[id];
   }
 
+  private readonly asked = new Set<string>();
+
+  /** The name a person knows, read from Flui the first time it is needed. */
+  nameOf(id: string): string {
+    const known = this.getProviderDefinition(id)?.displayName;
+    if (!known && !this.asked.has(id)) {
+      this.asked.add(id);
+      queueMicrotask(() => this.loadProviderDefinition(id));
+    }
+    return known ?? id;
+  }
+
   getConfigurationByProvider(providerId: string): ProviderConfigurationDto | undefined {
     return this.configurations().find((c) => c.provider === providerId);
   }

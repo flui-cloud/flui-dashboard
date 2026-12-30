@@ -14,8 +14,13 @@ const PROVIDER_LABEL: Partial<Record<ProviderType, string>> = {
   [ProviderType.BYOS]: 'Your own server',
 };
 
-export function providerLabel(provider?: ProviderType): string {
-  return (provider && PROVIDER_LABEL[provider]) || 'Unknown';
+/** `nameOf` answers for a provider this list does not have. */
+export function providerLabel(
+  provider?: ProviderType,
+  nameOf: (id: string) => string = (id) => id,
+): string {
+  if (!provider) return 'Unknown';
+  return PROVIDER_LABEL[provider] ?? nameOf(provider);
 }
 
 export function onOwnServer(provider?: ProviderType): boolean {

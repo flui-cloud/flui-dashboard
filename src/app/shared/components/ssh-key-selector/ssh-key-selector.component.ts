@@ -13,12 +13,6 @@ import { FlIcon } from '../../../ui/primitives/icon';
 import { FlSpinner } from '../../../ui/primitives/spinner';
 import { FlStatus } from '../../../ui/primitives/status';
 
-const ALL_PROVIDERS = [
-  { id: 'hetzner', label: 'Hetzner' },
-  { id: 'contabo', label: 'Contabo' },
-  { id: 'scaleway', label: 'Scaleway' },
-];
-
 /**
  * SSH Key Selector Component
  *
@@ -206,16 +200,15 @@ export class SshKeySelectorComponent implements OnInit {
   }
 
   /**
-   * Returns badges for all known providers indicating availability on each.
+   * Returns badges for the connected providers indicating availability on each.
    * Green = key is synced there, grey = not synced.
    */
   getProviderBadges(key: SSHKeyDto): { id: string; label: string; available: boolean }[] {
     const mappings = key.providerKeyMappings as Record<string, string> | undefined;
-    return ALL_PROVIDERS.map((p) => ({
-      id: p.id,
-      label: p.label,
-      available: !!mappings?.[p.id],
-    }));
+    return this.wizardService
+      .providersData()
+      .filter((p) => p.configured && p.id !== 'byos')
+      .map((p) => ({ id: p.id, label: p.name, available: !!mappings?.[p.id] }));
   }
 
   async createKey(): Promise<void> {

@@ -14,7 +14,7 @@
     title="Reached through the Flui network"
     data-testid="firewall-through-tunnel"
   >
-    Your control cluster runs on a different provider ({{ controlProvider() }}) and reaches this
+    Your control cluster runs on a different provider ({{ providers.nameOf(controlProvider() ?? '') }}) and reaches this
     cluster through the Flui network, an encrypted tunnel: no port is opened for it on the public
     network.
   </fl-alert>
@@ -23,7 +23,7 @@
 @if (managedRules().length > 0) {
   <div class="flex flex-col gap-3">
     <fl-alert tone="info" title="Required rules, managed by Flui">
-      Your control cluster runs on a different provider ({{ controlProvider() }}), so it reaches
+      Your control cluster runs on a different provider ({{ providers.nameOf(controlProvider() ?? '') }}), so it reaches
       this cluster over the public network. Flui opens these ports for your control cluster's
       address and keeps them in sync. They cannot be edited or removed.
     </fl-alert>

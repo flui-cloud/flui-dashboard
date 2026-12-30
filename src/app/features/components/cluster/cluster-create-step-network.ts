@@ -31,6 +31,7 @@ export interface SubnetZoneOption {
 export class ClusterCreateStepNetwork {
   readonly environmentNetwork = input<EnvironmentNetwork | null>(null);
   readonly canBuildNetwork = input(false);
+  readonly canCreateNetwork = input(false);
   readonly fluiBuilds = input(false);
   readonly cidr = input('');
   readonly showHelp = input(false);

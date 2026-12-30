@@ -8,6 +8,39 @@
     <span class="fl-mono">{{ env.name }}</span> ({{ env.ipRange }}). Nothing to choose here.
   </fl-alert>
 } @else {
+  @if (canCreateNetwork()) {
+    <fieldset class="fl-fieldset">
+      <legend>Private network</legend>
+      <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <label class="fl-radiocard">
+          <input
+            type="radio"
+            name="cluster-network-source"
+            data-testid="network-create"
+            [checked]="fluiBuilds()"
+            (change)="fluiBuildsChange.emit(true)"
+          />
+          <span class="fl-radiocard__text">
+            <span class="fl-radiocard__title">Create one for this cluster</span>
+            <span class="fl-radiocard__desc">Flui removes it with the cluster</span>
+          </span>
+        </label>
+        <label class="fl-radiocard">
+          <input
+            type="radio"
+            name="cluster-network-source"
+            data-testid="network-existing"
+            [checked]="!fluiBuilds()"
+            (change)="fluiBuildsChange.emit(false)"
+          />
+          <span class="fl-radiocard__text">
+            <span class="fl-radiocard__title">Use an existing network</span>
+            <span class="fl-radiocard__desc">Choose it, or set one up yourself</span>
+          </span>
+        </label>
+      </div>
+    </fieldset>
+  }
   @if (canBuildNetwork()) {
     <fieldset class="fl-fieldset">
       <legend>Private network</legend>
@@ -74,7 +107,7 @@
     </fieldset>
   }
 
-  @if (!fluiBuilds()) {
+  @if (!fluiBuilds() || !(canBuildNetwork() || canCreateNetwork())) {
     <app-vnet-selector
       [provider]="provider()"
       [region]="region()"

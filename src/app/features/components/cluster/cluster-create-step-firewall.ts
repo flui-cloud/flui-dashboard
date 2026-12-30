@@ -1,4 +1,4 @@
-import { Component, computed, effect, input, output, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { provideIcons } from '@ng-icons/core';
 import { lucidePlus, lucideRefreshCw, lucideX } from '@ng-icons/lucide';
@@ -10,6 +10,7 @@ import { FlTable } from '../../../ui/patterns/table';
 import { FlButton } from '../../../ui/primitives/button';
 import { FlIcon } from '../../../ui/primitives/icon';
 import { FlSpinner } from '../../../ui/primitives/spinner';
+import { ProvidersService } from '../../service/providers.service';
 import { isSshRule } from './cluster-create-firewall-form';
 
 export interface ManagedFirewallRule {
@@ -69,6 +70,7 @@ export class ClusterCreateStepFirewall {
   readonly userIp = input<string | null>(null);
   readonly throughTunnel = input(false);
   readonly controlProvider = input<string | null>(null);
+  protected readonly providers = inject(ProvidersService);
   readonly managedRules = input<readonly ManagedFirewallRule[]>([]);
   readonly detectIp = output<number>();
   readonly resetIps = output<number>();

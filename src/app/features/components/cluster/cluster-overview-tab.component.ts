@@ -4,6 +4,7 @@ import { RouterModule, Router } from '@angular/router';
 import { PlatformComponentsService } from '../../service/platform-components.service';
 import { PlatformComponentResponseDto } from '../../../core/api/model/platformComponentResponseDto';
 import { ClusterService } from '../../service/cluster.service';
+import { ProvidersService } from '../../service/providers.service';
 import { ClusterMonitoringService } from '../../service/cluster-monitoring.service';
 import { ClusterDnsZoneService } from '../../service/cluster-dns-zone.service';
 import { ClusterVariablesService } from '../../service/cluster-variables.service';
@@ -11,7 +12,7 @@ import { ClusterAutoscaleService } from '../../service/cluster-autoscale.service
 import { FirewallV2Service } from '../../service/firewall-v2.service';
 import { AppEndpointsService } from '../../service/app-endpoints.service';
 import { BackupService } from '../../service/backup.service';
-import { isControlClusterType } from '../../model/cluster.models';
+import { ProviderType, isControlClusterType } from '../../model/cluster.models';
 import { BackupPolicy } from '../../model/backup.models';
 import { AutoscaleWarningBannerComponent } from './autoscale-warning-banner.component';
 import { AttachVNetDialogComponent } from './attach-vnet-dialog.component';
@@ -188,7 +189,9 @@ export class ClusterOverviewTabComponent implements OnInit, OnDestroy {
     this.monitoring.stopPolling();
   }
 
-  protected readonly providerLabel = providerLabel;
+  private readonly providers = inject(ProvidersService);
+  protected readonly providerLabel = (provider?: ProviderType) =>
+    providerLabel(provider, (id) => this.providers.nameOf(id));
   protected readonly onOwnServer = onOwnServer;
   protected readonly isControl = isControlClusterType;
   protected readonly healthState = healthState;
