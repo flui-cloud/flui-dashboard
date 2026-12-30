@@ -5,6 +5,8 @@ import { lucideEye, lucideEyeOff } from '@ng-icons/lucide';
 import { FlButton } from '../../../ui/primitives/button';
 import { FlField } from '../../../ui/patterns/field';
 import { FlIcon } from '../../../ui/primitives/icon';
+import { FlStatus } from '../../../ui/primitives/status';
+import { GuideCheck, doubtAbout } from './connection-guide';
 import { CredentialFieldDefinition } from './provider-presentation';
 
 const SEVERAL_LINES = new Set(['multiline', 'json', 'pem']);
@@ -13,7 +15,7 @@ const LARGEST_FILE = 20_000;
 /** One value a provider asks for: a line, or a file that can be chosen or pasted. */
 @Component({
   selector: 'app-provider-credential-input',
-  imports: [ReactiveFormsModule, FlButton, FlField, FlIcon],
+  imports: [ReactiveFormsModule, FlButton, FlField, FlIcon, FlStatus],
   providers: [provideIcons({ lucideEye, lucideEyeOff })],
   changeDetection: ChangeDetectionStrategy.Eager,
   host: { class: 'block' },
@@ -22,8 +24,8 @@ const LARGEST_FILE = 20_000;
       <fl-field
         [label]="(field().providerLabel || field().label) + (field().required ? '' : ' (optional)')"
         [for]="id()"
-        [hint]="field().hint"
-        [error]="problem()"
+        [hint]="hinted() ? field().hint : undefined"
+        [error]="problem() || doubt()"
       >
         @if (severalLines()) {
           <div class="flex flex-col items-start gap-2">
@@ -79,6 +81,9 @@ const LARGEST_FILE = 20_000;
             }
           </span>
         }
+        @if (looksRight()) {
+          <fl-status tone="success" label="Looks right" />
+        }
       </fl-field>
     </ng-container>
   `,
@@ -93,6 +98,9 @@ export class ProviderCredentialInput {
   readonly field = input.required<CredentialFieldDefinition>();
   readonly prefix = input('credential-');
   readonly placeholder = input('');
+  readonly hinted = input(true);
+  readonly checks = input<Record<string, GuideCheck>>();
+  protected readonly check = computed(() => this.checks()?.[this.field().key]);
 
   protected readonly shown = signal(false);
   protected readonly unreadable = signal('');
@@ -103,6 +111,24 @@ export class ProviderCredentialInput {
     if (this.unreadable()) return this.unreadable();
     const control = this.form().get(this.field().key);
     return control?.errors && control.touched ? 'This field is required' : null;
+  }
+
+  protected doubt(): string {
+    const value = this.value();
+    if (!value) return '';
+    const elsewhere = Object.entries(this.form().value).some(
+      ([key, other]) => key !== this.field().key && other === value && this.checks()?.[key],
+    );
+    if (this.check() && elsewhere) return 'You already pasted this value in another field.';
+    return doubtAbout(value, this.check());
+  }
+
+  protected looksRight(): boolean {
+    return !!this.check() && !!this.value() && !this.problem() && !this.doubt();
+  }
+
+  private value(): string {
+    return String(this.form().get(this.field().key)?.value ?? '').trim();
   }
 
   async read(chooser: HTMLInputElement): Promise<void> {

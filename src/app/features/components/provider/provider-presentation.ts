@@ -1,5 +1,6 @@
 import type { ProviderDefinitionDto } from '../../../core/api';
 import type { StatusTone } from '../../../ui/primitives/status';
+import type { ConnectionGuide } from './connection-guide';
 
 export type ProviderTone = 'ok' | 'warn' | 'danger' | 'muted';
 
@@ -46,6 +47,7 @@ export interface CredentialSchema {
   type?: string;
   supportsExpiry?: boolean;
   fields?: CredentialFieldDefinition[];
+  guide?: ConnectionGuide;
 }
 
 export function credentialSchema(provider: ProviderDefinitionDto): CredentialSchema | undefined {

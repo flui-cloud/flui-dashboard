@@ -14,12 +14,18 @@ import { ProviderConfigurationDto, ProviderDefinitionDto } from '../../../core/a
 import { ReadOnlySectionDirective } from '../../../shared/directives/read-only-section.directive';
 import { FlPanel } from '../../../ui/patterns/panel';
 import { FlKeyValue, FlKvItem } from '../../../ui/patterns/key-value';
+import { FlDetails } from '../../../ui/patterns/details';
 import { FlField } from '../../../ui/patterns/field';
 import { FlAlert } from '../../../ui/patterns/alert';
 import { FlButton } from '../../../ui/primitives/button';
 import { FlStatus } from '../../../ui/primitives/status';
-import { CredentialFieldDefinition, formatDateTime } from './provider-presentation';
+import {
+  CredentialFieldDefinition,
+  credentialSchema,
+  formatDateTime,
+} from './provider-presentation';
 import { ProviderCredentialInput } from './provider-credential-input';
+import { ProviderGuideStep } from './provider-guide-step';
 import {
   credentialsFrom,
   dateInputValue,
@@ -43,6 +49,8 @@ import {
     FlAlert,
     FlButton,
     ProviderCredentialInput,
+    ProviderGuideStep,
+    FlDetails,
     FlStatus,
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -142,8 +150,22 @@ import {
               Enter new credentials from the {{ provider().displayName }} console. They replace the
               saved ones.
             </p>
+            @if (keySteps().length > 0) {
+              <fl-details label="Where to find them">
+                <div class="fl-stack pt-2">
+                  @for (step of keySteps(); track step.title) {
+                    <app-provider-guide-step [step]="step" />
+                  }
+                </div>
+              </fl-details>
+            }
             @for (field of credentialFields(); track field.key) {
-              <app-provider-credential-input [form]="rotateForm" [field]="field" prefix="rotate-" />
+              <app-provider-credential-input
+                [form]="rotateForm"
+                [field]="field"
+                [checks]="guide()?.checks"
+                prefix="rotate-"
+              />
             }
 
             @if (supportsExpiry()) {
@@ -203,6 +225,10 @@ export class ProviderCredentialsPanelComponent implements OnInit {
     if (schema?.fields?.length) return schema.fields;
     return this.fallbackFields();
   });
+
+  protected guide = computed(() => credentialSchema(this.provider())?.guide);
+
+  protected keySteps = computed(() => this.guide()?.steps.filter((step) => !step.optional) ?? []);
 
   protected supportsExpiry = computed(() => {
     const schema = (

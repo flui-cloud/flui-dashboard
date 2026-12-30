@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   OnInit,
   computed,
   inject,
@@ -8,6 +9,7 @@ import {
   output,
   signal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ProvidersService } from '../../service/providers.service';
 import { SandboxService } from '../../../core/services/sandbox.service';
@@ -18,9 +20,11 @@ import {
   ProviderDefinitionDto,
 } from '../../../core/api';
 import { FlPanel } from '../../../ui/patterns/panel';
+import { FlSegmented } from '../../../ui/patterns/filter-bar';
 import { FlAlert } from '../../../ui/patterns/alert';
 import { FlWizardSteps, WizardStep as KitWizardStep } from '../../../ui/patterns/wizard-steps';
 import { FlButton } from '../../../ui/primitives/button';
+import { FlStatus } from '../../../ui/primitives/status';
 import {
   CredentialFieldDefinition,
   GET_FLUI_RUNNING_URL,
@@ -28,6 +32,7 @@ import {
   credentialSchema,
 } from './provider-presentation';
 import { credentialsFrom, fallbackCredentialFields } from './provider-credentials';
+import { ProviderGuide, guideSteps } from './provider-guide';
 import { ProviderWizardCredentials } from './provider-wizard-credentials';
 import { ProviderWizardCheck, ValidationStatus, WizardRegion } from './provider-wizard-check';
 import { ProviderWizardRegions } from './provider-wizard-regions';
@@ -54,6 +59,9 @@ export interface ConfigurationResult {
     FlAlert,
     FlWizardSteps,
     FlButton,
+    FlSegmented,
+    FlStatus,
+    ProviderGuide,
     ProviderWizardCredentials,
     ProviderWizardCheck,
     ProviderWizardRegions,
@@ -67,9 +75,12 @@ export interface ConfigurationResult {
           <app-provider-mark [name]="provider().displayName" [size]="28" />
           <h1 class="fl-pagehead__title">Connect {{ provider().displayName }}</h1>
         </div>
-        <div class="fl-pagehead__meta">{{ provider().description }}</div>
+        <div class="fl-pagehead__meta">{{ guide()?.needs || provider().description }}</div>
       </div>
       <div class="fl-pagehead__actions">
+        @if (guide()?.command && currentStepIndex() === 0) {
+          <fl-segmented label="How to connect" [options]="ways" [(value)]="way" />
+        }
         <button flButton="ghost" type="button" (click)="cancelled.emit()">Back to providers</button>
       </div>
     </div>
@@ -90,47 +101,73 @@ export interface ConfigurationResult {
           </button>
         </ng-container>
       </fl-alert>
-    } @else {
-      <fl-wizard-steps
-        data-testid="wizard-steps"
-        [steps]="stepList()"
-        [current]="currentStepIndex()"
-        (stepSelect)="goToStep($event)"
+    } @else if (guide() && currentStepIndex() === 0) {
+      <app-provider-guide
+        [form]="credentialsForm"
+        [guide]="guide()!"
+        [fields]="getDynamicCredentialFields()"
+        [providerName]="provider().displayName"
+        [supportsExpiry]="supportsExpiry()"
+        [checking]="validationStatus() === 'validating'"
+        [problem]="validationStatus() === 'error' ? validationError() : ''"
+        [demo]="demo()"
+        [placeholder]="demoPlaceholder"
+        [(shown)]="way"
+        [(at)]="guideAt"
+        (check)="nextStep()"
       />
+    } @else {
+      <div [class]="guide() ? 'fl-wizard' : 'fl-stack'">
+        <fl-wizard-steps
+          data-testid="wizard-steps"
+          [steps]="stepList()"
+          [current]="guide()?.steps?.length ?? currentStepIndex()"
+          (stepSelect)="goToStep($event)"
+        />
 
-      <fl-panel [title]="currentStep().title">
-        <div class="fl-stack">
-          <p class="text-fl-body-sm text-fl-ink-muted">{{ currentStep().description }}</p>
-          @switch (currentStepIndex()) {
-            @case (0) {
-              <app-provider-wizard-credentials
-                [form]="credentialsForm"
-                [provider]="provider()"
-                [fields]="getDynamicCredentialFields()"
-                [supportsExpiry]="supportsExpiry()"
-                [demo]="demo()"
-                [demoPlaceholder]="demoPlaceholder"
-              />
+        <fl-panel [title]="currentStep().title">
+          <div class="fl-stack">
+            <p class="text-fl-body-sm text-fl-ink-muted">{{ currentStep().description }}</p>
+            @switch (currentStepIndex()) {
+              @case (0) {
+                <app-provider-wizard-credentials
+                  [form]="credentialsForm"
+                  [provider]="provider()"
+                  [fields]="getDynamicCredentialFields()"
+                  [supportsExpiry]="supportsExpiry()"
+                  [demo]="demo()"
+                  [demoPlaceholder]="demoPlaceholder"
+                />
+              }
+              @case (1) {
+                <app-provider-wizard-check
+                  [status]="validationStatus()"
+                  [error]="validationError()"
+                  [providerName]="provider().displayName"
+                  [regions]="availableRegions()"
+                  (retry)="validateCredentials()"
+                />
+              }
+              @case (2) {
+                @if (guide()) {
+                  <fl-status
+                    [tone]="demo() ? 'neutral' : 'success'"
+                    [label]="demo() ? 'In the demo nothing is sent.' : 'The connection works'"
+                  />
+                }
+                <app-provider-wizard-regions
+                  [regions]="availableRegions()"
+                  [selected]="selectedRegions()"
+                  (toggled)="toggleRegion($event)"
+                />
+                @if (guide()?.remove; as remove) {
+                  <p class="text-fl-body-sm text-fl-ink-muted">To remove access: {{ remove }}</p>
+                }
+              }
             }
-            @case (1) {
-              <app-provider-wizard-check
-                [status]="validationStatus()"
-                [error]="validationError()"
-                [providerName]="provider().displayName"
-                [regions]="availableRegions()"
-                (retry)="validateCredentials()"
-              />
-            }
-            @case (2) {
-              <app-provider-wizard-regions
-                [regions]="availableRegions()"
-                [selected]="selectedRegions()"
-                (toggled)="toggleRegion($event)"
-              />
-            }
-          }
-        </div>
-      </fl-panel>
+          </div>
+        </fl-panel>
+      </div>
 
       @if (completionError()) {
         <fl-alert tone="error" title="Setup failed">{{ completionError() }}</fl-alert>
@@ -179,6 +216,7 @@ export interface ConfigurationResult {
 })
 export class ProviderConfigurationWizardComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly providersService = inject(ProvidersService);
   private readonly sandbox = inject(SandboxService);
 
@@ -198,6 +236,13 @@ export class ProviderConfigurationWizardComponent implements OnInit {
   /** A demo guest walks every step; nothing is validated, stored or sent. */
   readonly demo = computed(() => this.sandbox.inSandbox());
   readonly demoFinished = signal(false);
+  protected readonly ways = [
+    { value: 'steps', label: 'Step by step' },
+    { value: 'command', label: 'One command' },
+  ];
+  protected readonly way = signal('steps');
+  protected readonly guideAt = signal(0);
+  protected readonly guide = computed(() => credentialSchema(this.provider())?.guide);
   protected readonly demoPlaceholder = 'Entered in your own installation';
   protected readonly getFluiRunningUrl = GET_FLUI_RUNNING_URL;
 
@@ -232,9 +277,10 @@ export class ProviderConfigurationWizardComponent implements OnInit {
 
   readonly currentStep = computed(() => this.steps()[this.currentStepIndex()]);
 
-  protected readonly stepList = computed<KitWizardStep[]>(() =>
-    this.steps().map((step) => ({ name: step.title })),
-  );
+  protected readonly stepList = computed<KitWizardStep[]>(() => {
+    const guide = this.guide();
+    return guide ? guideSteps(guide) : this.steps().map((step) => ({ name: step.title }));
+  });
 
   ngOnInit(): void {
     this.initializeCredentialsForm();
@@ -253,6 +299,9 @@ export class ProviderConfigurationWizardComponent implements OnInit {
 
     this.credentialsForm = this.fb.group(formControls);
     if (this.demo()) this.credentialsForm.disable();
+    this.credentialsForm.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      if (this.validationStatus() === 'error') this.validationStatus.set('idle');
+    });
   }
 
   private async loadRegions(): Promise<void> {
@@ -313,7 +362,7 @@ export class ProviderConfigurationWizardComponent implements OnInit {
   nextStep(): void {
     if (this.currentStepIndex() === 0 && this.demo()) {
       this.validationStatus.set('skipped');
-      this.currentStepIndex.set(1);
+      this.currentStepIndex.set(this.guide() ? 2 : 1);
     } else if (this.currentStepIndex() === 0) {
       this.validateCredentials();
     } else if (this.canProceed()) {
@@ -322,7 +371,7 @@ export class ProviderConfigurationWizardComponent implements OnInit {
   }
 
   previousStep(): void {
-    this.currentStepIndex.update((index) => Math.max(index - 1, 0));
+    this.currentStepIndex.update((index) => (this.guide() ? 0 : Math.max(index - 1, 0)));
   }
 
   private createProviderCredentials(): ProviderCredentialsDto {
@@ -338,7 +387,7 @@ export class ProviderConfigurationWizardComponent implements OnInit {
     if (this.demo() || !this.credentialsForm.valid) return;
 
     this.validationStatus.set('validating');
-    this.currentStepIndex.set(1);
+    if (!this.guide()) this.currentStepIndex.set(1);
 
     try {
       const credentials = this.createProviderCredentials();
@@ -351,6 +400,7 @@ export class ProviderConfigurationWizardComponent implements OnInit {
         } else {
           await this.loadAvailableRegions();
         }
+        if (this.guide()) this.currentStepIndex.set(2);
       } else {
         this.validationStatus.set('error');
         this.validationError.set(result.message || 'Invalid credentials provided');
@@ -386,7 +436,11 @@ export class ProviderConfigurationWizardComponent implements OnInit {
   }
 
   protected goToStep(index: number): void {
-    if (index < this.currentStepIndex()) this.currentStepIndex.set(index);
+    if (this.guide()) {
+      this.guideAt.set(index);
+      this.way.set('steps');
+      this.currentStepIndex.set(0);
+    } else if (index < this.currentStepIndex()) this.currentStepIndex.set(index);
   }
 
   async complete(): Promise<void> {
