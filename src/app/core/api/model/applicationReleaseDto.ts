@@ -18,9 +18,13 @@ export interface ApplicationReleaseDto {
      */
     imageRef?: string;
     /**
-     * Canonical digest (sha256:...) of the image being deployed, when known. Preferred identifier for client-side matching.
+     * Digest (sha256:...) of the image this release ran, or was asked to run. Null when it is not known. Preferred identifier for client-side matching.
      */
     digest?: string;
+    /**
+     * Commit the image was built from. Null when it did not come from a build Flui has on record.
+     */
+    commitSha?: string | null;
     /**
      * Image that was active before this release was triggered. Useful to show \"rolled back to X\" in the UI.
      */

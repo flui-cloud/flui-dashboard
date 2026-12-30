@@ -5,6 +5,9 @@
   gap: var(--fl-space-3);
   padding: 12px var(--fl-space-4);
 }
+.fl-device[data-asked] {
+  background: var(--fl-accent-soft);
+}
 .fl-device__icon {
   display: grid;
   place-items: center;
@@ -51,4 +54,35 @@
   border-radius: 8px;
   color: var(--fl-ink);
   text-align: center;
+}
+.fl-notify + .fl-notify {
+  padding-top: var(--fl-space-3);
+  border-top: 1px solid var(--fl-border-subtle);
+}
+.fl-notify__name {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--fl-space-3);
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.fl-notify__kind {
+  flex: none;
+  color: var(--fl-ink-muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+.fl-notify__says {
+  margin: 8px 0 0;
+  color: var(--fl-ink-muted);
+  font-size: 13px;
+}
+.fl-notify .fl-segmented {
+  display: flex;
+}
+.fl-notify .fl-segmented button {
+  flex: 1 0 auto;
 }

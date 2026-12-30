@@ -5,7 +5,9 @@ import { AppRevisionsService, AuditEventType } from '../../service/app-revisions
 import { AppAuditEventSummaryDto } from '../../../core/api/model/appAuditEventSummaryDto';
 import { AppActivityFeedComponent } from './app-activity-feed.component';
 import { FlAlert } from '../../../ui/patterns/alert';
-import { ConfirmService } from '../../../ui/overlays/confirm';
+import { ApplicationService } from '../../service/application.service';
+import { PromotionDialogService } from './app-promotion-dialog';
+import { RollbackDialogService } from './app-rollback-dialog';
 
 @Component({
   selector: 'app-revisions-tab',
@@ -21,13 +23,16 @@ import { ConfirmService } from '../../../ui/overlays/confirm';
       (filterChange)="onFilterChange($event)"
       (loadMore)="loadMoreEvents()"
       (rollback)="doRollback($event)"
+      (promote)="promote($event)"
     />
   `,
 })
 export class AppRevisionsTabComponent implements OnInit, OnDestroy {
   service = inject(AppRevisionsService);
   private readonly route = inject(ActivatedRoute);
-  private readonly confirmService = inject(ConfirmService);
+  private readonly rollbackDialog = inject(RollbackDialogService);
+  private readonly promotionDialog = inject(PromotionDialogService);
+  private readonly appService = inject(ApplicationService);
 
   activeEventFilter = signal<AuditEventType | undefined>(undefined);
 
@@ -67,13 +72,18 @@ export class AppRevisionsTabComponent implements OnInit, OnDestroy {
     );
   }
 
+  promote({ revisionNumber }: AppAuditEventSummaryDto): void {
+    const source = this.appService.selectedApplication();
+    if (source && revisionNumber != null) this.promotionDialog.open({ source, revisionNumber });
+  }
+
   async doRollback(event: AppAuditEventSummaryDto) {
     if (!this.appId || event.revisionNumber == null) return;
-    const confirmed = await this.confirmService.confirm({
-      title: `Roll back to revision #${event.revisionNumber}`,
-      body: 'The application is redeployed with what ran at this revision.',
-      confirmLabel: 'Roll back',
-      destructive: true,
+    const app = this.appService.selectedApplication() as { currentRevisionId?: string } | null;
+    const confirmed = await this.rollbackDialog.ask({
+      appId: this.appId,
+      revisionNumber: event.revisionNumber,
+      runningId: app?.currentRevisionId ?? null,
     });
     if (!confirmed) return;
     await this.service.rollback(this.appId, event.revisionNumber);

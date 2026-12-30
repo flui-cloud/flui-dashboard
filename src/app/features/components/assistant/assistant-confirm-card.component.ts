@@ -1,9 +1,13 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, input, output, signal } from '@angular/core';
 import { provideIcons } from '@ng-icons/core';
 import { lucideCheck, lucideExternalLink, lucideX } from '@ng-icons/lucide';
 import { FlAlert } from '../../../ui/patterns/alert';
+import { FlDetails } from '../../../ui/patterns/details';
 import { FlButton } from '../../../ui/primitives/button';
 import { FlIcon } from '../../../ui/primitives/icon';
+import { RequestInView, requestInView } from '../agents/request-in-view';
+import { RequestLines } from '../agents/request-lines';
 import { ChatActionRequest, Decision, PendingAction } from '../../service/assistant.service';
 
 interface ActionGroup {
@@ -11,12 +15,12 @@ interface ActionGroup {
   tier: 'write' | 'destructive';
   toolCallIds: string[];
   args: Record<string, unknown>;
-  requests: { toolCallId: string; request: ChatActionRequest }[];
+  requests: { toolCallId: string; request: ChatActionRequest; view: RequestInView }[];
 }
 
 @Component({
   selector: 'app-assistant-confirm-card',
-  imports: [FlAlert, FlButton, FlIcon],
+  imports: [NgTemplateOutlet, FlAlert, FlButton, FlDetails, FlIcon, RequestLines],
   providers: [provideIcons({ lucideCheck, lucideExternalLink, lucideX })],
   host: { class: 'block' },
   template: `
@@ -40,16 +44,25 @@ interface ActionGroup {
             </div>
 
             @if (group.toolCallIds.length === 1 && argEntries(group.args).length > 0) {
-              <dl
-                class="flex flex-col gap-0.5 rounded-fl-md border border-fl-border-subtle bg-fl-surface px-3 py-2 font-mono text-fl-mono-sm"
-              >
-                @for (entry of argEntries(group.args); track entry[0]) {
-                  <div class="flex gap-2">
-                    <dt class="shrink-0 text-fl-ink-muted">{{ entry[0] }}:</dt>
-                    <dd class="break-all text-fl-ink">{{ entry[1] }}</dd>
-                  </div>
-                }
-              </dl>
+              @if (group.requests[0]?.view?.choices?.length) {
+                <fl-details label="As it is sent" [about]="'for: ' + group.label">
+                  <ng-container [ngTemplateOutlet]="sent" />
+                </fl-details>
+              } @else {
+                <ng-container [ngTemplateOutlet]="sent" />
+              }
+              <ng-template #sent>
+                <dl
+                  class="flex flex-col gap-0.5 rounded-fl-md border border-fl-border-subtle bg-fl-surface px-3 py-2 font-mono text-fl-mono-sm"
+                >
+                  @for (entry of argEntries(group.args); track entry[0]) {
+                    <div class="flex gap-2">
+                      <dt class="shrink-0 text-fl-ink-muted">{{ entry[0] }}:</dt>
+                      <dd class="break-all text-fl-ink">{{ entry[1] }}</dd>
+                    </div>
+                  }
+                </dl>
+              </ng-template>
             }
 
             @for (asked of group.requests; track asked.toolCallId) {
@@ -61,7 +74,13 @@ interface ActionGroup {
                 <span class="text-fl-caption font-semibold text-fl-ink-secondary">
                   Approving here answers this request
                 </span>
-                <p class="text-fl-ink" data-testid="cycle-sentence">{{ request.sentence }}</p>
+                <p class="font-medium text-fl-ink" data-testid="cycle-sentence">
+                  {{ asked.view.what }}
+                </p>
+                @if (asked.view.how; as how) {
+                  <p class="text-fl-ink" data-testid="cycle-how">{{ how }}</p>
+                }
+                <app-request-lines [view]="asked.view" />
                 @if (request.estimateNote) {
                   <p class="text-fl-caption text-fl-ink-secondary" data-testid="cycle-estimate">
                     {{ request.estimateNote }}
@@ -204,5 +223,6 @@ export class AssistantConfirmCardComponent {
 }
 
 function requestOf(action: PendingAction): ActionGroup['requests'] {
-  return action.request ? [{ toolCallId: action.toolCallId, request: action.request }] : [];
+  const { request, toolCallId } = action;
+  return request ? [{ toolCallId, request, view: requestInView(request) }] : [];
 }

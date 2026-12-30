@@ -1,3 +1,4 @@
+import { of } from 'rxjs';
 import { TestBed, fakeAsync, flushMicrotasks, tick } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { TopologyDashboardService } from './topology.service';
@@ -52,7 +53,7 @@ describe('TopologyDashboardService stream', () => {
   it('asks for system apps until someone chooses to hide them', () => {
     service.startStream();
     expect(fetchSpy).toHaveBeenCalledWith(
-      'http://api.test/api/v1/topology/stream?system=1',
+      'http://api.test/api/v1/topology/stream?system=1&stacks=1',
       jasmine.any(Object),
     );
   });
@@ -73,9 +74,16 @@ describe('TopologyDashboardService stream', () => {
     service = TestBed.inject(TopologyDashboardService);
     service.startStream();
     expect(fetchSpy).toHaveBeenCalledWith(
-      'http://api.test/api/v1/topology/stream',
+      'http://api.test/api/v1/topology/stream?stacks=1',
       jasmine.any(Object),
     );
+  });
+
+  it('asks for the snapshot grouped as the stream is', async () => {
+    const getTopology = jasmine.createSpy('getTopology').and.returnValue(of({ stacks: [] }));
+    TestBed.inject(TopologyApiService).topologyControllerGetTopology = getTopology;
+    await service.load();
+    expect(getTopology).toHaveBeenCalledWith('1', '1');
   });
 
   it('asks the API to mask the stream while mask mode is on', () => {

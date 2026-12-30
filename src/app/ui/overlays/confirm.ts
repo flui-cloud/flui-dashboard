@@ -17,7 +17,7 @@ export interface ConfirmOptions {
   imports: [FlDialog, FlButton],
   template: `
     <fl-dialog [title]="data.title">
-      <p>{{ data.body }}</p>
+      <p class="whitespace-pre-line">{{ data.body }}</p>
       @if (data.typeToConfirm) {
         <div class="fl-field">
           <label class="fl-field__label" for="fl-confirm-input">

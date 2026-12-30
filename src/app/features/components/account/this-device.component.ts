@@ -1,9 +1,11 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { provideIcons } from '@ng-icons/core';
 import {
   lucideBell,
   lucideBellOff,
   lucideBellRing,
+  lucideMail,
   lucideShare,
   lucideSmartphone,
   lucideSquarePlus,
@@ -11,7 +13,6 @@ import {
 import { AppInstallService } from '../../../core/services/app-install.service';
 import { LayoutService } from '../../../core/services/layout.service';
 import { PushService, PushStatus } from '../../../core/services/push.service';
-import { FlSegmented } from '../../../ui/patterns/filter-bar';
 import { FlAlert } from '../../../ui/patterns/alert';
 import { FlPanel } from '../../../ui/patterns/panel';
 import { FlButton } from '../../../ui/primitives/button';
@@ -29,17 +30,19 @@ const LOOK: Record<PushStatus, { icon: string; note: string; tone: string }> = {
 /** The app on the home screen, and being told when something needs the person. */
 @Component({
   selector: 'app-this-device',
-  imports: [FlAlert, FlPanel, FlButton, FlIcon, FlSegmented],
+  imports: [RouterLink, FlAlert, FlPanel, FlButton, FlIcon],
   providers: [
     provideIcons({
       lucideBell,
       lucideBellOff,
       lucideBellRing,
+      lucideMail,
       lucideShare,
       lucideSmartphone,
       lucideSquarePlus,
     }),
   ],
+  host: { class: 'fl-stack' },
   template: `
     <fl-panel title="This device" [flush]="true">
       @if (push.problem(); as problem) {
@@ -95,25 +98,14 @@ const LOOK: Record<PushStatus, { icon: string; note: string; tone: string }> = {
           @if (push.status() === 'blocked' && help()) {
             <p class="fl-device__more">Allow notifications for Flui in the browser's settings.</p>
           }
-          @if (push.status() === 'on') {
-            <div class="fl-device__more fl-row">
-              <fl-segmented
-                label="What to be told"
-                [options]="choices"
-                [value]="push.everything() ? 'all' : 'mine'"
-                (valueChange)="push.turnOn($event === 'all')"
-              />
-              <button
-                flButton="ghost"
-                type="button"
-                [disabled]="push.busy()"
-                (click)="push.test()"
-                data-testid="push-test"
-              >
-                Test
-              </button>
-            </div>
-          }
+        </li>
+        <li class="fl-device" data-testid="told">
+          <span class="fl-device__icon"><fl-icon name="lucideMail" [size]="20" /></span>
+          <span class="fl-device__text">
+            What reaches you
+            <span class="fl-row-link__note block">On your devices and by email</span>
+          </span>
+          <a flButton routerLink="/account/notifications">Choose</a>
         </li>
         @if (!layout.narrow()) {
           <li class="fl-device" data-testid="on-your-phone">
@@ -168,10 +160,6 @@ export class ThisDeviceComponent implements OnInit {
   protected readonly help = signal(false);
   protected readonly steps = signal(false);
   protected readonly look = computed(() => LOOK[this.push.status()]);
-  protected readonly choices = [
-    { value: 'mine', label: 'Needs me' },
-    { value: 'all', label: 'Everything' },
-  ];
 
   ngOnInit(): void {
     void this.push.look().catch(() => undefined);

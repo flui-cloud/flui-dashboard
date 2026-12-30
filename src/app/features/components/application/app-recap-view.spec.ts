@@ -1,6 +1,8 @@
+import type { AppAuditEventSummaryDto } from '../../../core/api/model/appAuditEventSummaryDto';
 import type { AppProtection } from '../../service/fleet.service';
 import type { Application } from '../../model/application.models';
 import {
+  appEventText,
   backupBand,
   barWidth,
   componentBackupDetail,
@@ -164,6 +166,14 @@ describe('app recap view', () => {
     expect(fact.value).toBe('Succeeded');
     expect(fact.sub).toBe('26/09 16:47 · v1.10');
     expect(imageTag('registry:5000/app@sha256:abc')).toBe('');
+  });
+
+  it('says why a release waits or what was done in the maintenance of an application', () => {
+    const event = (changeMetadata: object) =>
+      ({ id: 'e1', eventType: 'maintenance', changeMetadata }) as AppAuditEventSummaryDto;
+    const reason = 'The new build is ready, and its release waits until <b>10:00</b> UTC.';
+    expect(appEventText(event({ reason, imageRef: 'app:1' }))).toBe(reason);
+    expect(appEventText(event({}))).toBe('Maintenance');
   });
 
   it('counts time forward for the next run, and splits a returned path into route and query', () => {

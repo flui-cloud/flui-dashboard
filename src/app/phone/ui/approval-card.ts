@@ -10,9 +10,36 @@ import { PHONE_ICONS } from './icons';
   template: `
     <span class="fa-card__label" [class.fa-warn]="risky()">{{ where() }}</span>
     <h2 class="fa-card__title" [class.fa-card__title--big]="first()" data-testid="request-sentence">
-      {{ headline() }}
+      {{ view().what }}
     </h2>
+    @if (view().place?.from; as from) {
+      <p class="fa-card__text fa-ink" data-testid="request-from">From {{ from }}</p>
+    }
+    @if (view().how; as how) {
+      <p class="fa-card__text fa-ink" data-testid="request-how">{{ how }}</p>
+    }
+    @if (view().choices.length) {
+      <dl class="fa-facts" data-testid="request-choices">
+        @for (choice of view().choices; track $index) {
+          <div>
+            <dt>{{ choice.of }}</dt>
+            <dd>{{ choice.says }}</dd>
+          </div>
+        }
+      </dl>
+    }
     <p class="fa-card__text" data-testid="request-why">{{ why() }}</p>
+    @if (declared()) {
+      @for (line of view().lines; track $index) {
+        <p
+          class="fa-card__text"
+          [class.fa-warn]="line.risk"
+          [attr.data-testid]="line.risk ? 'request-risk' : 'request-line'"
+        >
+          {{ line.says }}
+        </p>
+      }
+    }
     @if (pricing()) {
       <p class="fa-card__text" data-testid="price">Reading what it costs</p>
     } @else if (priceError()) {
@@ -23,8 +50,17 @@ import { PHONE_ICONS } from './icons';
       </p>
     }
     @if (details()) {
+      @if (view().more; as more) {
+        <p class="fa-card__text" data-testid="request-more">{{ more }}</p>
+      }
       <dl class="fa-facts" data-testid="request-facts">
         @for (fact of asks(); track $index) {
+          <div>
+            <dt>{{ fact.label }}</dt>
+            <dd>{{ fact.value }}</dd>
+          </div>
+        }
+        @for (fact of sent(); track $index) {
           <div>
             <dt>{{ fact.label }}</dt>
             <dd>{{ fact.value }}</dd>
@@ -113,6 +149,7 @@ export class ApprovalCard extends AgentRequestCardComponent {
   readonly first = input(false);
   protected readonly details = signal(false);
 
+  protected readonly declared = computed(() => !!this.proposal().risks?.length);
   protected readonly risky = computed(
     () => !!this.proposal().asksEveryTime || !!this.proposal().confirmByName,
   );
@@ -124,11 +161,13 @@ export class ApprovalCard extends AgentRequestCardComponent {
   );
   protected readonly where = computed(() => {
     const target = this.proposal().target;
-    return target?.projectName ?? target?.clusterName ?? 'Your installation';
+    return (
+      this.view().place?.to ?? target?.projectName ?? target?.clusterName ?? 'Your installation'
+    );
   });
   protected readonly why = computed(() => {
-    const { consequence } = this.proposal();
-    const who = `${this.agentLabel()} asks.`;
-    return consequence?.trim() ? `${who} ${consequence.trim()}` : who;
+    const { lines } = this.view();
+    const said = this.declared() ? [] : lines.map(({ says }) => says);
+    return [`${this.agentLabel()} asks.`, ...said].join(' ');
   });
 }

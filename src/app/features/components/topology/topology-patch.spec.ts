@@ -41,6 +41,71 @@ describe('applying the live stream to the snapshot', () => {
     );
   });
 
+  it('moves an app that joined a saved stack, and never shows it twice', () => {
+    const base = t.apps.find((a) => a.id === 'a-tools')!;
+    const next = applyTopologyEvent(t, {
+      event: 'app.deployed',
+      data: { app: { ...base, stackId: 'i-shop' } },
+    });
+    expect(next.stacks.filter((s) => s.appIds.includes('a-tools')).map((s) => s.id)).toEqual([
+      'i-shop',
+    ]);
+  });
+
+  describe('when a saved stack changes', () => {
+    const changed = (over: object) =>
+      applyTopologyEvent(t, {
+        event: 'app.stack_changed',
+        data: { appId: 'a-tools', clusterId: 'c-eu', ...over },
+      });
+
+    it('moves the app into the stack, made on the spot when it is new', () => {
+      const next = changed({ stackId: 's-new', stackName: 'Back office', stackSaved: true });
+      expect(next.apps.find((a) => a.id === 'a-tools')?.stackId).toBe('s-new');
+      expect(next.stacks.some((s) => s.id === 'app:a-tools')).toBeFalse();
+      expect(next.stacks.find((s) => s.id === 's-new')).toEqual(
+        jasmine.objectContaining({
+          name: 'Back office',
+          type: 'composed',
+          savedStackId: 's-new',
+          appIds: ['a-tools'],
+        }),
+      );
+    });
+
+    it('takes the app back out, with a group of its own that is no saved stack', () => {
+      const next = applyTopologyEvent(
+        changed({ stackId: 's-new', stackName: 'Back office', stackSaved: true }),
+        {
+          event: 'app.stack_changed',
+          data: {
+            appId: 'a-tools',
+            stackId: 'app:a-tools',
+            stackName: 'Tools',
+            stackSaved: false,
+          },
+        },
+      );
+      expect(next.stacks.some((s) => s.id === 's-new')).toBeFalse();
+      const own = next.stacks.find((s) => s.id === 'app:a-tools')!;
+      expect(own.name).toBe('Tools');
+      expect(own.type).toBe('standalone');
+      expect(own.savedStackId).toBeUndefined();
+    });
+
+    it('follows a new name', () => {
+      const next = applyTopologyEvent(t, {
+        event: 'app.stack_changed',
+        data: { appId: 'a-web', stackId: 'i-shop', stackName: 'Store', stackSaved: true },
+      });
+      expect(next.stacks.find((s) => s.id === 'i-shop')?.name).toBe('Store');
+    });
+
+    it('is ignored for an app the map does not hold', () => {
+      expect(changed({ appId: 'nobody', stackId: 's-new', stackName: 'X' })).toBe(t);
+    });
+  });
+
   it('removes an app, and a stack left with none', () => {
     const next = applyTopologyEvent(t, { event: 'app.removed', data: { appId: 'a-tools' } });
     expect(next.apps.some((a) => a.id === 'a-tools')).toBeFalse();

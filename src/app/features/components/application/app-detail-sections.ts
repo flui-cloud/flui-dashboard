@@ -8,7 +8,7 @@ export interface DetailSection {
 const GROUP_OF: Record<string, string> = {
   monitoring: 'Operate',
   logs: 'Operate',
-  diagnoses: 'Operate',
+  problems: 'Operate',
   'debug-pods': 'Operate',
   sessions: 'Operate',
   revisions: 'Deliver',
@@ -29,7 +29,7 @@ const ORDER = ['Operate', 'Deliver', 'Configure', 'Data'];
 
 export interface SectionState {
   readonly off: (route: string) => string | null;
-  readonly diagnoses: number;
+  readonly problems: number;
 }
 
 export function appDetailNav(
@@ -40,7 +40,7 @@ export function appDetailNav(
     label: s.label,
     link: [s.route],
     disabledReason: state.off(s.route),
-    count: s.route === 'diagnoses' && state.diagnoses > 0 ? state.diagnoses : null,
+    count: s.route === 'problems' && state.problems > 0 ? state.problems : null,
     testId: s.route,
   });
   const ungrouped = sections.filter((s) => !GROUP_OF[s.route]).map(item);

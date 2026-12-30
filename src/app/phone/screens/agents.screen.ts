@@ -2,15 +2,19 @@ import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom, forkJoin } from 'rxjs';
 import { WorkspacesService } from '../../core/api/api/workspaces.service';
+import { WorkspaceChatDto } from '../../core/api/model/workspaceChatDto';
 import { WorkspaceDto } from '../../core/api/model/workspaceDto';
 import { WorkspaceOptionsDto } from '../../core/api/model/workspaceOptionsDto';
 import { SandboxService } from '../../core/services/sandbox.service';
 import { whenBack } from '../../core/state/when-back';
+import { IntroHelp } from '../../features/introductions/intro-help';
+import { IntroStage } from '../../features/introductions/intro-stage';
 import { isMoving } from '../../features/model/workspaces.models';
 import { FlIcon } from '../../ui/primitives/icon';
-import { tasksOf } from '../model/tasks';
+import { Task, tasksOf } from '../model/tasks';
 import { PhoneBar } from '../ui/bar';
 import { PHONE_ICONS } from '../ui/icons';
+import { PhoneWaiting } from '../ui/waiting';
 
 const LOOK_AGAIN_MS = 2_000;
 const QUIET_MS = 15_000;
@@ -18,11 +22,20 @@ const QUIET_MS = 15_000;
 /** What the person's coding agents are on. Looking here never turns a Workspace on. */
 @Component({
   selector: 'app-agents-screen',
-  imports: [RouterLink, FlIcon, PhoneBar],
+  imports: [PhoneWaiting, RouterLink, FlIcon, IntroHelp, IntroStage, PhoneBar],
   providers: [PHONE_ICONS],
   host: { class: 'fa-screen' },
   template: `
-    <app-bar title="Agents" />
+    <ng-template #first>
+      <a class="fa-btn fa-btn--grow" routerLink="/workspaces/new" data-testid="new"
+        ><fl-icon name="lucidePlus" [size]="20" />New Workspace</a
+      >
+    </ng-template>
+    <app-bar title="Workspaces">
+      @if (workspaces()?.length) {
+        <app-intro-help section="workspaces" />
+      }
+    </app-bar>
     <div class="fa-body" style="padding: 12px 20px 16px">
       @if (workspaces()) {
         @if (tasks().length) {
@@ -31,18 +44,19 @@ const QUIET_MS = 15_000;
               <li>
                 <a
                   class="fa-line fa-line--task"
-                  [routerLink]="['/workspaces', task.workspace, 'terminal']"
-                  [queryParams]="{ t: task.terminal }"
+                  [routerLink]="[
+                    '/workspaces',
+                    task.workspace,
+                    ...(task.chat ? ['chats', task.chat] : ['terminal']),
+                  ]"
+                  [queryParams]="task.chat ? {} : { t: task.terminal }"
                   data-testid="task"
                 >
                   <span
                     class="fa-disc fa-disc--square"
                     [class.fa-disc--accent]="task.yours"
                     aria-hidden="true"
-                    ><fl-icon
-                      [name]="task.moving ? 'lucideLoaderCircle' : 'lucideSquareTerminal'"
-                      [size]="24"
-                      [class.fa-turning]="task.moving"
+                    ><fl-icon [name]="iconOf(task)" [size]="24" [class.fa-turning]="task.moving"
                   /></span>
                   <span class="fa-line__text">
                     <span class="fa-line__name fa-line__name--strong">{{ task.title }}</span>
@@ -58,18 +72,20 @@ const QUIET_MS = 15_000;
               </li>
             }
           </ul>
-        } @else {
+        } @else if (workspaces()?.length) {
           <div class="fa-empty">
             <span class="fa-disc fa-disc--large fa-disc--soft"
-              ><fl-icon [name]="ready() ? 'lucideSquareTerminal' : 'lucideLock'" [size]="32"
+              ><fl-icon name="lucideSquareTerminal" [size]="32"
             /></span>
-            <h2 class="fa-empty__title">
-              {{ ready() ? 'Your coding agents, in your pocket' : 'No coding agents here yet' }}
-            </h2>
-            @if (!ready()) {
-              <p class="fa-empty__text" data-testid="unavailable">{{ unavailable() }}</p>
-            }
+            <h2 class="fa-empty__title">Your coding agents, in your pocket</h2>
           </div>
+        } @else {
+          <app-intro-stage
+            section="workspaces"
+            [titled]="false"
+            [action]="first"
+            [blocked]="ready() ? null : unavailable()"
+          />
         }
       } @else if (unread()) {
         <div class="fa-empty">
@@ -80,9 +96,7 @@ const QUIET_MS = 15_000;
           <button type="button" class="fa-btn" (click)="load()">Try again</button>
         </div>
       } @else {
-        @for (n of [1, 2, 3]; track n) {
-          <span class="fa-wait" style="height: 52px; margin: 16px 0"></span>
-        }
+        <app-waiting [icon]="true" [tall]="true" />
       }
 
       @if (workspaces() || unread()) {
@@ -120,15 +134,10 @@ const QUIET_MS = 15_000;
         </ul>
       }
     </div>
-    @if (ready()) {
+    @if (ready() && workspaces()?.length) {
       <div class="fa-foot">
-        <a
-          class="fa-btn fa-btn--grow"
-          [routerLink]="workspaces()?.length ? '/workspaces/task' : '/workspaces/new'"
-          data-testid="new"
-          ><fl-icon name="lucidePlus" [size]="20" />{{
-            workspaces()?.length ? 'New task' : 'New Workspace'
-          }}</a
+        <a class="fa-btn fa-btn--grow" routerLink="/workspaces/task" data-testid="new"
+          ><fl-icon name="lucidePlus" [size]="20" />New task</a
         >
       </div>
     }
@@ -141,10 +150,11 @@ export class AgentsScreen {
   private gone = false;
 
   protected readonly workspaces = signal<WorkspaceDto[] | null>(null);
+  private readonly chats = signal<ReadonlyMap<string, WorkspaceChatDto[]>>(new Map());
   protected readonly options = signal<WorkspaceOptionsDto | null>(null);
   protected readonly unread = signal(false);
 
-  protected readonly tasks = computed(() => tasksOf(this.workspaces() ?? []));
+  protected readonly tasks = computed(() => tasksOf(this.workspaces() ?? [], this.chats()));
   protected readonly ready = computed(() => {
     const options = this.options();
     return !!options?.allowed && options.clusters.some((c) => c.ready);
@@ -183,11 +193,28 @@ export class AgentsScreen {
     this.timer = setTimeout(() => void this.load(), moving ? LOOK_AGAIN_MS : QUIET_MS);
   }
 
+  protected iconOf(task: Task): string {
+    if (task.moving) return 'lucideLoaderCircle';
+    return task.chat ? 'lucideMessageCircle' : 'lucideSquareTerminal';
+  }
+
   /** The list says what was seen up to a minute ago; asking for one looks again. */
   private async lookInside(workspaces: readonly WorkspaceDto[]): Promise<void> {
     const on = workspaces.filter((w) => w.status === 'running');
-    const seen = await Promise.allSettled(
-      on.map((w) => firstValueFrom(this.api.workspacesControllerOne(w.id))),
+    const [seen, talks] = await Promise.all([
+      Promise.allSettled(on.map((w) => firstValueFrom(this.api.workspacesControllerOne(w.id)))),
+      Promise.allSettled(
+        on.map((w) => firstValueFrom(this.api.workspacesControllerListChats(w.id))),
+      ),
+    ]);
+    const before = this.chats();
+    this.chats.set(
+      new Map(
+        on.map(({ id }, at) => {
+          const said = talks[at];
+          return [id, said.status === 'fulfilled' ? said.value : (before.get(id) ?? [])];
+        }),
+      ),
     );
     const now = new Map(
       seen.flatMap((r) => (r.status === 'fulfilled' ? [[r.value.id, r.value]] : [])),

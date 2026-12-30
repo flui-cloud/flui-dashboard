@@ -47,6 +47,10 @@ export interface ApiKeyResponseDto {
      * Project ids this key may act on, alongside `applicationIds` rather than instead of it. Null means no project grant.
      */
     projectIds?: Array<string>;
+    /**
+     * True for a key that may change only temporary instances and what they run, and only reads everything else.
+     */
+    temporaryInstancesOnly: boolean;
 }
 export namespace ApiKeyResponseDto {
     export const GroupsEnum = {

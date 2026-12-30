@@ -4,7 +4,9 @@ import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter, map, take } from 'rxjs';
 import { provideIcons } from '@ng-icons/core';
 import {
+  lucideBell,
   lucideActivity,
+  lucideScrollText,
   lucideArrowLeftRight,
   lucideBot,
   lucideRadar,
@@ -62,7 +64,9 @@ import { CommandPaletteService } from '../../../ui/frame/command-palette';
 import { PHONE_LINK } from '../../console/personal-entries';
 import { PhoneDialogService } from '../../../features/components/account/phone-dialog.service';
 import { ConsoleNav } from '../../console/console-nav';
+import { monitorLink, phoneTabOf } from '../../console/phone-nav';
 import { PhoneTabs } from '../../../phone/phone-tabs';
+import { PhoneGoing } from '../../../phone/ui/going';
 import { PhoneBar } from '../../../phone/ui/bar';
 import { FreshnessService } from '../../../core/services/freshness.service';
 import { LayoutService } from '../../../core/services/layout.service';
@@ -88,6 +92,7 @@ import { TrialOverComponent } from './trial-over.component';
     FlSidenav,
     PhoneBar,
     PhoneTabs,
+    PhoneGoing,
     PlatformUpdateWatcherComponent,
     SandboxSectionNoticeComponent,
     QuickSshOverlayComponent,
@@ -106,7 +111,9 @@ import { TrialOverComponent } from './trial-over.component';
   providers: [
     ConsoleNav,
     provideIcons({
+      lucideBell,
       lucideActivity,
+      lucideScrollText,
       lucideArrowLeftRight,
       lucideBot,
       lucideRadar,
@@ -170,7 +177,7 @@ import { TrialOverComponent } from './trial-over.component';
     <app-simulation-banner />
     <app-maintenance-notice-banner />
     @if (layout.phone() && !frame().own) {
-      <app-bar back="/account" />
+      <app-bar [back]="home()" />
     }
     <div class="fl-shell__body">
       @if (!layout.phone() && (!focus() || navOpen())) {
@@ -223,6 +230,7 @@ import { TrialOverComponent } from './trial-over.component';
     <app-install-flui-dialog />
     <app-platform-update-watcher />
     @if (layout.phone()) {
+      <app-going />
       @if (frame().tabs) {
         <app-phone-tabs />
       }
@@ -293,6 +301,12 @@ export class ShellLayoutComponent {
     ),
     { initialValue: phoneFrame(this.router.routerState.snapshot.root) },
   );
+  /** Where Back leads from a page opened by its address, as from a link in a pull request. */
+  protected readonly home = computed(() => {
+    const sections = this.nav.sections();
+    const monitor = phoneTabOf(this.url(), sections) === 'monitor';
+    return (monitor && monitorLink(sections, this.sandbox.guest())) || '/account';
+  });
   protected readonly ownScreen = computed(() => this.layout.phone() && this.frame().own);
 
   protected readonly hideAssistant = computed(() =>

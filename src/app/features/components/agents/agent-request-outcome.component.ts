@@ -3,21 +3,23 @@ import {
   AgentProposal,
   COMMAND_STATUS,
   outcomeOf,
+  sentenceParts,
   subjectOf,
 } from '../../model/agent-cycle.models';
 import { formatTimeSince } from '../../model/dns.models';
+import { FlDetails } from '../../../ui/patterns/details';
 import { FlButton } from '../../../ui/primitives/button';
 import { FlStatus } from '../../../ui/primitives/status';
 
 /** A request that was answered: what the answer was, and what Flui did about it. */
 @Component({
   selector: 'app-agent-request-outcome',
-  imports: [FlButton, FlStatus],
+  imports: [FlButton, FlDetails, FlStatus],
   host: { class: 'block' },
   template: `
     <article class="flex flex-col gap-2 px-4 py-3" data-testid="answered">
       <div class="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-        <h3 class="m-0 min-w-0 text-fl-body-sm font-semibold text-fl-ink">{{ sentence() }}</h3>
+        <h3 class="m-0 min-w-0 text-fl-body-sm font-semibold text-fl-ink">{{ asked().what }}</h3>
         <fl-status [tone]="outcome().tone" [label]="outcome().label" data-testid="outcome" />
       </div>
       <p class="m-0 text-fl-caption text-fl-ink-muted">
@@ -26,6 +28,9 @@ import { FlStatus } from '../../../ui/primitives/status';
         }
         {{ when() }}
       </p>
+      @if (asked().how; as how) {
+        <fl-details label="With what" [about]="'on: ' + asked().what">{{ how }}</fl-details>
+      }
       @if (outcome().detail) {
         <p class="m-0 text-fl-body-sm text-fl-ink-secondary" data-testid="outcome-detail">
           {{ outcome().detail }}
@@ -85,10 +90,12 @@ export class AgentRequestOutcomeComponent {
     () => this.proposal().command?.status === COMMAND_STATUS.UNCERTAIN,
   );
 
-  protected readonly sentence = computed(() => {
-    const sentence = this.proposal().sentence.trim() || 'A request with no sentence';
-    return sentence.charAt(0).toUpperCase() + sentence.slice(1);
-  });
+  protected readonly asked = computed(() =>
+    sentenceParts({
+      ...this.proposal(),
+      sentence: this.proposal().sentence.trim() || 'A request with no sentence',
+    }),
+  );
 
   protected readonly when = computed(() => {
     const { decidedAt, createdAt } = this.proposal();

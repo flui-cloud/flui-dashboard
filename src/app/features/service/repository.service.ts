@@ -64,6 +64,7 @@ export interface ApplicationManifest {
     env?: ManifestEnvVar[];
     volumes?: { name: string; mountPath: string; size?: string }[];
     startCommand?: string;
+    services?: { name: string; block: string }[];
   };
 }
 

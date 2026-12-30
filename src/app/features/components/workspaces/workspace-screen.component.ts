@@ -32,7 +32,7 @@ import { WORKSPACE_ICONS } from './workspace-icons';
         <div class="flex gap-3">
           <button
             flButton="primary"
-            class="fl-btn--touch flex-1"
+            class="fl-btn--touch flex-1 sm:flex-none"
             type="button"
             (click)="typed.emit(box.value)"
             data-testid="put"
@@ -70,7 +70,7 @@ import { WORKSPACE_ICONS } from './workspace-icons';
         <div class="flex gap-3">
           <button
             flButton
-            class="fl-btn--touch flex-1"
+            class="fl-btn--touch flex-1 sm:flex-none"
             type="button"
             (click)="copied.emit(text())"
             data-testid="copy-all"

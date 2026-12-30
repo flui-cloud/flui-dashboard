@@ -15,6 +15,7 @@ body:has(.fl-shell--phone) {
   --fl-radius-md: 14px;
   --fl-radius-lg: 24px;
   --fl-control-height: 44px;
+  --fl-control-height-sm: 44px;
 }
 .fl-shell--phone:not(:has(.fa-screen)) > .fa-bar {
   background: var(--fa-ground);
@@ -92,6 +93,10 @@ body:has(.fl-shell--phone) .fl-dialog__body {
   padding: 4px 24px 16px;
   font-size: 17px;
   line-height: 24px;
+}
+body:has(.fl-shell--phone) .fl-notify .fl-segmented button {
+  height: 44px;
+  font-size: 15px;
 }
 body:has(.fl-shell--phone) .fl-dialog__footer {
   padding: 8px 24px 16px;

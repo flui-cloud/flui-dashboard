@@ -46,7 +46,7 @@ export function kindLabel(kind: ApplicationKind | undefined): string {
 export function kindChip(group: AppGroupView, primary: Application | null): string {
   if (group.type === 'composed') {
     const n = group.components.length;
-    return `Bundle · ${n} component${n === 1 ? '' : 's'}`;
+    return `Stack · ${n} component${n === 1 ? '' : 's'}`;
   }
   if (primary && workloadListOf(primary) === 'data') {
     const engine = databaseEngineOf(primary);

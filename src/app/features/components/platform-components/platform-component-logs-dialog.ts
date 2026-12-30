@@ -5,7 +5,7 @@ import { provideIcons } from '@ng-icons/core';
 import { lucideSearch, lucideX } from '@ng-icons/lucide';
 import { PlatformComponentsService } from '../../service/platform-components.service';
 import { MaskModeService } from '../../../core/services/mask-mode.service';
-import type { AppLogEntryDto } from '../../service/application-logs.service';
+import type { AppLogEntryDto } from '../../../core/api/model/appLogEntryDto';
 import { LogTableComponent } from '../application/log-table.component';
 import { FlAlert } from '../../../ui/patterns/alert';
 import { FlLoadingState } from '../../../ui/patterns/states';

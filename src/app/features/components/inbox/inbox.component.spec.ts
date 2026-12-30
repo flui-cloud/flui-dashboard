@@ -4,6 +4,7 @@ import { ActivatedRoute, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { InboxItemDto } from '../../../core/api/model/inboxItemDto';
 import { InboxStore, InboxView } from '../../../core/services/inbox.store';
+import { NotifyChoicesService } from '../../../core/services/notify-choices.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { NotificationPanelComponent } from '../../../layout/components/notifications/notification-panel.component';
 import { InboxItemComponent } from './inbox-item.component';
@@ -24,6 +25,7 @@ const item = (over: Partial<InboxItemDto> = {}): InboxItemDto => ({
 
 describe('Inbox on screen', () => {
   let store: ReturnType<typeof fakeStore>;
+  const choices = { available: signal(true) };
   const fakeStore = () => ({
     items: signal<InboxItemDto[]>([]),
     latest: signal<InboxItemDto[]>([]),
@@ -46,10 +48,12 @@ describe('Inbox on screen', () => {
 
   beforeEach(() => {
     store = fakeStore();
+    choices.available.set(true);
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
         { provide: InboxStore, useValue: store },
+        { provide: NotifyChoicesService, useValue: choices },
         { provide: ActivatedRoute, useValue: { data: of({ view: 'waiting' }) } },
         {
           provide: NotificationService,
@@ -74,6 +78,55 @@ describe('Inbox on screen', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
+  const asked = { kind: 'request', state: 'waiting', tone: 'warning' } as const;
+
+  it('keeps all of a request whose title was cut, closed', () => {
+    const clause = 'the data of "db"';
+    const { el } = draw(
+      item({
+        ...asked,
+        title: 'Copy shop — the da…',
+        sentence: `copy shop — ${clause}`,
+        clause,
+      }),
+    );
+    expect(el.textContent).toContain('Copy shop');
+    expect(el.textContent).not.toContain('…');
+    const details = el.querySelector('details')!;
+    expect(details.open).toBeFalse();
+    expect(details.textContent).toContain('The data of "db"');
+  });
+
+  it('says the risk and the place of a request before it is opened', () => {
+    const { el } = draw(
+      item({
+        ...asked,
+        title: 'Copy Shop — staging',
+        risks: [{ code: 'x', message: 'Anybody can open it.', level: 'risk' }],
+        destination: { project: 'Trials', cluster: 'second', sameAsOriginal: false },
+      }),
+    );
+    expect(el.textContent).toContain('Copy Shop — staging');
+    expect(el.querySelector('[data-testid="request-risk"]')?.textContent).toContain('Anybody');
+    expect(el.textContent).toContain('Trials, second');
+    expect(el.querySelector('details')).toBeNull();
+  });
+
+  it('says neither once the request is answered', () => {
+    const { el } = draw(
+      item({
+        kind: 'request',
+        state: 'done',
+        title: 'Copy Shop — staging',
+        risks: [{ code: 'x', message: 'Anybody can open it.', level: 'risk' }],
+        destination: { project: 'Trials', cluster: 'second', sameAsOriginal: false },
+      }),
+    );
+    expect(el.textContent).toContain('Copy Shop — staging');
+    expect(el.textContent).not.toContain('Anybody can open it.');
+    expect(el.textContent).not.toContain('Trials');
+  });
+
   it('puts a request away without offering to delete it', () => {
     const { el, press } = draw(item({ kind: 'request', state: 'waiting' }));
     expect(el.textContent).toContain('Needs your answer');
@@ -88,6 +141,14 @@ describe('Inbox on screen', () => {
     press('Delete');
     expect(store['unarchive']).toHaveBeenCalledOnceWith(['a']);
     expect(store['remove']).toHaveBeenCalledOnceWith('a');
+  });
+
+  it('offers the choice of notifications only to who can make one', () => {
+    const bell = () =>
+      draw(item({ applicationId: 'app' })).el.querySelector('[data-testid="item-notify"]');
+    expect(bell()).not.toBeNull();
+    choices.available.set(false);
+    expect(bell()).toBeNull();
   });
 
   it('keeps the query of the page it points to', () => {

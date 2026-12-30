@@ -1,4 +1,14 @@
-import { Component, OnDestroy, OnInit, computed, effect, inject, signal } from '@angular/core';
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  computed,
+  effect,
+  inject,
+  resource,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { provideIcons } from '@ng-icons/core';
@@ -9,6 +19,8 @@ import { FlAlert } from '../../../ui/patterns/alert';
 import { FlEmptyState, FlLoadingState } from '../../../ui/patterns/states';
 import { FlButton } from '../../../ui/primitives/button';
 import { FlIcon } from '../../../ui/primitives/icon';
+import { IntroHelp } from '../../introductions/intro-help';
+import { IntroStage } from '../../introductions/intro-stage';
 import { ApplicationService } from '../../service/application.service';
 import { ClusterService } from '../../service/cluster.service';
 import { ProvidersService } from '../../service/providers.service';
@@ -57,8 +69,11 @@ import {
   ApplicationsListShowcaseComponent,
   showcaseNote,
 } from './applications-list-showcase.component';
+import { ApplicationsListSupersededComponent } from './applications-list-superseded.component';
 import { ApplicationsListTableComponent } from './applications-list-table.component';
 import { ApplicationsListToolbarComponent } from './applications-list-toolbar.component';
+import { CopiedStacks } from '../../stacks/data/copied-stacks.service';
+import { stackLink, stackQuery } from '../../stacks/data/stack-links';
 import { AddScope, AddWorkloadMenuComponent } from './add-workload-menu.component';
 
 @Component({
@@ -67,89 +82,119 @@ import { AddScope, AddWorkloadMenuComponent } from './add-workload-menu.componen
     ApplicationsListToolbarComponent,
     ApplicationsListTableComponent,
     ApplicationsListShowcaseComponent,
+    ApplicationsListSupersededComponent,
     AddWorkloadMenuComponent,
     FlPageHeader,
     FlPanel,
     FlAlert,
     FlButton,
     FlIcon,
+    IntroHelp,
+    IntroStage,
     FlLoadingState,
     FlEmptyState,
   ],
   providers: [provideIcons({ lucideRefreshCw })],
   template: `
-    <div class="fl-page">
-      <fl-page-header [title]="pageTitle() + ' (' + listOwnGroups().length + ')'">
-        <span headerMeta data-testid="apps-summary">{{ summary() }}</span>
-        @if (isBackgroundRefreshing()) {
-          <span headerMeta class="text-fl-ink-muted">Syncing…</span>
-        }
-        <ng-container headerActions>
-          <button
-            flButton
-            type="button"
-            [iconOnly]="true"
-            aria-label="Refresh"
-            [disabled]="isLoading()"
-            (click)="refreshApplications()"
-          >
-            <fl-icon name="lucideRefreshCw" />
-          </button>
-          @if (addScope(); as scope) {
-            <app-add-workload-menu [scope]="scope" />
+    <ng-template #first>
+      <app-add-workload-menu [scope]="addScope()" [label]="firstLabel()" />
+    </ng-template>
+    <ng-template #again>
+      <button
+        type="button"
+        class="in-ghost"
+        [disabled]="isLoading()"
+        (click)="refreshApplications()"
+        data-testid="look-again"
+      >
+        <fl-icon name="lucideRefreshCw" [size]="14" />Refresh
+      </button>
+    </ng-template>
+
+    @if (introduces(); as section) {
+      <app-intro-stage [section]="section" [action]="first" [tools]="again" />
+    } @else {
+      <div class="fl-page">
+        <fl-page-header [title]="pageTitle() + ' (' + listOwnGroups().length + ')'">
+          @if (addScope(); as section) {
+            <app-intro-help headerStatus [section]="section" [action]="first" />
           }
-        </ng-container>
-      </fl-page-header>
-
-      @if (errorMessage() && !isLoading()) {
-        <fl-alert tone="error" title="Could not load the list">{{ errorMessage() }}</fl-alert>
-      }
-
-      <fl-panel [flush]="true">
-        <app-applications-list-toolbar
-          panelToolbar
-          [filters]="filtersState()"
-          [counts]="counts()"
-          [typeOptions]="typeOptions()"
-          [backupKnown]="coverageById() !== null"
-          [clusterOptions]="clusterOptions()"
-          [projectOptions]="projectOptions()"
-          [resultCount]="ownRows().length"
-          (filterChange)="updateFilter($event.field, $event.value)"
-        />
-        @if (isInitialLoading()) {
-          <fl-loading-state [rows]="5" />
-        } @else if (ownRows().length === 0) {
-          <fl-empty-state
-            [title]="emptyTitle()"
-            [body]="activeFiltersCount() > 0 ? 'Nothing matches these filters.' : emptySubtitle()"
-          >
-            @if (activeFiltersCount() > 0) {
-              <button flButton size="sm" type="button" (click)="clearFilters()">
-                Clear filters
-              </button>
-            } @else if (addScope(); as scope) {
+          <span headerMeta data-testid="apps-summary">{{ summary() }}</span>
+          @if (isBackgroundRefreshing()) {
+            <span headerMeta class="text-fl-ink-muted">Syncing…</span>
+          }
+          <ng-container headerActions>
+            <button
+              flButton
+              type="button"
+              [iconOnly]="true"
+              aria-label="Refresh"
+              [disabled]="isLoading()"
+              (click)="refreshApplications()"
+            >
+              <fl-icon name="lucideRefreshCw" />
+            </button>
+            @if (addScope(); as scope) {
               <app-add-workload-menu [scope]="scope" />
             }
-          </fl-empty-state>
-        } @else {
-          <app-applications-list-table
-            [rows]="ownRows()"
-            [nameHeader]="list() === 'data' ? 'Data store' : 'Application'"
+          </ng-container>
+        </fl-page-header>
+
+        @if (errorMessage() && !isLoading()) {
+          <fl-alert tone="error" title="Could not load the list">{{ errorMessage() }}</fl-alert>
+        }
+
+        @if (list() === 'applications') {
+          <app-applications-list-superseded />
+        }
+
+        <fl-panel [flush]="true">
+          <app-applications-list-toolbar
+            panelToolbar
+            [filters]="filtersState()"
+            [counts]="counts()"
+            [typeOptions]="typeOptions()"
+            [backupKnown]="coverageById() !== null"
+            [clusterOptions]="clusterOptions()"
+            [projectOptions]="projectOptions()"
+            [resultCount]="ownRows().length"
+            (filterChange)="updateFilter($event.field, $event.value)"
+          />
+          @if (isInitialLoading()) {
+            <fl-loading-state [rows]="5" />
+          } @else if (ownRows().length === 0) {
+            <fl-empty-state
+              [title]="emptyTitle()"
+              [body]="activeFiltersCount() > 0 ? 'Nothing matches these filters.' : emptySubtitle()"
+            >
+              @if (activeFiltersCount() > 0) {
+                <button flButton size="sm" type="button" (click)="clearFilters()">
+                  Clear filters
+                </button>
+              } @else if (addScope(); as scope) {
+                <app-add-workload-menu [scope]="scope" />
+              }
+            </fl-empty-state>
+          } @else {
+            <app-applications-list-table
+              [rows]="ownRows()"
+              [nameHeader]="list() === 'data' ? 'Data store' : 'Application'"
+              [search]="filtersState().search"
+              (open)="openRecap($event)"
+            />
+          }
+        </fl-panel>
+
+        @if (showcaseRows().length > 0) {
+          <app-applications-list-showcase
+            [rows]="showcaseRows()"
+            [readOnly]="showcaseReadOnly()"
+            [why]="showcaseWhy()"
             (open)="openRecap($event)"
           />
         }
-      </fl-panel>
-
-      @if (showcaseRows().length > 0) {
-        <app-applications-list-showcase
-          [rows]="showcaseRows()"
-          [readOnly]="showcaseReadOnly()"
-          [why]="showcaseWhy()"
-          (open)="openRecap($event)"
-        />
-      }
-    </div>
+      </div>
+    }
   `,
 })
 export class ApplicationsListComponent implements OnInit, OnDestroy {
@@ -164,6 +209,7 @@ export class ApplicationsListComponent implements OnInit, OnDestroy {
   private readonly currentSurface = inject(CurrentSurfaceService);
   private readonly sandbox = inject(SandboxService);
   private readonly installPrompt = inject(InstallPromptService);
+  private readonly copied = inject(CopiedStacks);
 
   readonly list = signal<WorkloadList>(
     isWorkloadList(this.route.snapshot.data['list'])
@@ -188,10 +234,39 @@ export class ApplicationsListComponent implements OnInit, OnDestroy {
     const list = this.list();
     return list === 'system' ? null : list;
   });
-  emptyTitle = computed(() => this.copy().emptyTitle);
-  emptySubtitle = computed(() => this.copy().emptySubtitle);
+  protected readonly firstLabel = computed(() =>
+    this.list() === 'data' ? 'Add a data store' : 'Deploy an application',
+  );
+  /** Until it was read, and after a read that failed, a full list looks like an empty one. */
+  private readonly looked = signal(false);
+  protected readonly introduces = computed<AddScope>(() =>
+    !this.looked() ||
+    this.unanswered() ||
+    this.refused() ||
+    this.errorMessage() ||
+    this.listGroups().length ||
+    this.activeFiltersCount()
+      ? null
+      : this.addScope(),
+  );
+  private readonly unanswered = this.appService.unanswered;
+  private readonly refused = this.appService.refused;
+  emptyTitle = computed(() =>
+    this.unanswered()
+      ? 'Not every cluster answered'
+      : this.refused()
+        ? 'Nothing you can see here'
+        : this.copy().emptyTitle,
+  );
+  emptySubtitle = computed(() =>
+    this.unanswered()
+      ? 'What runs there cannot be shown now.'
+      : this.refused()
+        ? 'Your access does not cover every cluster.'
+        : this.copy().emptySubtitle,
+  );
 
-  allGroups = this.appService.applicationGroups;
+  allGroups = this.appService.listedGroups;
 
   private readonly entries = computed(() => workloadEntries(this.allGroups(), this.list()));
 
@@ -217,6 +292,19 @@ export class ApplicationsListComponent implements OnInit, OnDestroy {
     return new Map(coverage.applications.map((r) => [r.applicationId, r]));
   });
 
+  /** Asked only of the projects that have a saved stack, and again when one more is there. */
+  private readonly stacksOf = computed(() =>
+    this.allGroups()
+      .flatMap((g) => (g.stackId && g.projectId ? [`${g.projectId}/${g.stackId}`] : []))
+      .sort((a, b) => a.localeCompare(b))
+      .join(),
+  );
+  private readonly realData = resource({
+    params: () => this.stacksOf() || undefined,
+    loader: ({ params }) =>
+      this.copied.marksIn([...new Set(params.split(',').map((s) => s.split('/')[0]))]),
+  });
+
   private readonly rowsById = computed(() => {
     const clusters = new Map(this.clusterService.clusters().map((c) => [c.id, c]));
     const projects = new Map(this.projects.projects().map((p) => [p.id, p]));
@@ -225,6 +313,7 @@ export class ApplicationsListComponent implements OnInit, OnDestroy {
     const now = Date.now();
     const rows = new Map<string, ListRow>();
     const partOf = this.partOfById();
+    const realData = this.realData.hasValue() ? this.realData.value() : undefined;
     for (const g of this.listGroups()) {
       const cluster = clusters.get(g.clusterId);
       const projectId = this.projectIdOf(g);
@@ -240,6 +329,7 @@ export class ApplicationsListComponent implements OnInit, OnDestroy {
           usage,
           coverage,
           partOf: partOf.get(g.id) ?? null,
+          realData,
           now,
         }),
       );
@@ -368,12 +458,16 @@ export class ApplicationsListComponent implements OnInit, OnDestroy {
     this.currentSurface.set(null);
   }
 
+  private readonly superseded = viewChild(ApplicationsListSupersededComponent);
+
   async refreshApplications() {
+    void this.superseded()?.refresh();
     try {
       await this.appService.loadApplications();
     } catch (error) {
       console.error('Failed to refresh applications:', error);
     }
+    this.looked.set(!this.errorMessage());
     void this.fleet.loadCoverage();
     void this.loadUsage();
   }
@@ -407,6 +501,13 @@ export class ApplicationsListComponent implements OnInit, OnDestroy {
   }
 
   openRecap(id: string) {
+    const stack = this.allGroups().find((g) => g.stackId === id);
+    if (stack) {
+      this.router.navigate(stackLink(id), {
+        queryParams: stackQuery(this.projectIdOf(stack)),
+      });
+      return;
+    }
     if (this.partOfById().has(id)) {
       this.router.navigate(['/apps/applications', id]);
       return;

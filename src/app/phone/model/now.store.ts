@@ -4,19 +4,30 @@ import { ApplicationTrafficService as TrafficApi } from '../../core/api/api/appl
 import { SandboxService } from '../../core/services/sandbox.service';
 import { storedSignal } from '../../core/state/stored-signal';
 import { poll } from '../../core/state/poll';
-import { getGroupKind } from '../../features/model/application.models';
+import { AppGroupView, getGroupKind } from '../../features/model/application.models';
 import { ApplicationService } from '../../features/service/application.service';
 import { ClusterService } from '../../features/service/cluster.service';
 import { FleetService } from '../../features/service/fleet.service';
+import { OpenProblems } from '../../features/service/problem-page';
 import { InstallationNowService } from '../../features/service/installation-now.service';
 import { ProjectsService } from '../../features/service/projects.service';
-import { AppNow, Known, Slowness, WARNS, appNow, headlineOf, troublesOf } from './condition';
+import {
+  AppNow,
+  Known,
+  Slowness,
+  appNow,
+  gravePlaces,
+  headlineOf,
+  troublesOf,
+  warns,
+} from './condition';
 import { Point, isSlow, lastValue, lately, usualOf, worthALook } from './usual';
 
 const DAY_MS = 24 * 60 * 60_000;
 const LOOK_AGAIN_MS = 60_000;
 /** How long the first sentence waits for the servers before it speaks of the apps only. */
 const PATIENCE_MS = 2_500;
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 /** A day of measures is read only for the few that answer slowly at all. */
 const CHECKED = 4;
 
@@ -31,6 +42,8 @@ export class NowStore {
   private readonly sandbox = inject(SandboxService);
   private readonly projectList = inject(ProjectsService);
 
+  private readonly problems = inject(OpenProblems);
+
   private readonly slow = signal<ReadonlyMap<string, Slowness>>(new Map());
   private readonly read = signal(false);
   private readonly failed = signal(false);
@@ -38,9 +51,9 @@ export class NowStore {
 
   readonly project = storedSignal<string | null>('phone-project', null);
   readonly projects = this.projectList.projects;
-  readonly projectName = computed(
-    () => this.projects().find((p) => p.id === this.project())?.name ?? 'All projects',
-  );
+  /** The project that was picked, unless it is gone. */
+  readonly picked = computed(() => this.projects().find((p) => p.id === this.project()) ?? null);
+  readonly projectName = computed(() => this.picked()?.name ?? 'All projects');
 
   private readonly late = computed(() => this.failed() || this.applications.unanswered() > 0);
   readonly unread = computed(() => this.late() && !this.apps().length);
@@ -64,17 +77,34 @@ export class NowStore {
     () => this.read() && (this.rest() !== 'coming' || this.waited() || this.troubles().length > 0),
   );
 
-  readonly apps = computed<AppNow[]>(() => {
-    const project = this.projects().some((p) => p.id === this.project()) ? this.project() : null;
-    return this.applications
-      .applicationGroups()
+  private readonly everyApp = computed(() => this.nowOf(this.applications.applicationGroups()));
+  /** Of the project that was picked, when one was. */
+  readonly apps = computed(() => this.ofPicked(this.everyApp()));
+  /** The same as a list shows them: a stack is one of them. */
+  readonly listed = computed(() => this.ofPicked(this.nowOf(this.applications.listedGroups())));
+  /** Nothing in any project, and every cluster said so. */
+  readonly nothingYet = computed(
+    () => this.read() && !this.late() && !this.applications.refused() && !this.everyApp().length,
+  );
+
+  private nowOf(groups: readonly AppGroupView[]): AppNow[] {
+    return groups
       .filter((g) => g.category !== 'system' && getGroupKind(g) !== 'SYSTEM')
-      .map((g) => appNow(g, this.slow()))
-      .filter((app) => !project || app.projectId === project);
-  });
+      .map((g) => appNow(g, this.slow(), this.problems.all()));
+  }
+
+  private ofPicked(apps: AppNow[]): AppNow[] {
+    const project = this.picked()?.id;
+    return apps.filter((app) => !project || app.projectId === project);
+  }
   readonly servers = computed(() => this.installation.now()?.nodes ?? []);
   readonly troubles = computed(() =>
-    troublesOf(this.apps(), this.servers(), this.fleet.needsYou()?.items ?? []),
+    troublesOf(
+      this.apps(),
+      this.servers(),
+      this.fleet.needsYou()?.items ?? [],
+      this.problems.all(),
+    ),
   );
   readonly headline = computed(() =>
     headlineOf(
@@ -83,11 +113,20 @@ export class NowStore {
       this.known(),
     ),
   );
+  /** What is wrong with servers and clusters, when it cannot wait. */
+  readonly elsewhere = computed(() => gravePlaces(this.problems.all()));
   readonly well = computed(() => this.apps().filter((a) => a.condition === 'well'));
   readonly unwell = computed(() =>
-    this.troubles().flatMap(({ app }) =>
+    this.troubles().flatMap(({ app, link }) =>
       app
-        ? [{ ...app, points: this.charts().get(app.id) ?? [], warns: WARNS.has(app.condition) }]
+        ? [
+            {
+              ...app,
+              link,
+              points: this.charts().get(app.id) ?? [],
+              warns: warns(app),
+            },
+          ]
         : [],
     ),
   );
@@ -104,8 +143,10 @@ export class NowStore {
   }
 
   async load(): Promise<void> {
+    const problems = this.sandbox.guest() ? null : this.problems.load();
     try {
       await this.applications.loadApplications();
+      if (problems) await Promise.race([problems, sleep(PATIENCE_MS)]);
       this.failed.set(false);
       this.read.set(true);
     } catch {

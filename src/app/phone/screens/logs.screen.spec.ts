@@ -1,94 +1,164 @@
-import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, ParamMap, convertToParamMap, provideRouter } from '@angular/router';
-import { BehaviorSubject, of } from 'rxjs';
-import { AppConfigService } from '../../core/services/app-config.service';
+import { BehaviorSubject, of, throwError } from 'rxjs';
+import { LogsService } from '../../core/api/api/logs.service';
+import { ChatStarter } from '../../features/service/chat-starter';
 import { LogsScreen } from './logs.screen';
+
+const T = Date.now() - 60_000;
+const source = (id: string, name: string, kind = 'application') => ({
+  kind,
+  id,
+  name,
+  clusterId: 'c1',
+});
+const line = (second: number, text: string, more = {}) => ({
+  ns: `${BigInt(T + second * 1_000) * 1_000_000n}`,
+  at: new Date(T + second * 1_000).toISOString(),
+  firstAt: new Date(T + second * 1_000).toISOString(),
+  level: 'info',
+  text,
+  times: 1,
+  source: source('a1', 'shop'),
+  part: 'shop-1',
+  fields: null,
+  ...more,
+});
 
 describe('LogsScreen', () => {
   let fixture: ComponentFixture<LogsScreen>;
-  let http: HttpTestingController;
   let path: BehaviorSubject<ParamMap>;
+  let api: Record<string, jasmine.Spy>;
 
   const el = () => fixture.nativeElement as HTMLElement;
-  const texts = () =>
-    [...el().querySelectorAll('[data-testid=line] .fa-log__text')].map((l) => l.textContent);
-  const asked = () => http.match((r) => r.url.endsWith('/logs'));
+  const one = (id: string) => el().querySelector<HTMLElement>(`[data-testid=${id}]`);
+  const all = (id: string) => [...el().querySelectorAll<HTMLElement>(`[data-testid=${id}]`)];
+  const texts = () => all('line').map((l) => l.querySelector('.fa-log__text')?.textContent);
   const settle = async () => {
+    fixture.detectChanges();
     await new Promise((resolve) => setTimeout(resolve));
     fixture.detectChanges();
   };
-  const line = (second: number, message: string, level = 'info') => ({
-    timestamp: `2026-12-28T06:00:0${second}.000Z`,
-    message,
-    level,
-  });
+  const tap = async (id: string) => {
+    one(id)!.click();
+    await settle();
+  };
+  const asked = () => api['logsControllerLines'].calls.mostRecent().args;
 
-  beforeEach(() => {
-    const route = {
-      paramMap: (path = new BehaviorSubject(convertToParamMap({ id: 'a1' }))),
-      queryParamMap: of(convertToParamMap({})),
-    };
+  const start = async (params: Record<string, string> = {}, query: Record<string, string> = {}) => {
+    path = new BehaviorSubject(convertToParamMap(params));
     TestBed.configureTestingModule({
       imports: [LogsScreen],
       providers: [
-        provideHttpClient(),
-        provideHttpClientTesting(),
         provideRouter([]),
-        { provide: AppConfigService, useValue: { apiBaseUrl: 'http://api' } },
-        { provide: ActivatedRoute, useValue: route },
+        { provide: LogsService, useValue: api },
+        { provide: ChatStarter, useValue: { ready: () => false } },
+        {
+          provide: ActivatedRoute,
+          useValue: { paramMap: path, queryParamMap: of(convertToParamMap(query)) },
+        },
       ],
     });
-    http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(LogsScreen);
-    fixture.detectChanges();
+    await settle();
+  };
+
+  beforeEach(() => {
+    api = {
+      logsControllerLines: jasmine
+        .createSpy()
+        .and.returnValue(
+          of({ lines: [line(5, 'new', { times: 3 }), line(1, 'old')], before: null }),
+        ),
+      logsControllerOverview: jasmine.createSpy().and.returnValue(
+        of({
+          sources: [
+            { ...source('a1', 'shop'), errors: 1, warnings: 0, others: 4 },
+            { ...source('n1', 'worker-1', 'server'), errors: 0, warnings: 31, others: 0 },
+          ],
+          buckets: [],
+          step: 60,
+          from: new Date(T).toISOString(),
+          to: new Date(T).toISOString(),
+        }),
+      ),
+      logsControllerHappened: jasmine.createSpy().and.returnValue(
+        of({
+          events: [
+            {
+              id: 'e1',
+              kind: 'problem',
+              at: new Date(T + 3_000).toISOString(),
+              title: 'worker-1 has a full disk',
+              short: 'Disk almost full',
+              severity: 'warning',
+              cause: 'server_disk',
+              source: source('n1', 'worker-1', 'server'),
+            },
+          ],
+        }),
+      ),
+    };
   });
 
-  it('shows the newest line first, also one without a level', async () => {
-    asked()[0].flush({ logs: [line(1, 'old'), line(3, 'new', ''), line(2, 'middle')] });
-    await settle();
-    expect(texts()).toEqual(['new', 'middle', 'old']);
+  it('shows who wrote each line, and what happened between them', async () => {
+    await start();
+    expect(texts()).toEqual(['new', 'old']);
+    expect(all('line')[0].textContent).toContain('shop');
+    expect(all('line')[0].textContent).toContain('3 times');
+    expect(one('event')!.getAttribute('href')).toBe('/monitor/servers/c1/worker-1/problems');
   });
 
-  it('asks for the problems once, and an answer that comes late changes nothing', async () => {
-    const [first] = asked();
-    el().querySelector<HTMLElement>('[data-testid=problems]')!.click();
-    const next = asked();
-    expect(next.length).toBe(1);
-    expect(next[0].request.params.get('level')).toBe('error|warn');
-    next[0].flush({ logs: [line(1, 'broken', 'error')] });
-    first.flush({ logs: [line(2, 'fine')] });
+  it('changes whose lines only when Show is touched', async () => {
+    await start();
+    const before = api['logsControllerLines'].calls.count();
+    await tap('sources');
+    all('source')[1].click();
     await settle();
-    expect(texts()).toEqual(['broken']);
+    expect(api['logsControllerLines'].calls.count()).toBe(before);
+    await tap('show');
+    expect(asked()[0]).toEqual(['a1']);
+    expect(asked()[1]).toBeUndefined();
+    expect(one('show')).toBeNull();
   });
 
-  it('says it when Flui did not answer, instead of that nothing was written', async () => {
-    asked()[0].flush('no', { status: 500, statusText: 'no' });
-    await settle();
-    expect(el().textContent).toContain('Flui did not answer');
-    expect(el().textContent).not.toContain('Nothing written');
+  it('forgets what was ticked when the sheet is closed', async () => {
+    await start();
+    await tap('sources');
+    await tap('tick-all');
+    expect((one('show') as HTMLButtonElement).disabled).toBeTrue();
+    await tap('close');
+    await tap('sources');
+    expect(all('source').every((box) => (box as HTMLInputElement).checked)).toBeTrue();
   });
 
-  it('looks further back when asked', async () => {
-    asked()[0].flush({ logs: [] });
+  it('opens one line whole, and reads what was around it', async () => {
+    await start({}, { level: 'error' });
+    all('line')[0].click();
     await settle();
-    el().querySelector<HTMLElement>('[data-testid=further]')!.click();
-    const { params } = asked()[0].request;
-    const hours = (Date.parse(params.get('end')!) - Date.parse(params.get('start')!)) / 3_600_000;
-    expect(Math.round(hours)).toBe(24);
+    expect(el().querySelector('pre')?.textContent).toBe('new');
+    await tap('around');
+    expect(asked()[7]).toBe('all');
+    expect(Date.parse(asked()[5]) - Date.parse(asked()[4])).toBeLessThanOrEqual(10 * 60_000);
+    expect(one('span')).not.toBeNull();
+    expect(one('live')!.textContent).toContain('Go live');
   });
 
-  it('follows the address to another application', async () => {
-    asked()[0].flush({ logs: [line(1, 'of the first')] });
-    await settle();
+  it('is about one application under its address, with nobody else to choose', async () => {
+    await start({ id: 'a1' });
+    expect(asked()[0]).toEqual(['a1']);
+    expect(all('line')[0].textContent).not.toContain('shop');
+    await tap('sources');
+    expect(all('source')).toEqual([]);
     path.next(convertToParamMap({ id: 'a2' }));
-    fixture.detectChanges();
-    const [next] = asked();
-    expect(next.request.url).toContain('a2');
-    expect(texts()).toEqual([]);
-    next.flush({ logs: [line(2, 'of the second')] });
     await settle();
-    expect(texts()).toEqual(['of the second']);
+    expect(asked()[0]).toEqual(['a2']);
+  });
+
+  it('says it when the logs cannot be read, instead of that nothing was written', async () => {
+    api['logsControllerLines'].and.returnValue(throwError(() => new Error('no')));
+    await start();
+    expect(el().textContent).toContain('The logs cannot be read right now');
+    expect(one('live')).toBeNull();
   });
 });

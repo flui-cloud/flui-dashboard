@@ -1,6 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { lastBackupFrom } from '../../../model/backup.models';
 import { BackupService } from '../../../service/backup.service';
 import { ClusterService } from '../../../service/cluster.service';
 import { DeployReviewGroup } from '../../application/deploy-review-group';
@@ -256,6 +257,12 @@ export class RestoreWizardComponent implements OnInit {
     })();
   }
 
+  private async cameFrom(artifactId: string): Promise<string> {
+    const jobId = this.route.snapshot.queryParamMap.get('job');
+    const artifact = jobId ? (await this.backup.getJob(jobId))?.artifact : null;
+    return (artifact?.id === artifactId && lastBackupFrom(artifact)) || 'a temporary instance';
+  }
+
   async onSubmitDatabase(): Promise<void> {
     const name = this.dbName().trim();
     const where = this.clusterId() ? ` on ${this.clusterName()}` : '';
@@ -269,12 +276,29 @@ export class RestoreWizardComponent implements OnInit {
     this.submitError.set(null);
     const clusterId = this.clusterId();
     const at = this.dbAt();
-    const result = await this.backup.restoreDatabase(this.artifactId().trim(), {
+    const artifactId = this.artifactId().trim();
+    const request = {
       name,
       ...(clusterId ? { clusterId } : {}),
       ...(at ? { recoveryTargetTime: new Date(at).toISOString() } : {}),
-    });
+    };
+    let result = await this.backup.restoreDatabase(artifactId, request);
+    if (result === 'from-temporary-instance') {
+      const trusted = await this.confirm.confirm({
+        title: 'Restore what a temporary instance wrote?',
+        body:
+          `This is the last backup of ${await this.cameFrom(artifactId)}. What it holds was written ` +
+          'by the code that ran there, and restoring it runs it with full rights in the new ' +
+          'database. Restore it only if you trust that code.',
+        confirmLabel: 'Restore it',
+        destructive: true,
+      });
+      result = trusted
+        ? await this.backup.restoreDatabase(artifactId, { ...request, fromTemporaryInstance: true })
+        : result;
+    }
     this.submitting.set(false);
+    if (result === 'from-temporary-instance') return;
     if (!result) {
       this.submitError.set(this.backup.error() ?? 'Restore failed to start');
       return;

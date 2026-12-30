@@ -1,11 +1,19 @@
 import { Component, input } from '@angular/core';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import { IsActiveMatchOptions, RouterLink, RouterLinkActive } from '@angular/router';
 
 export interface TabLink {
   readonly label: string;
   readonly link: string | readonly unknown[];
   readonly exact?: boolean;
+  readonly query?: Record<string, string>;
 }
+
+const PART: IsActiveMatchOptions = {
+  paths: 'subset',
+  queryParams: 'ignored',
+  matrixParams: 'ignored',
+  fragment: 'ignored',
+};
 
 @Component({
   selector: 'fl-tabs',
@@ -16,9 +24,10 @@ export interface TabLink {
       <a
         class="fl-tab"
         [routerLink]="tab.link"
+        [queryParams]="tab.query"
         routerLinkActive
         ariaCurrentWhenActive="page"
-        [routerLinkActiveOptions]="{ exact: tab.exact ?? false }"
+        [routerLinkActiveOptions]="tab.exact ? wholePath : partOfPath"
         >{{ tab.label }}</a
       >
     }
@@ -27,4 +36,6 @@ export interface TabLink {
 export class FlTabs {
   readonly tabs = input.required<readonly TabLink[]>();
   readonly label = input('Sections');
+  protected readonly partOfPath = PART;
+  protected readonly wholePath: IsActiveMatchOptions = { ...PART, paths: 'exact' };
 }

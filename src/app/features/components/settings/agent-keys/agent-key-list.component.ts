@@ -16,7 +16,14 @@ import { AgentKeyApplicationsService } from './agent-key-applications.service';
 import { AgentKeyProjectsService } from './agent-key-projects.service';
 import { AgentKeyPermissionsEditorComponent } from './agent-key-permissions-editor.component';
 import { AgentKeyReachEditor } from './agent-key-reach-editor';
-import { EditTarget, KeyRow, keyRows, reachLine, revokeQuestion } from './agent-key-rows';
+import {
+  EditTarget,
+  KeyRow,
+  keyRows,
+  reachLine,
+  revokeQuestion,
+  temporaryLimitQuestion,
+} from './agent-key-rows';
 
 @Component({
   selector: 'app-agent-key-list',
@@ -103,6 +110,13 @@ import { EditTarget, KeyRow, keyRows, reachLine, revokeQuestion } from './agent-
                 </td>
                 <td class="is-wrap text-fl-ink-muted" [attr.data-testid]="'apps-' + id">
                   {{ reach(row) }}
+                  @if (row.key.temporaryInstancesOnly) {
+                    <fl-tag
+                      title="It changes only temporary instances, and reads everything else without data or secrets."
+                      [attr.data-testid]="'temporary-only-' + id"
+                      >Temporary instances only</fl-tag
+                    >
+                  }
                 </td>
                 <td class="is-wrap">
                   <div class="flex flex-col gap-1">
@@ -187,6 +201,28 @@ import { EditTarget, KeyRow, keyRows, reachLine, revokeQuestion } from './agent-
                         >
                       }
                       <p class="m-0 fl-mono fl-muted break-all">{{ row.scopes }}</p>
+                      @if (!row.key.revoked && row.key.temporaryInstancesOnly !== undefined) {
+                        <button
+                          flButton
+                          size="sm"
+                          type="button"
+                          class="self-start"
+                          [attr.data-testid]="'temporary-limit-' + id"
+                          [disabled]="updatingTemporaryLimit() === id"
+                          (click)="askTemporaryLimit(row.key)"
+                        >
+                          {{
+                            row.key.temporaryInstancesOnly
+                              ? 'Lift the limit to temporary instances'
+                              : 'Limit to temporary instances'
+                          }}
+                        </button>
+                        @if (temporaryLimitError(); as failed) {
+                          @if (failed.keyId === id) {
+                            <fl-alert tone="error" title="Not saved">{{ failed.message }}</fl-alert>
+                          }
+                        }
+                      }
                     </div>
                     @if (edit === 'permissions') {
                       <app-agent-key-permissions-editor
@@ -245,7 +281,11 @@ export class AgentKeyListComponent {
   readonly updatingScopes = input<string | null>(null);
   readonly updateScopesError = input<string | null>(null);
 
+  readonly updatingTemporaryLimit = input<string | null>(null);
+  readonly temporaryLimitError = input<{ keyId: string; message: string } | null>(null);
+
   readonly revoke = output<ApiKeyResponseDto>();
+  readonly updateTemporaryLimit = output<{ key: ApiKeyResponseDto; only: boolean }>();
   readonly updateApplications = output<{
     key: ApiKeyResponseDto;
     applicationIds: string[];
@@ -333,6 +373,12 @@ export class AgentKeyListComponent {
   protected saveProjects(key: ApiKeyResponseDto): void {
     this.updateProjects.emit({ key, projectIds: this.editPicked() });
     this.editing.set(null);
+  }
+
+  protected async askTemporaryLimit(key: ApiKeyResponseDto): Promise<void> {
+    if (await this.confirmService.confirm(temporaryLimitQuestion(key))) {
+      this.updateTemporaryLimit.emit({ key, only: !key.temporaryInstancesOnly });
+    }
   }
 
   protected async ask(key: ApiKeyResponseDto): Promise<void> {

@@ -1,3 +1,5 @@
+import { Declared, RequestValue } from '../model/agent-cycle.models';
+
 export type AgentStreamEvent =
   | { type: 'delta'; text?: string }
   | { type: 'step'; step?: AgentToolStep }
@@ -29,9 +31,13 @@ export interface AgentToolStep {
   result?: unknown;
 }
 
-export interface ChatActionRequest {
+export interface ChatActionRequest extends Declared {
   proposalId: string;
   sentence: string;
+  /** What Flui would do, and in its words. An older one leaves both out. */
+  action?: string;
+  consequence?: string;
+  parameters?: RequestValue[];
   estimateNote?: string;
   decideUrl?: string;
   /** Allowing it takes typing this name. */

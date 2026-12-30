@@ -83,6 +83,7 @@ export interface StrandedApply {
 export interface ApplyRefusal {
   status: number;
   message: string;
+  code?: string;
   stranded?: StrandedApply;
 }
 
@@ -174,6 +175,7 @@ export class RepoMapService {
     clusterId: string,
     branch?: string,
     unitIds?: string[],
+    allowMasterPlacement = false,
   ): Promise<void> {
     this.applyingData.set(true);
     this.applyRefusalData.set(null);
@@ -185,6 +187,7 @@ export class RepoMapService {
             clusterId,
             ...(branch ? { branch } : {}),
             ...(unitIds && unitIds.length > 0 ? { unitIds } : {}),
+            ...(allowMasterPlacement ? { allowMasterPlacement } : {}),
           },
           { withCredentials: this.apiConfig.withCredentials },
         ),
@@ -219,10 +222,12 @@ export class RepoMapService {
     const body = (e?.error ?? {}) as Record<string, unknown>;
     const message = this.extractErrorMessage(err, 'The apply could not be completed.');
     const status = typeof e?.status === 'number' ? e.status : 0;
-    if (body['error'] !== 'ApplyLeftApplicationsBehind') return { status, message };
+    const code = typeof body['code'] === 'string' ? { code: body['code'] } : {};
+    if (body['error'] !== 'ApplyLeftApplicationsBehind') return { status, message, ...code };
     return {
       status,
       message,
+      ...code,
       stranded: {
         branch: typeof body['branch'] === 'string' ? body['branch'] : '',
         branchDeleted: body['branchDeleted'] === true,

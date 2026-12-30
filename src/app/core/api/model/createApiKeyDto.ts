@@ -35,6 +35,10 @@ export interface CreateApiKeyDto {
      * Project ids this key may act on, alongside `applicationIds` rather than instead of it — an application is covered the moment either list reaches it. An app added to a granted project later is covered too, with nothing to re-issue. Not validated against ownership at issue time, same as `applicationIds`.
      */
     projectIds?: Array<string>;
+    /**
+     * Limit the key to temporary instances: it creates, updates and removes them and what they run, and only reads everything else, without data or secrets. Name `projectIds` too to choose the projects; with `applicationIds` alone it cannot create one. Omit for no such limit.
+     */
+    temporaryInstancesOnly?: boolean;
 }
 export namespace CreateApiKeyDto {
     export const GroupsEnum = {

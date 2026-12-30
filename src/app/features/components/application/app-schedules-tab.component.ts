@@ -57,7 +57,7 @@ import { FlDialogFocus } from '../../../ui/overlays/dialog-focus';
         <p class="text-fl-body-sm text-fl-ink-muted">
           Run a command with this app's image and environment on a cron schedule.
         </p>
-        @if (error()) {
+        @if (error() && !createOpen() && !pendingDelete()) {
           <fl-alert tone="error" title="Request failed">{{ error() }}</fl-alert>
         }
       </div>
@@ -140,6 +140,9 @@ import { FlDialogFocus } from '../../../ui/overlays/dialog-focus';
               Delete "{{ job.name }}"? Running jobs are not interrupted, but no further runs will be
               scheduled.
             </p>
+            @if (deleteError(); as message) {
+              <fl-alert tone="error" title="Not deleted">{{ message }}</fl-alert>
+            }
           </div>
           <footer class="fl-dialog__footer">
             <button flButton="ghost" type="button" (click)="pendingDelete.set(null)">Cancel</button>
@@ -158,6 +161,7 @@ export class AppSchedulesTabComponent implements OnInit, OnDestroy {
   readonly loading = this.cronService.loading;
   readonly saving = this.cronService.saving;
   readonly error = this.cronService.error;
+  protected readonly deleteError = signal<string | null>(null);
 
   readonly createOpen = signal(false);
   readonly editingName = signal<string | null>(null);
@@ -250,6 +254,7 @@ export class AppSchedulesTabComponent implements OnInit, OnDestroy {
           concurrencyPolicy: this.fConcurrency(),
         });
     if (result) this.createOpen.set(false);
+    else this.formError.set(this.error());
   }
 
   async toggle(job: ScheduledJob): Promise<void> {
@@ -263,6 +268,7 @@ export class AppSchedulesTabComponent implements OnInit, OnDestroy {
   }
 
   confirmDelete(job: ScheduledJob): void {
+    this.deleteError.set(null);
     this.pendingDelete.set(job);
   }
 
@@ -272,6 +278,7 @@ export class AppSchedulesTabComponent implements OnInit, OnDestroy {
     if (!id || !job) return;
     const ok = await this.cronService.delete(id, job.name);
     if (ok) this.pendingDelete.set(null);
+    else this.deleteError.set(this.error());
   }
 
   async openRuns(job: ScheduledJob): Promise<void> {

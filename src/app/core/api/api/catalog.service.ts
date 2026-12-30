@@ -27,6 +27,8 @@ import { CatalogDetailResponseDto } from '../model/catalogDetailResponseDto';
 // @ts-ignore
 import { CatalogInstallResponseDto } from '../model/catalogInstallResponseDto';
 // @ts-ignore
+import { CatalogUninstallResponseDto } from '../model/catalogUninstallResponseDto';
+// @ts-ignore
 import { CatalogResponseDto } from '../model/catalogResponseDto';
 // @ts-ignore
 import { CatalogReusableInstanceDto } from '../model/catalogReusableInstanceDto';
@@ -995,19 +997,32 @@ export class CatalogService extends BaseService {
 
     /**
      * Uninstall a catalog install
+     * Removes every application of the install and the databases created only for it, with their data. The install reads UNINSTALLING until all of them are gone; asking again returns the uninstall in progress.
      * @endpoint delete /api/v1/catalog/installs/{id}
      * @param id 
+     * @param services Install ids of the services the removal preview named, separated by commas. Anything that joined them since is left. Without it, what goes is what is found now.
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      * @param options additional options
      */
-    public catalogControllerUninstall(id: string, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<CatalogInstallResponseDto>;
-    public catalogControllerUninstall(id: string, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<CatalogInstallResponseDto>>;
-    public catalogControllerUninstall(id: string, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<CatalogInstallResponseDto>>;
-    public catalogControllerUninstall(id: string, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+    public catalogControllerUninstall(id: string, services?: string, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<CatalogUninstallResponseDto>;
+    public catalogControllerUninstall(id: string, services?: string, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<CatalogUninstallResponseDto>>;
+    public catalogControllerUninstall(id: string, services?: string, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<CatalogUninstallResponseDto>>;
+    public catalogControllerUninstall(id: string, services?: string, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
         if (id === null || id === undefined) {
             throw new Error('Required parameter id was null or undefined when calling catalogControllerUninstall.');
         }
+
+        let localVarQueryParameters = new OpenApiHttpParams(this.encoder);
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'services',
+            <any>services,
+            QueryParamStyle.Form,
+            true,
+        );
+
 
         let localVarHeaders = this.defaultHeaders;
 
@@ -1039,9 +1054,10 @@ export class CatalogService extends BaseService {
 
         let localVarPath = `/api/v1/catalog/installs/${this.configuration.encodeParam({name: "id", value: id, in: "path", style: "simple", explode: false, dataType: "string", dataFormat: undefined})}`;
         const { basePath, withCredentials } = this.configuration;
-        return this.httpClient.request<CatalogInstallResponseDto>('delete', `${basePath}${localVarPath}`,
+        return this.httpClient.request<CatalogUninstallResponseDto>('delete', `${basePath}${localVarPath}`,
             {
                 context: localVarHttpContext,
+                params: localVarQueryParameters.toHttpParams(),
                 responseType: <any>responseType_,
                 ...(withCredentials ? { withCredentials } : {}),
                 headers: localVarHeaders,

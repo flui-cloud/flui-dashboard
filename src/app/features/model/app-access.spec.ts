@@ -1,4 +1,4 @@
-import { accessOf, allowsTab } from './app-access';
+import { accessOf, allowsTab, opensTab } from './app-access';
 
 describe('app access summary', () => {
   it('reads the summary the API sent', () => {
@@ -43,7 +43,7 @@ describe('app access summary', () => {
     const access = accessOf({
       access: { tabs: ['overview', 'logs'], readOnly: false, showcase: false },
     });
-    expect(allowsTab(access, 'diagnoses')).toBe(true);
+    expect(allowsTab(access, 'problems')).toBe(true);
     expect(allowsTab(access, 'debug-pods')).toBe(true);
   });
 
@@ -52,5 +52,15 @@ describe('app access summary', () => {
       access: { tabs: [], readOnly: 'yes', showcase: 0 },
     });
     expect(access).toEqual({ tabs: [], readOnly: true, showcase: false, dataAccess: true });
+  });
+
+  it('closes what the temporary instance does for its applications', () => {
+    for (const tab of ['dns', 'gateway', 'snapshots']) {
+      expect(opensTab({ stackInstanceId: 'i1' }, tab))
+        .withContext(tab)
+        .toBeFalse();
+      expect(opensTab({}, tab)).withContext(tab).toBeTrue();
+    }
+    expect(opensTab({ stackInstanceId: 'i1' }, 'logs')).toBeTrue();
   });
 });

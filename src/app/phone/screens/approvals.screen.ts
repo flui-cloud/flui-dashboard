@@ -1,9 +1,11 @@
-import { Component, DestroyRef, OnInit, computed, effect, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService as ApiAuthService } from '../../core/api/api/auth.service';
 import { InboxItemDto } from '../../core/api/model/inboxItemDto';
+import { NotifyChoicesService } from '../../core/services/notify-choices.service';
 import { InboxStore } from '../../core/services/inbox.store';
+import { NotifyDialogService } from '../../features/components/notify/notify-dialog.service';
 import { AgentRequestsStore } from '../../features/components/agents/agent-requests.store';
 import {
   CLOSE_TAB,
@@ -17,19 +19,19 @@ import {
   COMMAND_STATUS,
   RequestAnswer,
   outcomeOf,
+  sentenceParts,
   subjectOf,
 } from '../../features/model/agent-cycle.models';
 import { formatTimeSince } from '../../features/model/dns.models';
-import { isAlarm, statusOf } from '../../features/model/inbox.models';
+import { isAlarm, saidOf, statusOf } from '../../features/model/inbox.models';
 import { FlIcon } from '../../ui/primitives/icon';
 import { StatusTone } from '../../ui/primitives/status';
 import { ApprovalCard } from '../ui/approval-card';
 import { PhoneBar } from '../ui/bar';
 import { PHONE_ICONS } from '../ui/icons';
 import { NotifyOffer } from '../ui/notify-offer';
+import { PhoneWaiting } from '../ui/waiting';
 
-/** The next request takes the place of the one just answered: a second tap must not reach it. */
-export const COOLING_MS = 800;
 const FIRST_ALARMS = 5;
 
 const LOOKS: Record<StatusTone, { icon: string; disc: string }> = {
@@ -43,7 +45,7 @@ const LOOKS: Record<StatusTone, { icon: string; disc: string }> = {
 /** What waits for an answer, and below it what happened lately. Opening it answers nothing. */
 @Component({
   selector: 'app-approvals-screen',
-  imports: [RouterLink, FlIcon, ApprovalCard, NotifyOffer, PhoneBar],
+  imports: [PhoneWaiting, RouterLink, FlIcon, ApprovalCard, NotifyOffer, PhoneBar],
   providers: [PHONE_ICONS, AgentRequestsStore],
   host: { class: 'fa-screen fa-screen--ground' },
   template: `
@@ -70,7 +72,7 @@ const LOOKS: Record<StatusTone, { icon: string; disc: string }> = {
           [proposal]="request"
           [first]="first"
           [agentName]="names()[request.keyId ?? ''] ?? null"
-          [busy]="held()"
+          [busy]="requests.held()"
           (decide)="answer($event)"
         />
       }
@@ -104,6 +106,9 @@ const LOOKS: Record<StatusTone, { icon: string; disc: string }> = {
               <span class="fa-line__note">{{ one.note }}</span>
             </span>
           </div>
+          @if (one.how) {
+            <p class="fa-card__text">{{ one.how }}</p>
+          }
           @if (one.detail) {
             <p class="fa-card__text">{{ one.detail }}</p>
           }
@@ -113,7 +118,7 @@ const LOOKS: Record<StatusTone, { icon: string; disc: string }> = {
                 type="button"
                 class="fa-btn"
                 style="width: 100%"
-                [disabled]="held()"
+                [disabled]="requests.held()"
                 (click)="requests.check(one.id)"
                 data-testid="check-again"
               >
@@ -122,7 +127,7 @@ const LOOKS: Record<StatusTone, { icon: string; disc: string }> = {
               <button
                 type="button"
                 class="fa-btn fa-btn--soft fa-btn--grow"
-                [disabled]="held()"
+                [disabled]="requests.held()"
                 (click)="requests.settle(one.id, true)"
               >
                 It worked
@@ -130,7 +135,7 @@ const LOOKS: Record<StatusTone, { icon: string; disc: string }> = {
               <button
                 type="button"
                 class="fa-btn fa-btn--soft fa-btn--grow"
-                [disabled]="held()"
+                [disabled]="requests.held()"
                 (click)="requests.settle(one.id, false)"
               >
                 It did not
@@ -155,7 +160,7 @@ const LOOKS: Record<StatusTone, { icon: string; disc: string }> = {
         </div>
         <ul class="fa-list fa-card fa-card--rows" aria-label="Needs a look">
           @for (item of shownAlarms(); track item.id) {
-            <li>
+            <li class="fa-with-act">
               <a
                 class="fa-line fa-line--tall"
                 [routerLink]="item.path"
@@ -174,6 +179,17 @@ const LOOKS: Record<StatusTone, { icon: string; disc: string }> = {
                   <fl-icon name="lucideChevronRight" [size]="18" />
                 }
               </a>
+              @if (choices.available() && (item.applicationId || item.projectId)) {
+                <button
+                  type="button"
+                  class="fa-round"
+                  [attr.aria-label]="'Notifications like: ' + item.title"
+                  (click)="notify.openFor(item)"
+                  data-testid="notify"
+                >
+                  <fl-icon name="lucideBell" [size]="18" />
+                </button>
+              }
             </li>
           }
         </ul>
@@ -190,7 +206,7 @@ const LOOKS: Record<StatusTone, { icon: string; disc: string }> = {
       }
 
       @if (requests.loading() && !requests.all().length) {
-        <span class="fa-wait" style="height: 260px; border-radius: 28px"></span>
+        <app-waiting like="card" />
       } @else if (nothing()) {
         <div class="fa-empty" [style.flex]="lately().length ? 'none' : null">
           <span class="fa-disc fa-disc--large fa-disc--good"
@@ -215,7 +231,7 @@ const LOOKS: Record<StatusTone, { icon: string; disc: string }> = {
         </div>
         <ul class="fa-list fa-card fa-card--rows">
           @for (item of lately(); track item.id) {
-            <li>
+            <li class="fa-with-act">
               <a
                 class="fa-line fa-line--tall"
                 [routerLink]="item.path"
@@ -236,6 +252,17 @@ const LOOKS: Record<StatusTone, { icon: string; disc: string }> = {
                   <span class="fa-line__note">{{ item.since }}</span>
                 </span>
               </a>
+              @if (choices.available() && (item.applicationId || item.projectId)) {
+                <button
+                  type="button"
+                  class="fa-round"
+                  [attr.aria-label]="'Notifications like: ' + item.title"
+                  (click)="notify.openFor(item)"
+                  data-testid="notify"
+                >
+                  <fl-icon name="lucideBell" [size]="18" />
+                </button>
+              }
             </li>
           }
         </ul>
@@ -249,9 +276,9 @@ export class ApprovalsScreen implements OnInit {
   private readonly destroyed = inject(DestroyRef);
   protected readonly inbox = inject(InboxStore);
   protected readonly requests = inject(AgentRequestsStore);
+  protected readonly choices = inject(NotifyChoicesService);
+  protected readonly notify = inject(NotifyDialogService);
   private readonly closeTab = inject(CLOSE_TAB);
-  private readonly cooling = signal(false);
-  protected readonly held = computed(() => this.requests.busy() !== null || this.cooling());
   protected readonly returning = signal<ReturnToAgentState | null>(null);
   protected readonly names = signal<Record<string, string>>({});
 
@@ -264,7 +291,8 @@ export class ApprovalsScreen implements OnInit {
       const outcome = outcomeOf(p);
       return {
         id: p.id,
-        title: `${p.sentence.charAt(0).toUpperCase()}${p.sentence.slice(1)}`,
+        title: sentenceParts(p).what,
+        how: sentenceParts(p).how,
         note: [outcome.label, subjectOf(p)].filter(Boolean).join(', '),
         detail: outcome.detail,
         look: LOOKS[outcome.tone],
@@ -302,26 +330,10 @@ export class ApprovalsScreen implements OnInit {
       .map(toRow),
   );
 
-  private readonly order = computed(() =>
-    this.requests
-      .waiting()
-      .map((p) => p.id)
-      .join(),
-  );
-  private cooled: ReturnType<typeof setTimeout> | undefined;
   private closing: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
-    effect(() => {
-      this.order();
-      this.cooling.set(true);
-      clearTimeout(this.cooled);
-      this.cooled = setTimeout(() => this.cooling.set(false), COOLING_MS);
-    });
-    this.destroyed.onDestroy(() => {
-      clearTimeout(this.cooled);
-      clearTimeout(this.closing);
-    });
+    this.destroyed.onDestroy(() => clearTimeout(this.closing));
   }
 
   ngOnInit(): void {
@@ -375,10 +387,12 @@ function toRow(item: InboxItemDto) {
   const [path, query] = (item.link ?? '').split('?');
   return {
     id: item.id,
-    title: item.title,
+    title: saidOf(item).what,
     body: item.body,
     read: item.read,
     state: item.state,
+    applicationId: item.applicationId,
+    projectId: item.projectId,
     since: formatTimeSince(item.changedAt),
     look: LOOKS[statusOf(item).tone],
     path: path || null,

@@ -1,4 +1,4 @@
-import type { AppLogEntryDto } from '../../service/application-logs.service';
+import type { AppLogEntryDto } from '../../../core/api/model/appLogEntryDto';
 
 export interface ParsedLogs {
   readonly entries: AppLogEntryDto[];

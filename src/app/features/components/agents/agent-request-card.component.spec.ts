@@ -4,6 +4,7 @@ import { AgentProposal, PROPOSAL_STATUS, ProposalDecision } from '../../model/ag
 import { AgentCycleService } from '../../service/agent-cycle.service';
 import { ToastService } from '../../../shared/services/toast.service';
 import { ConfirmService } from '../../../ui/overlays/confirm';
+import { inView } from '../../stacks/testing/in-view';
 import { AgentRequestCardComponent } from './agent-request-card.component';
 
 const PROPOSAL: AgentProposal = {
@@ -63,6 +64,22 @@ describe('one request, and the answers on offer', () => {
     it('shows nothing at all when the route declared none', async () => {
       await build({ consequence: null });
       expect(find('request-consequence')).toBeNull();
+    });
+
+    it('shows with what, and the risk, before anything is opened', async () => {
+      const how = 'after a last backup of its PostgreSQL and MariaDB databases';
+      await build({
+        action: 'DELETE /projects/:projectId/stack-instances/:instanceId',
+        sentence: `remove temporary instance pr-12 — ${how}`,
+        consequence: 'All the words of the API.',
+        clause: how,
+        risks: [{ code: 'x', message: 'Files are not kept.', level: 'risk' }],
+      });
+      expect(find('request-sentence')?.textContent?.trim()).toBe('Remove temporary instance pr-12');
+      expect(inView(fixture.nativeElement)).toContain(how.slice(1));
+      expect(inView(fixture.nativeElement)).toContain('Files are not kept.');
+      expect(inView(fixture.nativeElement)).not.toContain('All the words of the API.');
+      expect(fixture.nativeElement.textContent).toContain('All the words of the API.');
     });
   });
 
@@ -158,6 +175,60 @@ describe('one request, and the answers on offer', () => {
         'replicas3',
       ]);
     });
+
+    it('lets no value of who asks hide or pass for what Flui says', async () => {
+      await build({
+        target: { type: 'stack', id: 's-1', name: 'shop', clusterName: 'main' },
+        binding: { stackId: 's-1', projectId: 'p-9' },
+        parameters: [
+          { name: 'stackId', value: 's-2' },
+          { name: 'projectId', value: 'p-9' },
+          { name: 'cluster ', value: 'second' },
+          { name: 'Route', value: '/health' },
+        ],
+      });
+      const rows = Array.from(
+        fixture.nativeElement.querySelectorAll('[data-testid="request-facts"] fl-kv-item'),
+      ).map((row) => (row as HTMLElement).textContent?.trim());
+      expect(rows.slice(0, 9)).toEqual([
+        'Resourceshop',
+        'Clustermain',
+        'ActionPOST',
+        'Route/infrastructure/clusters/:id/workers',
+        'stackIds-1',
+        'projectIdp-9',
+        'stackId (sent)s-2',
+        'cluster  (sent)second',
+        'Route (sent)/health',
+      ]);
+    });
+  });
+
+  describe('where a copy goes', () => {
+    const target = {
+      type: 'stack',
+      id: 's1',
+      name: 'shop',
+      projectName: 'Shop',
+      clusterName: 'main',
+    };
+    const facts = () => findAll('asked-fact').map((f) => f.textContent?.trim());
+
+    it('names the destination, and the original only when it is elsewhere', async () => {
+      await build({
+        target,
+        destination: { project: 'Trials', cluster: 'second', sameAsOriginal: false },
+      });
+      expect(facts()).toEqual(['Resourceshop', 'FromShop, main', 'ProjectTrials', 'Clustersecond']);
+    });
+
+    it('says the place once when it is the same', async () => {
+      await build({
+        target,
+        destination: { project: 'Shop', cluster: 'main', sameAsOriginal: true },
+      });
+      expect(facts()).toEqual(['Resourceshop', 'ProjectShop', 'Clustermain']);
+    });
   });
 
   describe('what "always" would concede', () => {
@@ -177,7 +248,7 @@ describe('one request, and the answers on offer', () => {
     it('says why when the action is one a person answers every time', async () => {
       await build({ offersAlways: false, asksEveryTime: true });
       expect(find('no-always-note')).toBeNull();
-      expect(find('every-time-note')?.textContent).toContain('one call');
+      expect(find('every-time-note')?.textContent).toContain('one time');
     });
   });
 

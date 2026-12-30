@@ -18,14 +18,22 @@ import { FlToast } from '../../../ui/overlays/toast';
 import { FlStatus, StatusTone } from '../../../ui/primitives/status';
 import { FlTag } from '../../../ui/primitives/tag';
 import { FlButton } from '../../../ui/primitives/button';
+import { FlIcon } from '../../../ui/primitives/icon';
+import { provideIcons } from '@ng-icons/core';
+import { lucideBell } from '@ng-icons/lucide';
+import { NotifyChoicesService } from '../../../core/services/notify-choices.service';
+import { NotifyDialogService } from '../notify/notify-dialog.service';
 import { appDetailNav } from './app-detail-sections';
 import { openUrlOf } from './app-recap-header';
 import { statusTone } from './applications-list-rows';
 import { statusToneOf } from '../dashboard/home-state';
 
 import { ApplicationService } from '../../service/application.service';
+import { ApplicationSnapshotsService } from '../../service/application-snapshots.service';
 import { ApplicationMonitoringService } from '../../service/application-monitoring.service';
 import { AppHealthChecksService } from '../../service/app-health-checks.service';
+import { STACKS_ROUTE, instanceLink, stackQuery } from '../../stacks/data/stack-links';
+import { TemporaryTag } from '../../stacks/ui/temporary-tag';
 import { AppRuntimeService } from '../../service/app-runtime.service';
 import { CrashDiagnosesService } from '../../service/crash-diagnoses.service';
 import { AppRuntimeWebSocketService } from '../../service/app-runtime-websocket.service';
@@ -45,7 +53,7 @@ import {
   WorkloadList,
   workloadListOf,
 } from '../../model/workload-list';
-import { accessOf, allowsTab } from '../../model/app-access';
+import { accessOf, allowsTab, opensTab } from '../../model/app-access';
 import { CurrentSurfaceService } from '../../../core/services/current-surface.service';
 import {
   ApplicationSurfaceInput,
@@ -53,6 +61,8 @@ import {
   buildApplicationSurface,
   presentedContent,
 } from './application-surface';
+import { poll } from '../../../core/state/poll';
+import { ProblemPage } from '../../service/problem-page';
 import { replicaCountsOf } from './replica-counts';
 import { MaskIdPipe } from '../../../shared/pipes/mask-id.pipe';
 
@@ -62,9 +72,12 @@ interface TabItem {
   icon?: string;
 }
 
+const PROBLEMS_AGAIN_MS = 30_000;
+
 @Component({
   selector: 'app-application-detail',
   imports: [
+    TemporaryTag,
     LowerCasePipe,
     MaskIdPipe,
     RouterModule,
@@ -73,6 +86,7 @@ interface TabItem {
     FlTag,
     FlCopyId,
     FlButton,
+    FlIcon,
     FlAlert,
     FlResourceNav,
     FlPanel,
@@ -80,11 +94,13 @@ interface TabItem {
     FlLoadingState,
     FlToast,
   ],
+  providers: [provideIcons({ lucideBell }), ProblemPage],
   templateUrl: './application-detail.component.html',
 })
 export class ApplicationDetailComponent implements OnDestroy {
   private readonly appService = inject(ApplicationService);
   protected monitoringService = inject(ApplicationMonitoringService);
+  private readonly snapshotsService = inject(ApplicationSnapshotsService);
   private readonly healthChecksService = inject(AppHealthChecksService);
   protected runtimeService = inject(AppRuntimeService);
   protected diagnosesService = inject(CrashDiagnosesService);
@@ -93,13 +109,16 @@ export class ApplicationDetailComponent implements OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly currentSurface = inject(CurrentSurfaceService);
 
-  readonly diagnosesCount = computed(() => this.diagnosesService.unresolvedRecent().length);
+  private readonly problems = inject(ProblemPage);
+  readonly problemsCount = computed(() => this.problems.open().length);
 
   readonly advancedTabs: TabItem[] = [
-    { label: 'Diagnoses', route: 'diagnoses', icon: 'lucideShieldAlert' },
+    { label: 'Problems', route: 'problems', icon: 'lucideShieldAlert' },
     { label: 'Debug pods', route: 'debug-pods', icon: 'lucideBug' },
   ];
 
+  protected readonly choices = inject(NotifyChoicesService);
+  protected readonly notify = inject(NotifyDialogService);
   protected readonly sandbox = inject(SandboxService);
   private readonly toast = inject(ToastService);
 
@@ -140,6 +159,7 @@ export class ApplicationDetailComponent implements OnDestroy {
   );
 
   constructor() {
+    poll(() => void this.lookForProblems(), PROBLEMS_AGAIN_MS);
     whenBack(async () => {
       const id = this.routeId();
       if (!id) return;
@@ -154,8 +174,8 @@ export class ApplicationDetailComponent implements OnDestroy {
     // A tab the caller may not open, reached by its address, lands on the overview instead of a refusal.
     effect(() => {
       const tab = this.activeTab();
-      const access = this.access();
-      if (tab && tab !== 'overview' && access && !allowsTab(access, tab)) {
+      const app = this.application();
+      if (tab && tab !== 'overview' && app && !opensTab(app, tab)) {
         void this.router.navigate(['overview'], { relativeTo: this.route, replaceUrl: true });
       }
     });
@@ -183,6 +203,11 @@ export class ApplicationDetailComponent implements OnDestroy {
     });
   }
 
+  private async lookForProblems(): Promise<void> {
+    const id = this.routeId();
+    if (id) await this.problems.load({ kind: 'application', id }, false);
+  }
+
   protected tryAgain(): void {
     const id = this.routeId();
     if (id) void this.loadApplication(id);
@@ -206,9 +231,9 @@ export class ApplicationDetailComponent implements OnDestroy {
       this.monitoringService.startPolling(id);
       this.pollingAppId = id;
       this.runtimeService.loadRuntime(id);
-      this.ws.onDiagnosis(id, (d) => this.diagnosesService.pushRealtime(d));
+      this.ws.onDiagnosis(id, () => void this.lookForProblems());
       this.ws.ensureAppSubscription(id);
-      this.diagnosesService.loadList(id, { limit: 10 });
+      void this.lookForProblems();
     } catch (error: any) {
       if (error?.status !== 404 && error?.status !== 403) {
         this.notReached.set(true);
@@ -270,8 +295,7 @@ export class ApplicationDetailComponent implements OnDestroy {
         { label: 'Messaging', route: 'messaging', icon: 'lucideMessagesSquare' },
       );
     }
-    const access = accessOf(app);
-    return baseTabs.filter((t) => allowsTab(access, t.route));
+    return baseTabs.filter((t) => opensTab(app, t.route));
   });
 
   readonly access = computed(() => accessOf(this.application()));
@@ -286,19 +310,25 @@ export class ApplicationDetailComponent implements OnDestroy {
   protected readonly sections = computed(() =>
     appDetailNav([...this.tabs(), ...this.shownAdvancedTabs()], {
       off: (route) => this.tabOff(route),
-      diagnoses: this.diagnosesCount(),
+      problems: this.problemsCount(),
     }),
   );
+
+  protected readonly instanceLink = instanceLink;
+  protected readonly instanceQuery = stackQuery;
 
   protected readonly breadcrumb = computed(() => {
     const app = this.application();
     const list = app ? workloadListOf(app) : this.lastKnownList();
     const crumbs: Crumb[] = [{ label: WORKLOAD_LIST_LABEL[list], link: WORKLOAD_LIST_ROUTE[list] }];
     const returnTo = this.route.snapshot.queryParamMap.get('returnTo');
-    if (returnTo) {
-      const group = this.appService
-        .applicationGroups()
-        .find((g) => g.components.some((c) => c.id === app?.id));
+    if (app?.stackInstanceId) {
+      crumbs.push({ label: 'Temporary instance', link: instanceLink(app.stackInstanceId) });
+    } else if (returnTo) {
+      const groups = returnTo.startsWith(`${STACKS_ROUTE}/`)
+        ? this.appService.listedGroups()
+        : this.appService.applicationGroups();
+      const group = groups.find((g) => g.components.some((c) => c.id === app?.id));
       const name = this.title() ?? app?.name;
       if (group && group.name !== name) crumbs.push({ label: group.name, link: returnTo });
     }
@@ -339,7 +369,7 @@ export class ApplicationDetailComponent implements OnDestroy {
       application: this.application(),
       runtime: this.runtime(),
       replicaCounts: this.replicaCounts(),
-      diagnosesCount: this.diagnosesCount(),
+      diagnosesCount: this.problemsCount(),
       access: this.access(),
       activeTab: this.activeTab(),
       healthChecks: this.healthChecksService.checks(),
@@ -394,9 +424,15 @@ export class ApplicationDetailComponent implements OnDestroy {
     return a.state === 'disabled' ? (a.reason ?? 'Not available in this state') : null;
   }
 
+  /** What Flui last saw of it is no reason to say that it runs well. */
+  protected readonly startRefused = computed(() =>
+    this.snapshotsService.startRefused(this.application()?.id ?? null),
+  );
+
   readonly restartOff = computed(() => {
     const a = availabilityOf(this.application(), 'restart');
-    return a.state === 'available' ? null : a.reason;
+    if (a.state !== 'available') return a.reason;
+    return this.startRefused();
   });
 
   canRestart(status: ApplicationStatus): boolean {
@@ -406,11 +442,6 @@ export class ApplicationDetailComponent implements OnDestroy {
   async onRollingRestart(appId: string): Promise<void> {
     if (await this.runtimeService.restart(appId)) {
       this.toast.showInfo('Restarting. The result will be in your Inbox.');
-      return;
     }
-    this.toast.showError({
-      title: 'Not restarted',
-      message: this.runtimeService.error() ?? 'Try again in a moment.',
-    });
   }
 }

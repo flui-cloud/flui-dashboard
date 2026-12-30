@@ -17,12 +17,15 @@ import { FlEmptyState, FlLoadingState } from '../../../../ui/patterns/states';
 import { FlButton } from '../../../../ui/primitives/button';
 import { FlIcon } from '../../../../ui/primitives/icon';
 import { FlSpinner } from '../../../../ui/primitives/spinner';
+import { accessOf } from '../../../model/app-access';
+import { AppBuildReportingNoticeComponent } from './app-build-reporting-notice.component';
 import { AppBuildRowComponent } from './app-build-row.component';
 
 @Component({
   selector: 'app-builds-list',
   standalone: true,
   imports: [
+    AppBuildReportingNoticeComponent,
     AppBuildRowComponent,
     FlPanel,
     FlTable,
@@ -38,6 +41,10 @@ import { AppBuildRowComponent } from './app-build-row.component';
   template: `
     @if (error()) {
       <fl-alert tone="error" title="Request failed">{{ error() }}</fl-alert>
+    }
+
+    @if (reportsBack(); as app) {
+      <app-build-reporting-notice [appId]="app.id" [readOnly]="app.readOnly" />
     }
 
     <fl-panel title="Builds" [count]="builds().length || null" [flush]="true">
@@ -123,6 +130,13 @@ export class AppBuildsListComponent implements OnInit, OnDestroy {
   error = signal<string | null>(null);
   deployingBuildId = signal<string | null>(null);
   isForcingBuild = signal(false);
+
+  /** Only builds of a repository have something to report to. */
+  protected readonly reportsBack = computed(() => {
+    const app = this.appService.selectedApplication();
+    if (app?.sourceType !== 'git_build') return null;
+    return { id: app.id, readOnly: accessOf(app)?.readOnly === true };
+  });
 
   readonly canForceGhaBuild = computed(() => {
     const app = this.appService.selectedApplication() as any;

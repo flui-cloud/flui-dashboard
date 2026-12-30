@@ -8,10 +8,12 @@ import { CurrentSurfaceService } from '../../../core/services/current-surface.se
 import { PermissionService } from '../../../core/services/permission.service';
 import { InferenceSettingsService } from '../../service/inference-settings.service';
 import { SandboxSignInService } from '../../service/sandbox-sign-in.service';
+import { InstanceLimitsService } from '../../stacks/data/instance-limits.service';
 import { SettingsComponent } from './settings.component';
 
 describe('SettingsComponent demo sign-in tab', () => {
-  const tabs = async (granted: string[], demo: boolean) => {
+  const tabs = async (granted: string[], demo: boolean, limits = false) => {
+    const offered = jasmine.createSpy('offered').and.resolveTo(limits);
     const permissions = signal(new Set(granted));
     const list = jasmine
       .createSpy('list')
@@ -33,6 +35,7 @@ describe('SettingsComponent demo sign-in tab', () => {
           useValue: { can: (key: string) => permissions().has(key) },
         },
         { provide: SandboxSignInService, useValue: { list } },
+        { provide: InstanceLimitsService, useValue: { offered } },
       ],
     }).compileComponents();
     const fixture = TestBed.createComponent(SettingsComponent);
@@ -41,6 +44,7 @@ describe('SettingsComponent demo sign-in tab', () => {
     return {
       ids: () => fixture.componentInstance.visibleSections().map((s) => s.id),
       list,
+      offered,
     };
   };
 
@@ -58,5 +62,20 @@ describe('SettingsComponent demo sign-in tab', () => {
     const { ids, list } = await tabs([], true);
     expect(ids()).not.toContain('demo-sign-in');
     expect(list).not.toHaveBeenCalled();
+  });
+
+  it('offers the limits of temporary instances only where the API answers about them', async () => {
+    const { ids } = await tabs(['cluster:manage'], false, true);
+    expect(ids()).toContain('temporary-instances');
+  });
+
+  it('hides them on an older API, and does not ask without the permission', async () => {
+    expect((await tabs(['cluster:manage'], false, false)).ids()).not.toContain(
+      'temporary-instances',
+    );
+    TestBed.resetTestingModule();
+    const { ids, offered } = await tabs([], false, true);
+    expect(offered).not.toHaveBeenCalled();
+    expect(ids()).not.toContain('temporary-instances');
   });
 });

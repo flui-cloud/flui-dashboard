@@ -95,6 +95,14 @@ describe('a table on a phone', () => {
     ]);
   });
 
+  it('gives the whole width to what is written in, also with two columns', () => {
+    const t = table(`<thead><tr><th>Application</th><th>Name</th>
+      <th class="is-fit"><span class="fl-sr">Actions</span></th></tr></thead>
+      <tbody><tr><td>shop</td><td><input /></td><td class="is-fit"><button>Take out</button></td></tr></tbody>`);
+    layAsCards(t);
+    expect(parts(t)).toEqual(['title:Application', 'long:Name', 'actions:Actions']);
+  });
+
   it('keeps a table of two columns, and one it is asked to give back', () => {
     const two = table('<thead><tr><th>Name</th><th>Value</th></tr></thead><tbody></tbody>');
     layAsCards(two);

@@ -1,5 +1,5 @@
 import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
-import { Component, input, output } from '@angular/core';
+import { Component, ElementRef, input, output, viewChild } from '@angular/core';
 import { provideIcons } from '@ng-icons/core';
 import { lucideChevronDown, lucideEllipsis } from '@ng-icons/lucide';
 import { FlButton } from '../primitives/button';
@@ -49,7 +49,7 @@ export interface MenuAction {
             [class.fl-menu__item--danger]="item.danger"
             [class.fl-menu__item--hinted]="!!item.hint"
             [cdkMenuItemDisabled]="!!item.disabled"
-            (cdkMenuItemTriggered)="action.emit(item.id)"
+            (cdkMenuItemTriggered)="choose(item.id)"
           >
             {{ item.label }}
             @if (item.hint) {
@@ -67,4 +67,11 @@ export class FlActionsMenu {
   readonly size = input<'md' | 'sm'>('md');
   readonly compact = input(false);
   readonly action = output<string>();
+  private readonly trigger = viewChild.required(CdkMenuTrigger, { read: ElementRef });
+
+  /** A dialog gives the focus back to what had it, and the item is gone by then. */
+  protected choose(id: string): void {
+    (this.trigger().nativeElement as HTMLElement).focus();
+    this.action.emit(id);
+  }
 }

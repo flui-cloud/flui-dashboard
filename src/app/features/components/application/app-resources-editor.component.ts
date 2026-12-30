@@ -81,6 +81,7 @@ const KINDS: readonly { kind: ResourceKind; title: string; request: Field; limit
       [saving]="savingReplicas()"
       [busy]="savingReplicas() || savingResources() || savingRestart()"
       [clusterId]="clusterId()"
+      [startRefused]="startRefused()"
       (applied)="applyReplicas($event)"
       (refresh)="onRefresh()"
     />
@@ -236,6 +237,7 @@ export class AppResourcesEditorComponent implements OnChanges {
   readonly savingResources = input(false);
   readonly savingRestart = input(false);
   readonly appId = input<string | null>(null);
+  readonly startRefused = input<string | null>(null);
   readonly clusterId = input<string | null>(null);
   /** Shown to somebody who cannot change it: the advice on sizing is not theirs to act on. */
   readonly advice = input(true);

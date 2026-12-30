@@ -28,7 +28,7 @@ const GROUPS: readonly ResourceNavGroup[] = [
     items: [
       { label: 'Monitoring', link: `${BASE}/monitoring` },
       { label: 'Logs', link: `${BASE}/logs` },
-      { label: 'Diagnoses', link: `${BASE}/diagnoses`, attention: true },
+      { label: 'Problems', link: `${BASE}/problems`, attention: true },
       { label: 'Debug pods', link: `${BASE}/debug-pods` },
       { label: 'Sessions', link: `${BASE}/sessions` },
     ],

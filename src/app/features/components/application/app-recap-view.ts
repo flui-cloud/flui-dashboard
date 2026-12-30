@@ -3,6 +3,7 @@ import type { ApplicationReleaseDto } from '../../../core/api/model/applicationR
 import type { AppAuditEventSummaryDto } from '../../../core/api/model/appAuditEventSummaryDto';
 import { formatBytes } from '../../../shared/utils/metric-format';
 import type { Application } from '../../model/application.models';
+import { withoutDigest } from '../../model/image-ref';
 import type { AppProtection } from '../../service/fleet.service';
 import { Tone, relativeTime } from '../dashboard/home-state';
 
@@ -163,7 +164,7 @@ const RELEASE_LABEL: Record<string, { label: string; tone: Tone }> = {
 
 export function imageTag(imageRef: string | null | undefined): string {
   if (!imageRef) return '';
-  const ref = imageRef.split('@')[0];
+  const ref = withoutDigest(imageRef);
   const colon = ref.lastIndexOf(':');
   return colon > ref.lastIndexOf('/') ? ref.slice(colon + 1) : '';
 }
@@ -309,7 +310,7 @@ export function appEventText(event: AppAuditEventSummaryDto): string {
   const m = event.changeMetadata as EventMetadata;
   switch (event.eventType) {
     case 'deploy':
-      return event.imageRef ? `Deployed ${event.imageRef}` : 'Deployed';
+      return event.imageRef ? `Deployed ${withoutDigest(event.imageRef)}` : 'Deployed';
     case 'rollback':
       return `Rolled back to #${m?.['rollbackFromRevision'] ?? '?'}`;
     case 'scale':
@@ -332,6 +333,8 @@ export function appEventText(event: AppAuditEventSummaryDto): string {
       return 'Application created';
     case 'reconciled':
       return 'Reconciled with cluster';
+    case 'maintenance':
+      return typeof m?.['reason'] === 'string' && m['reason'] ? m['reason'] : 'Maintenance';
     default:
       return event.eventType;
   }

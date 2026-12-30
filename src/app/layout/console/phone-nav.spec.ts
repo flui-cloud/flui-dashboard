@@ -1,7 +1,7 @@
 import { NavSection } from '../../ui/frame/sidenav';
 import { CONSOLE_NAV } from './console-nav.config';
 import { guestNav } from './guest-nav';
-import { monitorItems, otherPages, phoneTabOf } from './phone-nav';
+import { monitorItems, monitorLink, otherPages, phoneTabOf } from './phone-nav';
 
 const sections = (nav = CONSOLE_NAV): NavSection[] =>
   nav.map((g) => ({
@@ -29,9 +29,16 @@ describe('phone navigation', () => {
     const all = sections(guestNav(CONSOLE_NAV));
     expect(monitorItems(all).map((t) => t.link)).toEqual([
       '/apps/applications',
+      '/logs',
       '/space',
       '/space/live',
     ]);
+  });
+
+  it('leads whoever is trying Flui to the first page of Monitor open to them', () => {
+    expect(monitorLink(sections(), false)).toBe('/monitor');
+    expect(monitorLink(sections(guestNav(CONSOLE_NAV)), true)).toBe('/apps/applications');
+    expect(monitorLink([], true)).toBeNull();
   });
 
   it('lights the tab a page belongs to', () => {
@@ -47,8 +54,12 @@ describe('phone navigation', () => {
       ['/monitor', 'monitor'],
       ['/apps/applications/42', 'monitor'],
       ['/apps/recap/42?tab=logs', 'monitor'],
+      ['/apps/stacks/42/instances', 'monitor'],
+      ['/apps/stack-instances/42', 'monitor'],
       ['/cluster/42/nodes', 'monitor'],
       ['/scaling', 'monitor'],
+      ['/logs?level=error', 'monitor'],
+      ['/logs/sign-ins/c1/main-worker-1', 'monitor'],
       ['/apps/data', 'all'],
       ['/more', 'all'],
       ['/account', null],

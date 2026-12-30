@@ -4,11 +4,27 @@ export interface ClusterSection {
   readonly label: string;
   readonly route: string;
   readonly reads?: string;
+  /** Without both, it is not shown and nothing is asked for it. */
+  readonly needs?: { readonly section: string; readonly permission: string };
 }
+
+export const LEFTOVERS_SECTION: ClusterSection = {
+  label: 'Left behind',
+  route: 'leftovers',
+  reads: '/infrastructure/leftovers',
+  needs: { section: 'infrastructure', permission: 'cluster:read' },
+};
+
+export const mayOpen = (
+  { needs }: ClusterSection,
+  held: { can(key: string): boolean; hasSection(key: string): boolean },
+): boolean => !needs || (held.hasSection(needs.section) && held.can(needs.permission));
 
 export const CLUSTER_SECTIONS: readonly ClusterSection[] = [
   { label: 'Overview', route: 'overview' },
   { label: 'Monitoring', route: 'monitoring' },
+  { label: 'Logs', route: 'logs', reads: '/logs' },
+  { label: 'Problems', route: 'problems', reads: '/problems' },
   { label: 'Nodes', route: 'nodes' },
   {
     label: 'High availability',
@@ -21,6 +37,7 @@ export const CLUSTER_SECTIONS: readonly ClusterSection[] = [
   { label: 'Firewall', route: 'firewall', reads: '/firewalls/cluster/:id' },
   { label: 'DNS', route: 'dns', reads: '/clusters/:id/dns-zone/issuers' },
   { label: 'Storage', route: 'storage', reads: '/infrastructure/clusters/:id/storage' },
+  LEFTOVERS_SECTION,
   {
     label: 'Variables',
     route: 'variables',
@@ -35,6 +52,8 @@ export const CLUSTER_SECTIONS: readonly ClusterSection[] = [
 
 const GROUP_OF: Record<string, string> = {
   monitoring: 'Operate',
+  logs: 'Operate',
+  problems: 'Operate',
   nodes: 'Operate',
   availability: 'Operate',
   scaling: 'Capacity',
@@ -43,6 +62,7 @@ const GROUP_OF: Record<string, string> = {
   firewall: 'Network',
   dns: 'Network',
   storage: 'Configure',
+  leftovers: 'Configure',
   variables: 'Configure',
   security: 'Configure',
 };

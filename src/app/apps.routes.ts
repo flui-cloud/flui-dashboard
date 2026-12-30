@@ -174,12 +174,14 @@ export const appsRoutes: Routes = [
               ),
           },
           {
-            path: 'diagnoses',
+            path: 'problems',
+            data: { problemsOf: 'application' },
             loadComponent: () =>
-              import('./features/components/application/crash-diagnoses/app-diagnoses-tab.component').then(
-                (m) => m.AppDiagnosesTabComponent,
+              import('./features/components/problems/problems-tab.component').then(
+                (m) => m.ProblemsTabComponent,
               ),
           },
+          { path: 'diagnoses', redirectTo: 'problems', pathMatch: 'full' },
           {
             path: 'debug-pods',
             loadComponent: () =>
@@ -190,6 +192,83 @@ export const appsRoutes: Routes = [
         ],
       },
     ],
+  },
+  {
+    path: 'stacks',
+    children: [
+      { path: '', redirectTo: '/apps/applications', pathMatch: 'full' },
+      {
+        path: 'new',
+        loadComponent: () =>
+          import('./features/stacks/pages/new-stack-page').then((m) => m.NewStackPage),
+        title: 'Group into a stack - flui.cloud',
+      },
+      {
+        path: 'import',
+        loadComponent: () =>
+          import('./features/stacks/pages/import-stack-page').then((m) => m.ImportStackPage),
+        title: 'Import a stack - flui.cloud',
+      },
+      {
+        path: ':id',
+        loadComponent: () => import('./features/stacks/pages/stack-page').then((m) => m.StackPage),
+        title: 'Stack - flui.cloud',
+        children: [
+          {
+            path: '',
+            pathMatch: 'full',
+            loadComponent: () =>
+              import('./features/stacks/ui/stack-overview').then((m) => m.StackOverview),
+          },
+          {
+            path: 'instances',
+            loadComponent: () =>
+              import('./features/stacks/ui/stack-instances-tab').then((m) => m.StackInstancesTab),
+          },
+          {
+            path: 'previews',
+            loadComponent: () =>
+              import('./features/stacks/ui/stack-previews-tab').then((m) => m.StackPreviewsTab),
+          },
+        ],
+      },
+      {
+        path: ':id/new-instance',
+        loadComponent: () =>
+          import('./features/stacks/pages/new-instance-page').then((m) => m.NewInstancePage),
+        title: 'Create a temporary instance - flui.cloud',
+      },
+      {
+        path: ':id/edit-previews',
+        loadComponent: () =>
+          import('./features/stacks/pages/edit-previews-page').then((m) => m.EditPreviewsPage),
+        title: 'Previews of pull requests - flui.cloud',
+      },
+      {
+        path: ':id/fork-previews',
+        loadComponent: () =>
+          import('./features/stacks/pages/fork-previews-page').then((m) => m.ForkPreviewsPage),
+        title: 'Pull requests from forks - flui.cloud',
+      },
+      {
+        path: ':id/clone',
+        loadComponent: () =>
+          import('./features/stacks/pages/clone-stack-page').then((m) => m.CloneStackPage),
+        title: 'Make a permanent copy - flui.cloud',
+      },
+      {
+        path: ':id/edit',
+        loadComponent: () =>
+          import('./features/stacks/pages/edit-stack-page').then((m) => m.EditStackPage),
+        title: 'Edit stack - flui.cloud',
+      },
+    ],
+  },
+  {
+    path: 'stack-instances/:id',
+    loadComponent: () =>
+      import('./features/stacks/pages/instance-page').then((m) => m.InstancePage),
+    title: 'Temporary instance - flui.cloud',
   },
   {
     path: 'recap/:id',

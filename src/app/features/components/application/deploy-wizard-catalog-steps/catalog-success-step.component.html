@@ -18,7 +18,7 @@
       @if (detailRoute(); as route) {
         <a flButton [routerLink]="route">
           <fl-icon name="lucideLayoutDashboard" />
-          {{ isComposedInstall() ? 'Open bundle' : 'Open app details' }}
+          {{ isComposedInstall() ? 'Open stack' : 'Open app details' }}
         </a>
       }
     </div>
@@ -84,7 +84,7 @@
       @if (detailRoute(); as route) {
         <a [flButton]="detailsVariant()" [routerLink]="route">
           <fl-icon name="lucideLayoutDashboard" />
-          {{ isComposedInstall() ? 'Open bundle' : 'Open app details' }}
+          {{ isComposedInstall() ? 'Open stack' : 'Open app details' }}
         </a>
       }
     </div>

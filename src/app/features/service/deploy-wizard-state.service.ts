@@ -22,6 +22,8 @@ import {
   parseMemoryToMi,
 } from '../model/k8s-quantities';
 import { internalHostingErrorMessage } from '../model/app-exposure';
+import { ClusterInfo, isControlClusterType } from '../model/cluster.models';
+import { refusedForNoWorker } from '../model/control-server';
 import {
   CatalogAuthSpecDto,
   CatalogDetailResponseDto,
@@ -239,14 +241,15 @@ export class DeployWizardStateService {
   /** User opted in to install despite a red capacity check. Reset on each re-check. */
   readonly forceInstallDespiteCapacity = signal<boolean>(false);
   /**
-   * For dedicated-storage apps on a worker-less cluster: user opted to place the
-   * components on the control-plane node instead of requiring a worker. Only
+   * For what keeps its data on one server, on a cluster with no worker: user opted to
+   * place it on the control-plane node instead of requiring a worker. Only
    * surfaced (and only relevant) when {@link allowMasterPlacementRelevant} holds.
    */
   readonly allowMasterPlacement = signal<boolean>(false);
   /**
    * True when the master-placement toggle should be shown: the catalog app uses
-   * dedicated storage AND the chosen cluster has no worker node. Computed by
+   * dedicated storage, or the flui.yaml declares services, AND the chosen cluster
+   * runs Flui and has no worker node. Computed by
    * {@link refreshMasterPlacementRelevance} when the wizard enters Review.
    */
   readonly allowMasterPlacementRelevant = signal<boolean>(false);
@@ -709,14 +712,18 @@ export class DeployWizardStateService {
 
   /**
    * Decide whether to offer the "run on the control-plane node" toggle: only when
-   * the catalog app uses dedicated (node-local) storage AND the chosen cluster has
-   * no worker node — exactly the case that would otherwise fail the deploy with
-   * NO_WORKER_FOR_DEDICATED_APP. If we can't determine node composition we hide the
-   * toggle (the backend still guards the deploy).
+   * the catalog app uses dedicated (node-local) storage, or the flui.yaml declares
+   * services, AND the chosen cluster has no worker node — exactly the case that would
+   * otherwise fail the deploy with NO_WORKER_FOR_DEDICATED_APP. A workload cluster
+   * never needs it: nothing of Flui runs there. If we can't determine node composition
+   * we hide the toggle (the backend still guards the deploy).
    */
-  async refreshMasterPlacementRelevance(clusterId: string): Promise<void> {
-    const detail = this.catalogDetail();
-    if (!clusterId || detail?.persistenceScope !== 'dedicated') {
+  async refreshMasterPlacementRelevance(
+    clusterId: string,
+    clusterType?: ClusterInfo['clusterType'],
+  ): Promise<void> {
+    const workload = !!clusterType && !isControlClusterType(clusterType);
+    if (!clusterId || workload || !this.keepsDataOnOneServer()) {
       this.allowMasterPlacementRelevant.set(false);
       this.allowMasterPlacement.set(false);
       return;
@@ -737,6 +744,17 @@ export class DeployWizardStateService {
     } catch {
       this.allowMasterPlacementRelevant.set(false);
       this.allowMasterPlacement.set(false);
+    }
+  }
+
+  private keepsDataOnOneServer(): boolean {
+    switch (this.flowSubtype()) {
+      case 'marketplace':
+        return this.catalogDetail()?.persistenceScope === 'dedicated';
+      case 'existing-repo':
+        return !!this.manifestResult()?.manifest?.deploy.services?.length;
+      default:
+        return false;
     }
   }
 
@@ -1189,6 +1207,7 @@ export class DeployWizardStateService {
           branch: this.branch() || undefined,
           envOverrides: Object.keys(envOverrides).length > 0 ? envOverrides : undefined,
           overrides: this.buildInstallOverrides(manifest.manifest),
+          ...(this.allowMasterPlacement() ? { allowMasterPlacement: true } : {}),
         } as DeployFromYamlDto),
       );
 
@@ -1209,6 +1228,10 @@ export class DeployWizardStateService {
       const msg =
         internalHostingErrorMessage(e) || e?.error?.message || e?.message || 'Failed to deploy';
       this.orchestrationError.set(msg);
+      if (refusedForNoWorker(e)) {
+        this.allowMasterPlacementRelevant.set(true);
+        this.allowMasterPlacement.set(false);
+      }
       return null;
     }
   }

@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Type } from '@angular/core';
+import { Type, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
@@ -11,6 +11,7 @@ import { AgentKeyProjectsService } from '../settings/agent-keys/agent-key-projec
 import { WorkspaceFormComponent } from './workspace-form.component';
 import { WorkspaceJobFormComponent } from './workspace-job-form.component';
 import { WorkspaceComponent } from './workspace.component';
+import { AskFlui } from '../../service/ask-flui.service';
 import { WorkspacesEveryoneComponent } from './workspaces-everyone.component';
 import { WorkspacesComponent } from './workspaces.component';
 
@@ -31,6 +32,7 @@ const workspace = (over: Partial<WorkspaceDto> = {}): WorkspaceDto => ({
   jobsPaused: false,
   blocked: false,
   createdAt: '2026-12-27T10:00:00Z',
+  chats: [],
   ...over,
 });
 
@@ -78,6 +80,7 @@ describe('Workspaces on screen', () => {
         { name: 'pi', label: 'Pi', maker: 'Earendil', version: null },
       ],
       Folders: [{ path: '/work/shop', repository: true, branch: 'main', copyOf: null }],
+      ListChats: [],
       ListJobs: [job],
       ListRuns: [],
       Destinations: [{ id: 'd-1', name: 'Store' }],
@@ -117,6 +120,15 @@ describe('Workspaces on screen', () => {
           ),
         },
         { provide: ConfirmService, useValue: { confirm } },
+        {
+          provide: AskFlui,
+          useValue: {
+            ready: signal(true),
+            unable: signal(false),
+            busy: signal(false),
+            asked: signal(0),
+          },
+        },
         { provide: PermissionService, useValue: { can: () => manages } },
         {
           provide: AgentKeyProjectsService,
@@ -125,7 +137,10 @@ describe('Workspaces on screen', () => {
         {
           provide: ActivatedRoute,
           useFactory: () => ({
-            snapshot: { paramMap: convertToParamMap(params) },
+            snapshot: {
+              paramMap: convertToParamMap(params),
+              queryParamMap: convertToParamMap({}),
+            },
             paramMap: of(convertToParamMap(params)),
           }),
         },
@@ -175,6 +190,16 @@ describe('Workspaces on screen', () => {
     expect(find('new')).toBeNull();
   });
 
+  it('introduces the section to somebody who has none', async () => {
+    expect((await show(WorkspacesComponent)).find('introduction')).toBeNull();
+    api['List'].and.returnValue(of([]));
+    const { find } = await show(WorkspacesComponent);
+    expect(find('introduction')).not.toBeNull();
+    expect(find('new')).not.toBeNull();
+    api['List'].and.returnValue(refusal({ message: 'no' }));
+    expect((await show(WorkspacesComponent)).find('introduction')).toBeNull();
+  });
+
   it('offers one more only while there is room for one more', async () => {
     expect((await show(WorkspacesComponent)).find('new')).not.toBeNull();
     api['List'].and.returnValue(of([workspace(), workspace({ id: 'ws-2' })]));
@@ -210,19 +235,24 @@ describe('Workspaces on screen', () => {
     expect(find('news')!.textContent).toContain('Stopped by an administrator');
   });
 
-  it('starts an agent in the chosen folder, and never says so in the address', async () => {
+  it('asks an agent in the chosen folder, in its conversation or in its terminal', async () => {
     const go = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
     const { host, press, fixture } = await show(WorkspaceComponent);
     host.querySelectorAll<HTMLElement>('[data-testid="folder"]')[1].click();
     await settle(fixture);
     await press('agent-claude');
+    expect(go.calls.mostRecent().args).toEqual([
+      ['/workspaces', 'ws-1', 'chats', 'new'],
+      { queryParams: { agent: 'claude', folder: '/work/shop' } },
+    ]);
+    await press('terminal-claude');
     expect(go.calls.mostRecent().args[1]).toEqual({
       queryParams: { t: 'claude-shop', folder: '/work/shop' },
       state: { opening: { do: 'run', agent: 'claude' } },
     });
     await press('agent-pi');
     expect(go.calls.mostRecent().args[1]).toEqual({
-      queryParams: { t: 'install-pi' },
+      queryParams: { t: 'pi' },
       state: { opening: { do: 'install', agent: 'pi' } },
     });
   });

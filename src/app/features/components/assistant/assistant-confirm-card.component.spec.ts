@@ -64,9 +64,9 @@ describe('confirming an action in the chat', () => {
 
   afterEach(() => TestBed.resetTestingModule());
 
-  it('shows the cycle’s sentence before the buttons, in its own words', async () => {
+  it('shows the cycle’s sentence before the buttons', async () => {
     await build([RAISED]);
-    expect(find('cycle-sentence')?.textContent?.trim()).toBe('add nodes to cluster c-1');
+    expect(find('cycle-sentence')?.textContent?.trim()).toBe('Add nodes to cluster c-1');
   });
 
   it('says a price is attached, in the same sentence the agent is told', async () => {
@@ -102,8 +102,8 @@ describe('confirming an action in the chat', () => {
       },
     ]);
     expect(findAll('cycle-sentence').map((el) => el.textContent?.trim())).toEqual([
-      'add nodes to cluster c-1',
-      'add nodes to cluster c-2',
+      'Add nodes to cluster c-1',
+      'Add nodes to cluster c-2',
     ]);
   });
 

@@ -8,6 +8,7 @@ import { WorkspacesService } from '../../../core/api/api/workspaces.service';
 import { OperatorDto } from '../../../core/api/model/operatorDto';
 import { OperatorRunDto } from '../../../core/api/model/operatorRunDto';
 import { AssistantModelSelectionService } from '../../service/assistant-model-selection.service';
+import { AskFlui } from '../../service/ask-flui.service';
 import { ConfirmService } from '../../../ui/overlays/confirm';
 import { AgentCycleService } from '../../service/agent-cycle.service';
 import { WorkspaceHandoffService } from '../../service/workspace-handoff.service';
@@ -108,6 +109,15 @@ describe('Operators on screen', () => {
         { provide: AgentCycleService, useValue: cycle },
         { provide: ConfirmService, useValue: { confirm } },
         {
+          provide: AskFlui,
+          useValue: {
+            ready: signal(true),
+            unable: signal(false),
+            busy: signal(false),
+            asked: signal(0),
+          },
+        },
+        {
           provide: WorkspacesService,
           useValue: { workspacesControllerList: () => of(workspaces) },
         },
@@ -148,6 +158,30 @@ describe('Operators on screen', () => {
     );
 
   describe('the list', () => {
+    it('introduces Operators only to somebody who never had one', async () => {
+      const list = api.operatorsControllerList as jasmine.Spy;
+      const runs = api.operatorsControllerRuns as jasmine.Spy;
+      const seen = async () => {
+        const page = await open(OperatorsComponent);
+        const there = !!el(page, 'introduction');
+        const offered = !!el(page, 'new');
+        const text = page.nativeElement.textContent;
+        page.destroy();
+        return { there, offered, text };
+      };
+      expect((await seen()).there).toBeFalse();
+      list.and.returnValue(of([]));
+      const past = await seen();
+      expect(past.there).toBeFalse();
+      expect(past.text).toContain('No Operator is on watch');
+      runs.and.returnValue(of([]));
+      const first = await seen();
+      expect(first.there).toBeTrue();
+      expect(first.offered).toBeTrue();
+      list.and.returnValue(throwError(() => new HttpErrorResponse({ status: 503 })));
+      expect((await seen()).there).toBeFalse();
+    });
+
     it('looks straight away when there is one application', async () => {
       const go = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
       const page = await open(OperatorsComponent);
@@ -203,6 +237,36 @@ describe('Operators on screen', () => {
       el(page, 'allow')!.click();
       await settle(page);
       expect(cycle.decide).toHaveBeenCalledWith('p-1', 'once', undefined);
+      page.destroy();
+    });
+
+    it('says the risk and the place Flui declares, before the answer', async () => {
+      const asked = run().request as object;
+      const risks = [{ code: 'x', message: 'Names are copied as they are.', level: 'risk' }];
+      const destination = { project: 'Trials', cluster: 'second', sameAsOriginal: false };
+      api.operatorsControllerOneRun.and.returnValue(
+        of(run({ request: { ...asked, risks, destination, consequence: 'All.' } })) as never,
+      );
+      const page = await open(OperatorRunComponent);
+      expect(el(page, 'request-risk')?.textContent).toContain('Names are copied');
+      expect(el(page, 'step-asked')?.textContent).toContain('Trials, second');
+      page.destroy();
+    });
+
+    it('keeps all that was asked once its risks are gone with the answer', async () => {
+      const clause = 'in project "Trials", on cluster "second", not the one of the original';
+      const request = {
+        ...run().request,
+        status: 'DENIED',
+        sentence: `copy stack shop — ${clause}`,
+        clause,
+        risks: [{ code: 'goes_elsewhere', message: 'It goes to project Trials.', level: 'risk' }],
+        destination: { project: 'Trials', cluster: 'second', sameAsOriginal: false },
+      };
+      api.operatorsControllerOneRun.and.returnValue(of(run({ request })) as never);
+      const page = await open(OperatorRunComponent);
+      expect(el(page, 'request-risk')).toBeNull();
+      expect(el(page, 'step-asked')?.textContent).toContain('In project "Trials", on cluster');
       page.destroy();
     });
 

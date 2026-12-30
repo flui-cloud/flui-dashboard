@@ -14,6 +14,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { provideIcons } from '@ng-icons/core';
 import { lucideKeyRound } from '@ng-icons/lucide';
 import { AuthService as ApiAuthService } from '../../../core/api/api/auth.service';
+import { AppConfigService } from '../../../core/services/app-config.service';
 import { LayoutService } from '../../../core/services/layout.service';
 import { PermissionService } from '../../../core/services/permission.service';
 import {
@@ -30,6 +31,8 @@ import {
   expiredCount,
   standingConcessions,
 } from '../../model/agent-cycle.models';
+import { IntroHelp } from '../../introductions/intro-help';
+import { IntroStage } from '../../introductions/intro-stage';
 import { AgentCycleService } from '../../service/agent-cycle.service';
 import { AgentActivityLogComponent } from './agent-activity-log.component';
 import { AgentConcessionsTableComponent } from './agent-concessions-table.component';
@@ -70,6 +73,8 @@ import {
     FlAlert,
     FlButton,
     FlIcon,
+    IntroHelp,
+    IntroStage,
     AgentActivityLogComponent,
     AgentRequestsPanel,
     AgentConcessionsTableComponent,
@@ -78,96 +83,119 @@ import {
   ],
   providers: [AgentRequestsStore, provideIcons({ lucideKeyRound })],
   template: `
-    <div class="fl-page">
-      <fl-page-header title="Agents">
-        <span headerMeta
-          >What your agents ask to do, what they may already do, and what they did</span
-        >
-        <ng-container headerActions>
-          <a flButton routerLink="/settings" fragment="agent-keys" data-testid="configure-key-link">
-            <fl-icon name="lucideKeyRound" />
-            Configure key
-          </a>
-        </ng-container>
-      </fl-page-header>
+    <ng-template #first>
+      <a
+        flButton="primary"
+        routerLink="/settings"
+        fragment="agent-keys"
+        data-testid="configure-key-link"
+      >
+        <fl-icon name="lucideKeyRound" />
+        Configure key
+      </a>
+    </ng-template>
 
-      @if (!requestsFirst()) {
-        <ng-container *ngTemplateOutlet="intro" />
-      }
-
-      @if (returnToAgent(); as state) {
-        <fl-alert
-          tone="info"
-          title="Answer sent. Go back to your agent."
-          data-testid="return-to-agent"
-        >
-          @if (state === 'closing') {
-            Flui does the rest, and your agent reads the result. This tab closes by itself.
-          } @else {
-            Flui does the rest, and your agent reads the result. You can close this tab.
-          }
-        </fl-alert>
-      }
-
-      @if (requests.loadError() ?? loadError(); as e) {
-        <fl-alert tone="error" title="Could not load">{{ e }}</fl-alert>
-      }
-
-      <app-agent-requests-panel
-        data-testid="group-waiting"
-        [waiting]="requests.waiting()"
-        [loading]="requests.loading()"
-        [answered]="requests.answered()"
-        [recent]="requests.recent()"
-        [note]="waitingNote()"
-        [deciding]="requests.busy()"
-        [decideError]="requests.answerError()"
-        [keyNames]="keyNames()"
-        (decide)="answer($event)"
-        (check)="requests.check($event)"
-        (settle)="requests.settle($event.id, $event.happened)"
-      />
-
-      @if (requestsFirst()) {
-        <ng-container *ngTemplateOutlet="intro" />
-      }
-
-      <app-agent-concessions-table
-        data-testid="group-granted"
-        [concessions]="concessions()"
-        [busy]="revoking()"
-        [note]="grantedNote()"
-        (revoke)="openRevoke($event)"
-      />
-
-      @if (activityError(); as e) {
-        <section class="fl-stack" data-testid="group-activity">
-          <fl-panel title="Activity">
-            <span
-              panelActions
-              class="text-fl-caption text-fl-ink-muted"
-              data-testid="activity-count"
+    @if (nothingYet()) {
+      <app-intro-stage section="agents" [action]="first" [blocked]="noKeys" />
+    } @else {
+      <div class="fl-page">
+        <fl-page-header title="Agents">
+          <app-intro-help headerStatus section="agents" [action]="first" />
+          <span headerMeta
+            >What your agents ask to do, what they may already do, and what they did</span
+          >
+          <ng-container headerActions>
+            <a
+              flButton
+              routerLink="/settings"
+              fragment="agent-keys"
+              data-testid="configure-key-link"
             >
-              {{ activityNote() }}
-            </span>
-            <fl-alert tone="error" title="Could not load activity">
-              <span data-testid="activity-error-banner">{{ e }}</span>
-            </fl-alert>
-          </fl-panel>
-        </section>
-      } @else {
-        <app-agent-activity-log
-          data-testid="group-activity"
-          [entries]="activity().entries"
-          [identities]="actingIdentities()"
-          [scope]="activity().scope"
-          [total]="activity().total"
+              <fl-icon name="lucideKeyRound" />
+              Configure key
+            </a>
+          </ng-container>
+        </fl-page-header>
+
+        @if (!requestsFirst()) {
+          <ng-container *ngTemplateOutlet="intro" />
+        }
+
+        @if (returnToAgent(); as state) {
+          <fl-alert
+            tone="info"
+            title="Answer sent. Go back to your agent."
+            data-testid="return-to-agent"
+          >
+            @if (state === 'closing') {
+              Flui does the rest, and your agent reads the result. This tab closes by itself.
+            } @else {
+              Flui does the rest, and your agent reads the result. You can close this tab.
+            }
+          </fl-alert>
+        }
+
+        @if (requests.loadError() ?? loadError(); as e) {
+          <fl-alert tone="error" title="Could not load">{{ e }}</fl-alert>
+        }
+
+        <app-agent-requests-panel
+          data-testid="group-waiting"
+          [waiting]="requests.waiting()"
+          [loading]="requests.loading()"
+          [answered]="requests.answered()"
+          [recent]="requests.recent()"
+          [note]="waitingNote()"
+          [deciding]="requests.busy()"
+          [held]="requests.held()"
+          [decideError]="requests.answerError()"
           [keyNames]="keyNames()"
-          [identityNames]="identityNames()"
-          [note]="activityNote()"
+          (decide)="answer($event)"
+          (check)="requests.check($event)"
+          (settle)="requests.settle($event.id, $event.happened)"
         />
-      }
-    </div>
+
+        @if (requestsFirst()) {
+          <ng-container *ngTemplateOutlet="intro" />
+        }
+
+        <app-agent-concessions-table
+          data-testid="group-granted"
+          [concessions]="concessions()"
+          [busy]="revoking()"
+          [note]="grantedNote()"
+          (revoke)="openRevoke($event)"
+        />
+
+        @if (activityError(); as e) {
+          <section class="fl-stack" data-testid="group-activity">
+            <fl-panel title="Activity">
+              <span
+                panelActions
+                class="text-fl-caption text-fl-ink-muted"
+                data-testid="activity-count"
+              >
+                {{ activityNote() }}
+              </span>
+              <fl-alert tone="error" title="Could not load activity">
+                <span data-testid="activity-error-banner">{{ e }}</span>
+              </fl-alert>
+            </fl-panel>
+          </section>
+        } @else {
+          <app-agent-activity-log
+            data-testid="group-activity"
+            [entries]="activity().entries"
+            [identities]="actingIdentities()"
+            [scope]="activity().scope"
+            [total]="activity().total"
+            [keyNames]="keyNames()"
+            [identityNames]="identityNames()"
+            [note]="activityNote()"
+          />
+        }
+      </div>
+    }
 
     <ng-template #intro>
       <app-connect-agent [skill]="skill()" [skillError]="skillError()" />
@@ -227,6 +255,29 @@ export class AgentsComponent implements OnInit, OnDestroy {
   protected readonly loadingRunning = signal(false);
   protected readonly revoking = signal<string | null>(null);
   protected readonly revokeError = signal<string | null>(null);
+
+  protected readonly noKeys =
+    inject(AppConfigService).authMode === 'oidc'
+      ? null
+      : 'This installation signs people in locally. Agent keys need OIDC sign-in.';
+
+  private readonly read = signal<ReadonlySet<string>>(new Set());
+  /** Counted apart from the names: one that never acted here has no name to show yet. */
+  private readonly identities = signal(0);
+
+  /** No key, no request, nothing granted and nothing done, all of it known and not assumed. */
+  protected readonly nothingYet = computed(
+    () =>
+      this.read().size === 4 &&
+      !this.requests.loading() &&
+      !this.requests.loadError() &&
+      !this.requests.followedId() &&
+      !this.requests.all().length &&
+      !this.concessions().length &&
+      !Object.keys(this.keyNames()).length &&
+      !this.identities() &&
+      !this.activity().total,
+  );
 
   private fromAgent = false;
   protected readonly returnToAgent = signal<ReturnToAgentState | null>(null);
@@ -341,9 +392,16 @@ export class AgentsComponent implements OnInit, OnDestroy {
     return this.keyNames()[keyId] ?? null;
   }
 
+  private known(what: string): void {
+    this.read.update((read) => new Set(read).add(what));
+  }
+
   private loadConcessions(): void {
     this.cycle.listConcessions().subscribe({
-      next: (list) => this.concessions.set(list),
+      next: (list) => {
+        this.concessions.set(list);
+        this.known('concessions');
+      },
       error: (err: unknown) => {
         this.concessions.set([]);
         this.loadError.set(
@@ -359,6 +417,7 @@ export class AgentsComponent implements OnInit, OnDestroy {
         const names: Record<string, string> = {};
         for (const key of list ?? []) names[key.id] = key.name;
         this.keyNames.set(names);
+        this.known('keys');
       },
       error: () => this.keyNames.set({}),
     });
@@ -369,6 +428,7 @@ export class AgentsComponent implements OnInit, OnDestroy {
       next: (page) => {
         this.activity.set(page);
         this.activityError.set(null);
+        this.known('activity');
       },
       error: (err: unknown) =>
         this.activityError.set(messageOf(err, 'What your agents have done could not be read.')),
@@ -381,8 +441,16 @@ export class AgentsComponent implements OnInit, OnDestroy {
 
   private loadAgentIdentities(): void {
     this.cycle.agentIdentities().subscribe({
-      next: (list) => this.identityNames.set(identityNamesByAccount(list ?? [])),
-      error: () => this.identityNames.set({}),
+      next: (list) => {
+        this.identityNames.set(identityNamesByAccount(list ?? []));
+        this.identities.set(list?.length ?? 0);
+        this.known('identities');
+      },
+      // Only who runs the installation may ask, and for everybody else there are none.
+      error: () => {
+        this.identityNames.set({});
+        this.known('identities');
+      },
     });
   }
 

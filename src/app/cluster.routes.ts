@@ -63,6 +63,22 @@ export const clusterRoutes: Routes = [
           ),
       },
       {
+        path: 'logs',
+        data: { maskModeCaptureExempt: true },
+        loadComponent: () =>
+          import('./features/components/logs/cluster-logs-tab.component').then(
+            (m) => m.ClusterLogsTabComponent,
+          ),
+      },
+      {
+        path: 'problems',
+        data: { problemsOf: 'cluster' },
+        loadComponent: () =>
+          import('./features/components/problems/problems-tab.component').then(
+            (m) => m.ProblemsTabComponent,
+          ),
+      },
+      {
         path: 'network',
         loadComponent: () =>
           import('./features/components/cluster/cluster-network-tab.component').then(
@@ -74,6 +90,13 @@ export const clusterRoutes: Routes = [
         loadComponent: () =>
           import('./features/components/cluster/cluster-storage-tab.component').then(
             (m) => m.ClusterStorageTabComponent,
+          ),
+      },
+      {
+        path: 'leftovers',
+        loadComponent: () =>
+          import('./features/components/cluster/cluster-leftovers-tab.component').then(
+            (m) => m.ClusterLeftoversTabComponent,
           ),
       },
       {

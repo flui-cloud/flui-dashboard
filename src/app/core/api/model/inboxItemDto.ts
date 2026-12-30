@@ -7,14 +7,36 @@
  * https://openapi-generator.tech
  * Do not edit the class manually.
  */
+import { RequestDestinationDto } from './requestDestinationDto';
+import { RequestRiskDto } from './requestRiskDto';
 
 
 export interface InboxItemDto { 
+    /**
+     * What `sentence` ends with, after \" — \". A name in the sentence can hold that too.
+     */
+    clause?: string;
+    /**
+     * What to know before answering, the worst first, worked out by Flui and never from `parameters`. Empty: there is nothing. Left out: the action declares none, so show all of `sentence` and `consequence`.
+     */
+    risks?: Array<RequestRiskDto>;
+    /**
+     * Where what it makes goes, for a copy or an instance.
+     */
+    destination?: RequestDestinationDto;
     id: string;
     kind: InboxItemDto.KindEnum;
     state: InboxItemDto.StateEnum;
     tone: InboxItemDto.ToneEnum;
     title: string;
+    /**
+     * All that is asked, for a request whose title had no room for it.
+     */
+    sentence?: string;
+    /**
+     * What is asked, for a request: verb and route.
+     */
+    action?: string;
     body?: string;
     /**
      * A page of the dashboard.

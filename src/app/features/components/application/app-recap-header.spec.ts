@@ -42,7 +42,7 @@ describe('app recap header', () => {
         group({ type: 'composed' as AppGroupView['type'], components: [primary, primary] }),
         primary,
       ),
-    ).toBe('Bundle · 2 components');
+    ).toBe('Stack · 2 components');
     expect(kindChip(group(), primary)).toBe('Database');
   });
 

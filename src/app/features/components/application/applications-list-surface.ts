@@ -117,7 +117,9 @@ function rowObservations(group: AppGroupView): Observation[] {
 }
 
 function rowScope(listId: string, group: AppGroupView): SemanticScopeSnapshot {
-  const ref = appGroupEntityRef(group.id);
+  const ref = group.stackId
+    ? `${SURFACE_NAMESPACE}://stack/${group.stackId}`
+    : appGroupEntityRef(group.id);
   const entities: EntityReference[] = [{ ref, label: group.name, role: 'related' }];
   return {
     id: `${listId}:row:${group.id}`,

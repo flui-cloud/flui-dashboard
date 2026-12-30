@@ -2,9 +2,12 @@
 @import './app/frame.css';
 @import './app/controls.css';
 @import './app/surfaces.css';
+@import './app/waiting.css';
+@import './app/problems.css';
 @import './app/chart.css';
 @import './app/tiles.css';
 @import './app/logs.css';
+@import './app/notifications.css';
 @import './app/chat.css';
 @import './app/pages.css';
 @import './app/cards.css';

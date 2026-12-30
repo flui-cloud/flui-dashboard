@@ -119,7 +119,7 @@ export function workloadRows(
 function deleteTarget(group: AppGroupView): Application | null {
   if (group.type === 'composed') return null;
   const app = group.components[0];
-  if (!app || app.systemProtected || app.status === 'deleting') return null;
+  if (!app || app.systemProtected) return null;
   return accessOf(app)?.readOnly ? null : app;
 }
 

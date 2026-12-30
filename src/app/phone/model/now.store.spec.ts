@@ -8,6 +8,7 @@ import { ApplicationService } from '../../features/service/application.service';
 import { ClusterService } from '../../features/service/cluster.service';
 import { FleetReadState, FleetService } from '../../features/service/fleet.service';
 import { InstallationNowService } from '../../features/service/installation-now.service';
+import { OpenProblems } from '../../features/service/problem-page';
 import { ProjectsService } from '../../features/service/projects.service';
 import { NowStore } from './now.store';
 
@@ -27,27 +28,39 @@ describe('how everything is right now', () => {
   let clusters: jasmine.Spy;
   const apps = signal<AppGroupView[]>([]);
   const unanswered = signal(0);
+  const kept = signal(false);
+  const projects = signal<{ id: string; name: string }[]>([]);
   const now = signal<InstallationNow | null>(null);
   const error = signal<string | null>(null);
   const refused = signal(false);
   const needs = signal<FleetReadState>('idle');
   const guest = signal(false);
+  const problems = { all: signal([]), load: jasmine.createSpy('load').and.resolveTo() };
 
   beforeEach(() => {
     apps.set([app()]);
     unanswered.set(0);
+    kept.set(false);
+    projects.set([]);
     now.set(null);
     error.set(null);
     refused.set(false);
     needs.set('idle');
     guest.set(false);
+    problems.load.calls.reset();
     loading = jasmine.createSpy('loadApplications').and.resolveTo();
     clusters = jasmine.createSpy('loadClusters').and.resolveTo();
     TestBed.configureTestingModule({
       providers: [
         {
           provide: ApplicationService,
-          useValue: { applicationGroups: apps, unanswered, loadApplications: loading },
+          useValue: {
+            applicationGroups: apps,
+            listedGroups: apps,
+            unanswered,
+            refused: kept,
+            loadApplications: loading,
+          },
         },
         { provide: ClusterService, useValue: { clusters: signal([]), loadClusters: clusters } },
         {
@@ -64,7 +77,8 @@ describe('how everything is right now', () => {
         },
         { provide: ApplicationTrafficService, useValue: {} },
         { provide: SandboxService, useValue: { guest } },
-        { provide: ProjectsService, useValue: { projects: signal([]) } },
+        { provide: OpenProblems, useValue: problems },
+        { provide: ProjectsService, useValue: { projects, loadProjects: () => undefined } },
       ],
     });
     store = TestBed.inject(NowStore);
@@ -74,6 +88,32 @@ describe('how everything is right now', () => {
     now.set({ nodes: [] } as unknown as InstallationNow);
     needs.set('ready');
   };
+
+  it('is empty only when every cluster said it has nothing', async () => {
+    expect(store.nothingYet()).toBeFalse();
+    apps.set([]);
+    expect(store.nothingYet()).toBeFalse();
+    await store.load();
+    expect(store.nothingYet()).toBeTrue();
+    unanswered.set(1);
+    expect(store.nothingYet()).toBeFalse();
+    unanswered.set(0);
+    kept.set(true);
+    expect(store.nothingYet()).toBeFalse();
+  });
+
+  it('is not empty because the picked project is', async () => {
+    projects.set([{ id: 'p1', name: 'Web' }]);
+    store.project.set('p1');
+    await store.load();
+    expect(store.apps()).toEqual([]);
+    expect(store.nothingYet()).toBeFalse();
+    expect(store.picked()?.name).toBe('Web');
+    projects.set([]);
+    expect(store.picked()).toBeNull();
+    expect(store.apps().length).toBe(1);
+    store.project.set(null);
+  });
 
   it('says everything is fine only when everything answered', async () => {
     await store.load();
@@ -108,8 +148,25 @@ describe('how everything is right now', () => {
   it('speaks of the apps only to whoever may not see the servers', async () => {
     guest.set(true);
     await store.load();
+    expect(problems.load).not.toHaveBeenCalled();
     expect(store.sure()).toBeTrue();
     expect(store.headline().first).toBe('Your apps are fine.');
+  });
+
+  it('does not wait for ever for the causes', async () => {
+    problems.load.and.returnValue(new Promise(() => undefined));
+    jasmine.clock().install();
+    try {
+      const done = store.load();
+      await Promise.resolve();
+      await Promise.resolve();
+      jasmine.clock().tick(2_500);
+      await done;
+    } finally {
+      jasmine.clock().uninstall();
+      problems.load.and.resolveTo();
+    }
+    expect(store.ready()).toBeTrue();
   });
 
   it('does not wait to say what is down', async () => {

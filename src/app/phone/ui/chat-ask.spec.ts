@@ -104,6 +104,24 @@ describe('what the assistant asks on the phone', () => {
     expect(router.navigateByUrl).toHaveBeenCalledOnceWith('/agents/requests/p1');
   });
 
+  it('says with what and at which risk, and keeps the rest behind Details', () => {
+    build([
+      raised('p1', {
+        sentence: 'make a permanent copy of stack shop with its real data — copying "db"',
+        clause: 'copying "db"',
+        risks: [{ code: 'x', message: 'Whoever may use it can read it.', level: 'risk' }],
+        consequence: 'All the words of the API.',
+      }),
+    ]);
+    expect(find('ask')?.textContent).toContain('Make a permanent copy of stack shop');
+    expect(find('ask-how')?.textContent).toContain('Copying "db"');
+    expect(all('request-risk').length).toBe(1);
+    expect(find('ask-more')).toBeNull();
+    find('details')!.click();
+    fixture.detectChanges();
+    expect(find('ask-more')?.textContent).toContain('All the words of the API.');
+  });
+
   it('waits for the name of what is removed', () => {
     build([raised('p1', { nameToType: 'shop' })]);
     wait(ARMED_AFTER_MS);
@@ -128,5 +146,29 @@ describe('what the assistant asks on the phone', () => {
     find('ask-again')!.click();
     fixture.detectChanges();
     expect(find<HTMLButtonElement>('approve')!.disabled).toBeTrue();
+  });
+
+  it('says the risk Flui declares, not the one the values tell, and where it goes', () => {
+    build([
+      action('copy', {
+        arguments: { withoutAnonymization: false, stopOriginal: null },
+        request: {
+          proposalId: 'p1',
+          sentence: 'copy stack Shop — staging — called "x"',
+          clause: 'called "x"',
+          risks: [{ code: 'x', message: 'Names are copied as they are.', level: 'risk' }],
+          destination: { project: 'Trials', cluster: 'second', sameAsOriginal: false },
+          consequence: 'All the words.',
+        },
+      }),
+    ]);
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('h2')?.textContent).toContain('Copy stack Shop — staging?');
+    expect(all('request-risk').map((e) => e.textContent?.trim())).toEqual([
+      'Names are copied as they are.',
+    ]);
+    expect(find('request-choices')?.textContent).toContain('Trials, second');
+    expect(find('request-choices')?.textContent).toContain('not where the original is');
+    expect(el.textContent).not.toContain('All the words.');
   });
 });

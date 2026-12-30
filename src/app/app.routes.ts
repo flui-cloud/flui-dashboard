@@ -116,6 +116,10 @@ export const routes: Routes = [
         title: 'Dashboard - flui.cloud',
       },
       {
+        path: 'logs',
+        loadChildren: () => import('./logs.routes').then((m) => m.logsRoutes),
+      },
+      {
         path: 'space',
         loadComponent: () =>
           import('./features/components/space/guest-space.component').then(
@@ -235,6 +239,16 @@ export const routes: Routes = [
           import('./features/components/account/account.component').then((m) => m.AccountComponent),
         title: 'Account - flui.cloud',
       },
+      {
+        path: 'account/notifications',
+        loadComponent: () =>
+          import('./features/components/account/notifications.component').then(
+            (m) => m.NotificationsComponent,
+          ),
+        title: 'Notifications - flui.cloud',
+      },
+      // Where the emails sent before 0.17.0-rc.15 point.
+      { path: 'account/emails', redirectTo: 'account/notifications' },
       {
         path: 'settings',
         loadComponent: () =>

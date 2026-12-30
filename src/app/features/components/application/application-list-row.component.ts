@@ -1,4 +1,8 @@
 import { Component, input, output } from '@angular/core';
+import { provideIcons } from '@ng-icons/core';
+import { lucideChevronDown, lucideChevronRight } from '@ng-icons/lucide';
+import { FlButton } from '../../../ui/primitives/button';
+import { FlIcon } from '../../../ui/primitives/icon';
 import { Tone, statusToneOf } from '../dashboard/home-state';
 import { FlStatus, StatusTone } from '../../../ui/primitives/status';
 import { FlTag } from '../../../ui/primitives/tag';
@@ -7,7 +11,8 @@ import { ListRow } from './applications-list-rows';
 
 @Component({
   selector: 'tr[app-application-list-row]',
-  imports: [FlStatus, FlTag, FlUsageBar],
+  imports: [FlButton, FlIcon, FlStatus, FlTag, FlUsageBar],
+  providers: [provideIcons({ lucideChevronDown, lucideChevronRight })],
   host: {
     '[attr.data-testid]': "'app-row-' + row().id",
     '[class.is-attention]': "row().tone === 'danger'",
@@ -15,9 +20,25 @@ import { ListRow } from './applications-list-rows';
   },
   template: `
     @let r = row();
-    <td class="whitespace-normal">
+    <td class="whitespace-normal" [class.fl-cell-nested]="nested()">
       <div class="fl-cell-name flex flex-col gap-0.5">
         <div class="flex flex-wrap items-center gap-1.5">
+          @if (r.children.length) {
+            <button
+              flButton="ghost"
+              size="sm"
+              type="button"
+              [iconOnly]="true"
+              [attr.aria-expanded]="expanded()"
+              [attr.aria-label]="
+                (expanded() ? 'Hide the components of ' : 'Show the components of ') + r.name
+              "
+              (click)="$event.stopPropagation(); toggled.emit(r.id)"
+              data-testid="app-row-toggle"
+            >
+              <fl-icon [name]="expanded() ? 'lucideChevronDown' : 'lucideChevronRight'" />
+            </button>
+          }
           <button
             type="button"
             class="fl-link text-left"
@@ -44,6 +65,9 @@ import { ListRow } from './applications-list-rows';
             </span>
           }
         </div>
+        @if (r.realData; as mark) {
+          <fl-status [tone]="mark.tone" [label]="mark.label" data-testid="app-row-real-data" />
+        }
         @if (r.subtitle.href) {
           <a
             [href]="r.subtitle.href"
@@ -97,7 +121,10 @@ import { ListRow } from './applications-list-rows';
 })
 export class ApplicationListRowComponent {
   readonly row = input.required<ListRow>();
+  readonly nested = input(false);
+  readonly expanded = input(false);
   readonly open = output<string>();
+  readonly toggled = output<string>();
 
   protected tone(tone: Tone): StatusTone {
     return statusToneOf(tone);

@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { SandboxService } from '../../core/services/sandbox.service';
+import { AssistantClaudeCode } from '../../features/components/assistant/assistant-claude-code';
 import { AssistantMessageComponent } from '../../features/components/assistant/assistant-message.component';
 import { AssistantStreamingRow } from '../../features/components/assistant/assistant-streaming-row';
 import { wireMarkdown } from '../../features/components/assistant/assistant-markdown-wiring';
@@ -18,12 +19,13 @@ import { AssistantModelSelectionService } from '../../features/service/assistant
 import { AssistantChatService, Decision } from '../../features/service/assistant.service';
 import { ConfirmService } from '../../ui/overlays/confirm';
 import { FlIcon } from '../../ui/primitives/icon';
-import { ChatStarter } from '../model/chat-starter';
+import { ChatStarter } from '../../features/service/chat-starter';
 import { NowStore } from '../model/now.store';
 import { sayDay } from '../model/words';
 import { PhoneMe } from '../ui/bar';
 import { ChatAsk } from '../ui/chat-ask';
 import { PHONE_ICONS } from '../ui/icons';
+import { PhoneWaiting } from '../ui/waiting';
 
 const FOLLOWED_PX = 60;
 
@@ -31,8 +33,10 @@ const FOLLOWED_PX = 60;
 @Component({
   selector: 'app-chat-screen',
   imports: [
+    PhoneWaiting,
     RouterLink,
     FlIcon,
+    AssistantClaudeCode,
     AssistantMessageComponent,
     AssistantModelPickerComponent,
     AssistantStreamingRow,
@@ -151,7 +155,7 @@ const FOLLOWED_PX = 60;
     } @else if (talking()) {
       <div #scroller class="fa-body fa-chat" (scroll)="scrolled()">
         @if (chat.loading()) {
-          <span class="fa-wait" style="width: 70%; height: 48px"></span>
+          <app-waiting like="talk" />
         }
         @for (message of chat.displayMessages(); track $index) {
           <app-assistant-message
@@ -168,6 +172,18 @@ const FOLLOWED_PX = 60;
         }
         @if (chat.error(); as said) {
           <p class="fa-note" role="alert">{{ said }}</p>
+          @if (about(); as t) {
+            <a
+              class="fa-btn fa-btn--soft"
+              style="align-self: flex-start"
+              [routerLink]="t.link"
+              data-testid="instead"
+              >{{ t.act }}</a
+            >
+          }
+        }
+        @if (!chat.loading() && !chat.sending() && !chat.pendingActions().length) {
+          <app-assistant-claude-code [messages]="chat.displayMessages()" />
         }
       </div>
     } @else {
@@ -177,28 +193,30 @@ const FOLLOWED_PX = 60;
           <h1 class="fa-title">Flui did not answer.</h1>
           <button type="button" class="fa-btn" (click)="now.load()">Try again</button>
         } @else if (!now.sure()) {
-          <span class="fa-wait" style="width: 32px; height: 32px"></span>
-          <span class="fa-wait" style="width: 85%; height: 34px"></span>
-          <span class="fa-wait" style="width: 60%; height: 34px; margin-top: -12px"></span>
+          <app-waiting like="headline" />
         } @else if (!now.apps().length && !trouble()) {
-          <img src="icons/flui-mark.svg" alt="" width="44" height="44" />
+          <img src="icons/flui-mark.svg" alt="" width="60" height="60" />
           <h1 class="fa-title" data-testid="headline">Nothing runs here yet.</h1>
           <a class="fa-btn" routerLink="/apps/deploy/new">Deploy an app</a>
         } @else {
-          <img src="icons/flui-mark.svg" alt="" width="44" height="44" />
+          <img src="icons/flui-mark.svg" alt="" width="60" height="60" />
           <h1 class="fa-title" data-testid="headline">
             {{ now.headline().first }} <span class="fa-muted">{{ now.headline().rest }}</span>
           </h1>
           @if (trouble(); as t) {
-            @if (models.ready()) {
-              <button type="button" class="fa-btn" (click)="say(t.question)" data-testid="what">
-                {{ now.headline().act }}
-              </button>
-            } @else {
-              <a class="fa-btn" [routerLink]="t.link" data-testid="look">{{
-                t.app?.slowness ? 'See the chart' : 'Take a look'
-              }}</a>
-            }
+            <div class="fa-home__acts">
+              <a class="fa-btn" [routerLink]="t.link" data-testid="look">{{ t.act }}</a>
+              @if (models.ready()) {
+                <button
+                  type="button"
+                  class="fa-btn fa-btn--soft"
+                  (click)="say(t.question)"
+                  data-testid="what"
+                >
+                  Ask Flui
+                </button>
+              }
+            </div>
           }
         }
       </div>
@@ -247,6 +265,7 @@ const FOLLOWED_PX = 60;
           <a class="fa-btn fa-btn--small" routerLink="/settings" fragment="inference-connections"
             >Connect</a
           >
+          <app-assistant-claude-code />
         </section>
       }
     }
@@ -275,6 +294,14 @@ export class ChatScreen implements OnDestroy {
       !!this.chat.error(),
   );
   protected readonly trouble = computed(() => this.now.troubles()[0] ?? null);
+  /** What the last question was about, for when no model answers it. */
+  protected readonly about = computed(() => {
+    const said = this.chat
+      .messages()
+      .filter((m) => m.role === 'user')
+      .at(-1)?.content;
+    return this.now.troubles().find((t) => t.question === said) ?? null;
+  });
   protected readonly kept = computed(() =>
     this.chat.conversations().filter((c) => c.lastUsedAt || c.messages.length || c.waiting),
   );

@@ -76,6 +76,10 @@ export interface AppGroupView {
   projectId?: string | null;
   createdAt: string;
   components: Application[];
+  /** Set when the group is a saved stack. */
+  stackId?: string;
+  /** What a saved stack is made of: applications on their own and whole catalog installs. */
+  units?: AppGroupView[];
 }
 
 // ===== HELPER FUNCTIONS =====
@@ -84,6 +88,23 @@ export function getGroupKind(group: AppGroupView): ApplicationKind {
   const primary =
     group.components.find((c) => c.id === group.primaryComponentId) ?? group.components[0];
   return primary?.kind ?? ApplicationKindEnum.Application;
+}
+
+/** An application on its own, as a list of groups holds it. */
+export function standaloneGroupOf(app: Application): AppGroupView {
+  return {
+    id: app.id,
+    type: ApplicationGroupTypeEnum.Standalone,
+    name: app.name,
+    status: app.status,
+    category: app.category,
+    clusterId: app.clusterId,
+    catalogSlug: app.catalogSlug,
+    catalogInstallId: app.catalogInstallId,
+    projectId: app.projectId ?? null,
+    createdAt: app.createdAt,
+    components: [app],
+  };
 }
 
 export function getStatusLabel(status: ApplicationStatus): string {

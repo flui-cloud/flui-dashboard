@@ -1,20 +1,25 @@
 import { Component, computed, inject, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { provideIcons } from '@ng-icons/core';
-import { lucideArchive, lucideArchiveRestore, lucideTrash2 } from '@ng-icons/lucide';
+import { lucideArchive, lucideArchiveRestore, lucideBell, lucideTrash2 } from '@ng-icons/lucide';
 import { InboxItemDto } from '../../../core/api/model/inboxItemDto';
+import { NotifyChoicesService } from '../../../core/services/notify-choices.service';
 import { InboxStore } from '../../../core/services/inbox.store';
+import { FlDetails } from '../../../ui/patterns/details';
 import { FlButton } from '../../../ui/primitives/button';
 import { FlIcon } from '../../../ui/primitives/icon';
 import { FlStatus } from '../../../ui/primitives/status';
 import { formatTimeSince } from '../../model/dns.models';
-import { statusOf } from '../../model/inbox.models';
+import { saidOf, statusOf } from '../../model/inbox.models';
+import { requestInView } from '../agents/request-in-view';
+import { RequestLines } from '../agents/request-lines';
+import { NotifyDialogService } from '../notify/notify-dialog.service';
 
 /** One thing to know or answer. Reading or archiving it never answers it. */
 @Component({
   selector: 'app-inbox-item',
-  imports: [RouterLink, FlButton, FlIcon, FlStatus],
-  providers: [provideIcons({ lucideArchive, lucideArchiveRestore, lucideTrash2 })],
+  imports: [RouterLink, FlButton, FlDetails, FlIcon, FlStatus, RequestLines],
+  providers: [provideIcons({ lucideArchive, lucideArchiveRestore, lucideBell, lucideTrash2 })],
   host: {
     class: 'block px-4 py-3',
     '[class.bg-fl-accent-row]': '!item().read',
@@ -29,6 +34,20 @@ import { statusOf } from '../../model/inbox.models';
           [attr.datetime]="item().changedAt"
           >{{ since() }}</time
         >
+        @if (choices.available() && (item().applicationId || item().projectId)) {
+          <button
+            flButton="ghost"
+            size="sm"
+            [iconOnly]="true"
+            type="button"
+            aria-label="Notifications like this"
+            title="Notifications like this"
+            (click)="notify.openFor(item())"
+            data-testid="item-notify"
+          >
+            <fl-icon name="lucideBell" />
+          </button>
+        }
         @if (item().archived) {
           <button
             flButton="ghost"
@@ -69,7 +88,17 @@ import { statusOf } from '../../model/inbox.models';
         }
       </div>
     </div>
-    <p class="m-0 mt-1 break-words text-fl-body-sm font-medium text-fl-ink">{{ item().title }}</p>
+    <p class="m-0 mt-1 break-words text-fl-body-sm font-medium text-fl-ink">{{ said().what }}</p>
+    @if (item().sentence && said().how) {
+      <fl-details class="mt-1" label="With what" [about]="'on: ' + said().what">{{
+        said().how
+      }}</fl-details>
+    } @else if ((declared() ?? said()).how; as how) {
+      <p class="m-0 mt-1 break-words text-fl-body-sm text-fl-ink">{{ how }}</p>
+    }
+    @if (declared(); as view) {
+      <app-request-lines class="mt-1" [view]="view" />
+    }
     @if (item().body) {
       <p class="m-0 mt-1 break-words text-fl-caption text-fl-ink-secondary">{{ item().body }}</p>
     }
@@ -100,11 +129,20 @@ import { statusOf } from '../../model/inbox.models';
 export class InboxItemComponent {
   protected readonly inbox = inject(InboxStore);
 
+  protected readonly choices = inject(NotifyChoicesService);
+  protected readonly notify = inject(NotifyDialogService);
+
   readonly item = input.required<InboxItemDto>();
   readonly compact = input(false);
   readonly opened = output<void>();
 
   protected readonly status = computed(() => statusOf(this.item()));
+  protected readonly said = computed(() => saidOf(this.item()));
+  protected readonly declared = computed(() => {
+    const item = this.item();
+    if (item.kind !== 'request' || item.state !== 'waiting') return null;
+    return requestInView({ ...item, sentence: item.title });
+  });
   protected readonly target = computed(() => {
     const [path, query] = (this.item().link ?? '').split('?');
     return { path, query: Object.fromEntries(new URLSearchParams(query ?? '')) };

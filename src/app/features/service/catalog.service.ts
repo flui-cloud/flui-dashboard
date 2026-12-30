@@ -7,6 +7,7 @@ import {
   CatalogClusterCapabilitiesDto,
   CatalogDetailResponseDto,
   CatalogInstallResponseDto,
+  CatalogUninstallResponseDto,
   CatalogResponseDto,
   CatalogReusableInstanceDto,
   CatalogYamlResponseDto,
@@ -248,9 +249,10 @@ export class CatalogService {
     }
   }
 
-  async uninstall(id: string): Promise<CatalogInstallResponseDto | null> {
+  /** `services` holds the removal to the databases a person was shown. */
+  async uninstall(id: string, services?: string): Promise<CatalogUninstallResponseDto | null> {
     try {
-      const response = await firstValueFrom(this.api.catalogControllerUninstall(id));
+      const response = await firstValueFrom(this.api.catalogControllerUninstall(id, services));
       this._currentInstall.set(response);
       return response;
     } catch (err) {

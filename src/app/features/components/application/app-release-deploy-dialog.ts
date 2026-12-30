@@ -5,11 +5,12 @@ import { AvailableVersionDto } from '../../../core/api/model/availableVersionDto
 import { FlButton } from '../../../ui/primitives/button';
 import { FlIcon } from '../../../ui/primitives/icon';
 import { FlSpinner } from '../../../ui/primitives/spinner';
+import { FlAlert } from '../../../ui/patterns/alert';
 import { FlDialogFocus } from '../../../ui/overlays/dialog-focus';
 
 @Component({
   selector: 'app-release-deploy-dialog',
-  imports: [FlDialogFocus, FlButton, FlIcon, FlSpinner],
+  imports: [FlAlert, FlDialogFocus, FlButton, FlIcon, FlSpinner],
   providers: [provideIcons({ lucideX })],
   host: { class: 'contents' },
   template: `
@@ -55,6 +56,9 @@ import { FlDialogFocus } from '../../../ui/overlays/dialog-focus';
               />
             </div>
           </div>
+          @if (error(); as message) {
+            <fl-alert tone="error" title="Not released">{{ message }}</fl-alert>
+          }
         </div>
         <footer class="fl-dialog__footer">
           <button flButton="ghost" type="button" (click)="cancelled.emit()" [disabled]="busy()">
@@ -81,6 +85,7 @@ import { FlDialogFocus } from '../../../ui/overlays/dialog-focus';
 export class AppReleaseDeployDialog {
   readonly version = input.required<AvailableVersionDto>();
   readonly busy = input(false);
+  readonly error = input<string | null>(null);
   readonly cancelled = output<void>();
   readonly confirm = output<string>();
   protected readonly reason = signal('');

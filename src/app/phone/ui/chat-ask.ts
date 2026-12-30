@@ -9,6 +9,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { Router } from '@angular/router';
+import { requestInView, rowsOf } from '../../features/components/agents/request-in-view';
 import { AssistantConfirmCardComponent } from '../../features/components/assistant/assistant-confirm-card.component';
 import { FlDialogFocus } from '../../ui/overlays/dialog-focus';
 import { FlIcon } from '../../ui/primitives/icon';
@@ -45,6 +46,31 @@ export const ARMED_AFTER_MS = 600;
                 <h3 class="fa-ask__title">{{ ask.title }}</h3>
               } @else {
                 <h2 class="fa-sheet__title">{{ ask.title }}?</h2>
+              }
+              @if (ask.view?.how; as how) {
+                <p class="fa-card__text fa-ink" data-testid="ask-how">{{ how }}</p>
+              }
+              @if (ask.rows.length) {
+                <dl class="fa-facts" data-testid="request-choices">
+                  @for (choice of ask.rows; track $index) {
+                    <div>
+                      <dt>{{ choice.of }}</dt>
+                      <dd>{{ choice.says }}</dd>
+                    </div>
+                  }
+                </dl>
+              }
+              @for (line of ask.view?.lines ?? []; track $index) {
+                <p
+                  class="fa-card__text"
+                  [class.fa-warn]="line.risk"
+                  [attr.data-testid]="line.risk ? 'request-risk' : 'request-line'"
+                >
+                  {{ line.says }}
+                </p>
+              }
+              @if (details() && ask.view?.more) {
+                <p class="fa-card__text" data-testid="ask-more">{{ ask.view?.more }}</p>
               }
               @if (ask.priced) {
                 <p class="fa-card__text fa-warn" data-testid="ask-price">
@@ -138,12 +164,15 @@ export class ChatAsk extends AssistantConfirmCardComponent {
   /** Every action the answer covers, also those the dashboard shows as one. */
   protected readonly asks = computed(() =>
     this.pending().map((action) => {
-      const said = action.request?.sentence.trim();
+      const view = action.request ? requestInView(action.request) : null;
+      const said = view?.what;
       const args = this.argEntries(action.arguments);
       return {
         id: action.toolCallId,
         title: titleOf(said || action.label || this.fallbackLabel(action.name, action.arguments)),
         args,
+        view,
+        rows: view ? rowsOf(view) : [],
         /** What the title leaves out. */
         plain: said ? [] : args.filter(([key]) => !action.told?.includes(key)),
         nameToType: action.request?.nameToType,
@@ -153,7 +182,7 @@ export class ChatAsk extends AssistantConfirmCardComponent {
     }),
   );
   protected readonly hasDetails = computed(() =>
-    this.asks().some((a) => a.args.length > a.plain.length),
+    this.asks().some((a) => a.args.length > a.plain.length || !!a.view?.more),
   );
   protected readonly says = computed(() => {
     if (this.asks().length > 1) return `Approve all ${this.asks().length}`;

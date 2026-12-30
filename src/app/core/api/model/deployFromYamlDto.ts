@@ -55,5 +55,9 @@ export interface DeployFromYamlDto {
      * Explicit image reference to deploy (e.g. ghcr.io/owner/repo:sha). Skips the build pipeline. Takes precedence over skipBuild auto-discovery. Use for rollback to a specific tag, or to deploy a known image when the app was deleted from Flui.
      */
     imageRef?: string;
+    /**
+     * Let the services this application declares run on the server that runs Flui when they keep their data on one server. Needed when the cluster has no other server. Remembered on the application, so a service added by a later push may run there too. Without it such a deploy is refused with NO_WORKER_FOR_DEDICATED_APP.
+     */
+    allowMasterPlacement?: boolean;
 }
 

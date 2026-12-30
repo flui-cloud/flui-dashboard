@@ -16,6 +16,13 @@ export interface TurnOnPushDto {
     endpoint: string;
     p256dh: string;
     auth: string;
-    everything: boolean;
+    /**
+     * Finished work too. Left out, this browser hears what the others of the person do.
+     */
+    everything?: boolean;
+    /**
+     * Left out, it stays as it is.
+     */
+    names?: boolean;
 }
 

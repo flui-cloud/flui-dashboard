@@ -46,7 +46,7 @@ import { FlTag } from '../../../ui/primitives/tag';
 import { FlButton } from '../../../ui/primitives/button';
 import { FlIcon } from '../../../ui/primitives/icon';
 import { CLUSTER_STATUS, statusToneOf } from '../dashboard/home-state';
-import { CLUSTER_SECTIONS, clusterDetailNav } from './cluster-detail-sections';
+import { CLUSTER_SECTIONS, clusterDetailNav, mayOpen } from './cluster-detail-sections';
 import { ClusterDeleteDialog } from './cluster-delete-dialog';
 
 const LOOK_ONLY_TABS = new Set([
@@ -221,7 +221,9 @@ export class ClusterDashboardComponent implements OnInit, OnDestroy {
   protected readonly visibleTabs = computed(() => {
     const id = this.clusterId() ?? '';
     return this.tabs.filter(
-      (tab) => !tab.reads || this.sandbox.allows('GET', tab.reads.replace(':id', id)),
+      (tab) =>
+        mayOpen(tab, this.perms) &&
+        (!tab.reads || this.sandbox.allows('GET', tab.reads.replace(':id', id))),
     );
   });
 
@@ -317,8 +319,9 @@ export class ClusterDashboardComponent implements OnInit, OnDestroy {
   );
 
   constructor() {
-    // A tab a demo guest may not open, reached by its address, lands on the overview.
+    // A tab a person may not open, reached by its address, lands on the overview.
     effect(() => {
+      if (!this.perms.loaded() || !this.perms.sectionsLoaded()) return;
       const tab = this.activeTab();
       const known = this.tabs.some((t) => t.route === tab);
       if (tab && known && !this.visibleTabs().some((t) => t.route === tab)) {

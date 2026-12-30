@@ -3,33 +3,9 @@ import { of } from 'rxjs';
 import { WorkspacesService } from '../../core/api/api/workspaces.service';
 import { AppConfigService } from '../../core/services/app-config.service';
 import { WebSocketAuthService } from '../../core/services/websocket-auth.service';
-import { OPEN_SOCKET, WorkspaceTerminalService } from './workspace-terminal.service';
-
-class FakeSocket {
-  connected = false;
-  readonly sent: [string, unknown][] = [];
-  private readonly heard = new Map<string, (...args: unknown[]) => void>();
-  on(event: string, said: (...args: unknown[]) => void): void {
-    this.heard.set(event, said);
-  }
-  emit(event: string, data: unknown): void {
-    this.sent.push([event, data]);
-  }
-  connect(): void {
-    this.connected = true;
-    this.hear('connect');
-  }
-  hear(event: string, ...args: unknown[]): void {
-    this.heard.get(event)?.(...args);
-  }
-  fall(): void {
-    this.connected = false;
-    this.hear('disconnect', 'transport close');
-  }
-  asked(event: string): unknown[] {
-    return this.sent.filter(([name]) => name === event).map(([, data]) => data);
-  }
-}
+import { FakeSocket } from './fake-socket.testing';
+import { OPEN_SOCKET } from './workspace-line';
+import { WorkspaceTerminalService } from './workspace-terminal.service';
 
 describe('WorkspaceTerminalService', () => {
   let socket: FakeSocket;

@@ -55,7 +55,38 @@ export interface RequestAnswer {
   confirmName?: string;
 }
 
-export interface AgentProposal {
+/** What Flui itself reads in a request. Never worked out here from its values, which are of who asks. */
+export interface DeclaredRisk {
+  readonly code: string;
+  readonly message: string;
+  readonly level: 'risk' | 'note';
+}
+
+export interface RequestValue {
+  readonly name: string;
+  readonly value: string;
+  readonly in?: 'query' | 'body';
+  /** Set by Flui on what was chosen for one component: a name alone can be anything somebody sent. */
+  readonly choice?: boolean;
+}
+
+/** Where a copy or an instance goes. */
+export interface RequestDestination {
+  readonly project?: string;
+  readonly cluster?: string;
+  /** Null when the original is gone. */
+  readonly sameAsOriginal?: boolean | null;
+}
+
+/** Said of a request wherever it is answered. An older Flui leaves all of it out. */
+export interface Declared {
+  risks?: readonly DeclaredRisk[] | null;
+  destination?: RequestDestination | null;
+  /** What its sentence ends with: with what it is asked. */
+  clause?: string;
+}
+
+export interface AgentProposal extends Declared {
   id: string;
   keyId?: string | null;
   action: string;
@@ -63,7 +94,7 @@ export interface AgentProposal {
   binding?: ActionBinding | null;
   sentence: string;
   offersAlways: boolean;
-  /** True for removals and key widening: answered one call at a time, never "always". */
+  /** True for removals, key widening and real data: answered one call at a time, never "always". */
   asksEveryTime?: boolean;
   consequence?: string | null;
   estimateRef?: string | null;
@@ -75,13 +106,36 @@ export interface AgentProposal {
   concessionId?: string | null;
   createdAt: string;
   updatedAt?: string;
-  parameters?: { name: string; value: string }[];
+  parameters?: RequestValue[];
   target?: RequestTarget;
   requester?: { keyId?: string; keyName?: string };
   /** Allowing it takes typing `nameToType`. */
   confirmByName?: boolean;
   nameToType?: string;
   command?: AgentCommand;
+}
+
+export interface SentenceParts {
+  /** What is asked. */
+  readonly what: string;
+  /** With what: which data, which backup, where. Always shown whole. */
+  readonly how: string | null;
+}
+
+/** Flui joins what is asked and with what by a dash. */
+const JOINT = ' — ';
+
+export const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** A request in two parts, whatever it is about. A name can hold the same dash: only Flui knows where it ends. */
+export function sentenceParts({
+  sentence,
+  clause,
+}: Pick<AgentProposal, 'sentence' | 'clause'>): SentenceParts {
+  const said = sentence.trim();
+  const tail = clause?.trim();
+  if (!tail || !said.endsWith(JOINT + tail)) return { what: capital(said), how: null };
+  return { what: capital(said.slice(0, -(JOINT + tail).length)), how: capital(tail) };
 }
 
 export interface AgentConcession {

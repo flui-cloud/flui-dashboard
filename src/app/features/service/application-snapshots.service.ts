@@ -11,6 +11,7 @@ import {
   SnapshotCapability,
   SnapshotListResponse,
 } from '../model/volume-management.models';
+import { SwapFailure, swapFailureOf } from '../model/volume-swap';
 
 const PENDING_POLL_MS = 3_000;
 const PENDING_POLL_TIMEOUT_MS = 5 * 60_000;
@@ -32,6 +33,8 @@ export class ApplicationSnapshotsService {
   private readonly errorData = signal<string | null>(null);
   private readonly refusalData = signal<CopyRefusal | null>(null);
   private readonly spareData = signal<SpareVolume[]>([]);
+  /** By application. Kept apart from the other errors: reading the lists or leaving the page does not clear it. */
+  private readonly swapFailures = signal<Readonly<Record<string, SwapFailure>>>({});
   private readonly capabilityData = signal<SnapshotCapability | null>(null);
 
   private pollingHandle: ReturnType<typeof setTimeout> | null = null;
@@ -101,6 +104,21 @@ export class ApplicationSnapshotsService {
 
   clearRefusal(): void {
     this.refusalData.set(null);
+  }
+
+  swapFailure(appId: string | null): SwapFailure | null {
+    return this.swapFailures()[appId ?? ''] ?? null;
+  }
+
+  /** Why nothing may start the application now. */
+  startRefused(appId: string | null): string | null {
+    return this.swapFailure(appId)?.end === 'unfinished'
+      ? 'It may be without its data after a failed switch: see Backup'
+      : null;
+  }
+
+  clearSwapFailure(appId: string): void {
+    this.swapFailures.update(({ [appId]: _, ...others }) => others);
   }
 
   async loadSpare(appId: string): Promise<void> {
@@ -211,15 +229,16 @@ export class ApplicationSnapshotsService {
     volumeName: string,
     newClaimName: string,
   ): Promise<{ operationId: string } | null> {
+    this.clearSwapFailure(appId);
     try {
       const url = `${this.basePath}/api/v1/applications/${encodeURIComponent(appId)}/volumes/${encodeURIComponent(volumeName)}/swap`;
       const res = await firstValueFrom(
         this.http.post<{ operationId: string }>(url, { newClaimName }),
       );
       return res ?? null;
-    } catch (error: any) {
+    } catch (error) {
       console.error('Error swapping volume:', error);
-      this.errorData.set(error?.error?.message || error?.message || 'Failed to swap volume');
+      this.swapFailures.update((all) => ({ ...all, [appId]: swapFailureOf(error) }));
       return null;
     }
   }

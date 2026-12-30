@@ -29,10 +29,6 @@ export interface AppRuntimeResponseDto {
      */
     restartPending?: RestartPendingDto | null;
     /**
-     * Set while autoscaling chooses the number of copies: a fixed number other than 0 is refused (409), because it would be undone within seconds. Stopping and starting still work.
-     */
-    fixedCountRefusal?: string | null;
-    /**
      * Set when some replicas wait for a node with room: that is a wait, not a failure, and it lasts as long as scaling takes.
      */
     waitingForRoom?: RoomWaitDto | null;
@@ -40,5 +36,13 @@ export interface AppRuntimeResponseDto {
      * Set when the number of copies cannot be changed, nor the application stopped or started: a highly available database, whose instances Flui keeps across three locations.
      */
     replicasRefusal?: string | null;
+    /**
+     * Set while autoscaling chooses the number of copies: a fixed number other than 0 is refused (409), because it would be undone within seconds. Stopping and starting still work.
+     */
+    fixedCountRefusal?: string | null;
+    /**
+     * Set while some copies are refused by a limit of where the application runs (a trial area, a namespace quota): what is used and of how much. Those copies will not start until something is removed or less is asked for.
+     */
+    refused?: string | null;
 }
 

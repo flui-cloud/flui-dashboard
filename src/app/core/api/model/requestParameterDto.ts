@@ -15,5 +15,21 @@ export interface RequestParameterDto {
      * A value that could be a secret says so.
      */
     value: string;
+    /**
+     * Where it was sent.
+     */
+    'in'?: RequestParameterDto.InEnum;
+    /**
+     * Written by Flui for one item of a list, such as the databases of a copy. Whoever asks can pick any `name`, and cannot set this.
+     */
+    choice?: boolean;
 }
+export namespace RequestParameterDto {
+    export const InEnum = {
+        Query: 'query',
+        Body: 'body'
+    } as const;
+    export type InEnum = typeof InEnum[keyof typeof InEnum];
+}
+
 

@@ -1,19 +1,19 @@
 import { Component, computed, input, output } from '@angular/core';
 import { CatalogDetailResponseDto } from '../../../core/api/model/catalogDetailResponseDto';
 import { CatalogReusableInstanceDto } from '../../../core/api/model/catalogReusableInstanceDto';
-import { FlAlert } from '../../../ui/patterns/alert';
 import { FlKeyValue, FlKvItem } from '../../../ui/patterns/key-value';
+import { DeployControlServer } from './deploy-control-server';
 import { DeployReviewGroup } from './deploy-review-group';
 
 export type ReviewDomainMode = 'auto' | 'custom' | 'skip';
 
 @Component({
   selector: 'app-deploy-review-marketplace',
-  imports: [FlAlert, FlKeyValue, FlKvItem, DeployReviewGroup],
+  imports: [FlKeyValue, FlKvItem, DeployControlServer, DeployReviewGroup],
   host: { class: 'fl-stack' },
   template: `
     <app-deploy-review-group
-      title="Marketplace install"
+      title="App catalog install"
       step="catalog-overview"
       [editable]="editable()"
       (edit)="edit.emit($event)"
@@ -80,27 +80,12 @@ export type ReviewDomainMode = 'auto' | 'custom' | 'skip';
     </app-deploy-review-group>
 
     @if (masterRelevant()) {
-      <fl-alert tone="warning" title="This cluster has no worker node">
-        <span class="block">
-          {{ detail()?.name }} uses dedicated node-local storage, which normally runs on a worker
-          node. Let it run on the control-plane node, or add a worker with
-          <span class="fl-mono">flui node add</span> and come back.
-        </span>
-        @if (!masterAllowed()) {
-          <span class="mt-1 block">
-            Required to continue: without a worker node the install would fail. Leave it off only if
-            you plan to add a worker first.
-          </span>
-        }
-        <label alertActions class="fl-check">
-          <input
-            type="checkbox"
-            [checked]="masterAllowed()"
-            (change)="masterAllowedChange.emit($any($event.target).checked)"
-          />
-          Run on the control-plane node
-        </label>
-      </fl-alert>
+      <app-deploy-control-server
+        [what]="detail()?.name + ' keeps its data on one server.'"
+        [clusterId]="clusterId()"
+        [allowed]="masterAllowed()"
+        (allowedChange)="masterAllowedChange.emit($event)"
+      />
     }
   `,
 })
@@ -118,6 +103,7 @@ export class DeployReviewMarketplace {
   readonly autoFqdn = input('');
   readonly requestedDomain = input('');
   readonly tls = input(true);
+  readonly clusterId = input('');
   readonly masterRelevant = input(false);
   readonly masterAllowed = input(false);
   readonly editable = input<readonly string[]>([]);

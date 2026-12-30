@@ -6,6 +6,10 @@
   font-weight: 500;
   white-space: nowrap;
 }
+.fl-status--wrap {
+  align-items: flex-start;
+  white-space: normal;
+}
 li > .fl-status {
   align-items: flex-start;
   white-space: normal;

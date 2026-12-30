@@ -59,10 +59,10 @@ import { FlDialogFocus } from '../../../ui/overlays/dialog-focus';
               <fl-kv-item key="Last release">{{ lastStatus() }}</fl-kv-item>
             }
           </fl-key-value>
-          @if (v.isLatestRelease) {
-            <fl-alert tone="warning" title="Latest release">
-              This is the latest release of the application, even if it no longer runs. Deleting it
-              rules out a fast rollback to this version.
+          @if (needed()) {
+            <fl-alert tone="warning" title="A rollback may need it" data-testid="needed-image">
+              A recent release ran this image. Once it is deleted, you can no longer go back to that
+              release.
               <label alertActions class="fl-check">
                 <input
                   type="checkbox"
@@ -83,7 +83,7 @@ import { FlDialogFocus } from '../../../ui/overlays/dialog-focus';
             flButton="danger"
             type="button"
             (click)="confirm.emit()"
-            [disabled]="deleting() || (v.isLatestRelease && !force())"
+            [disabled]="deleting() || (needed() && !force())"
           >
             @if (deleting()) {
               <fl-spinner label="Deleting" />
@@ -100,6 +100,8 @@ import { FlDialogFocus } from '../../../ui/overlays/dialog-focus';
 export class AppReleaseDeleteDialog {
   readonly version = input.required<AvailableVersionDto>();
   readonly deleting = input(false);
+  /** A release may go back to it: the API refuses unless told to delete it anyway. */
+  readonly needed = input(false);
   readonly force = model(false);
   readonly cancelled = output<void>();
   readonly confirm = output<void>();

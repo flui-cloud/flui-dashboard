@@ -1,3 +1,4 @@
+import { NotifyChoicesService } from '../../../core/services/notify-choices.service';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, ActivatedRoute, Router, convertToParamMap } from '@angular/router';
@@ -94,6 +95,7 @@ describe('AppRecapComponent', () => {
       imports: [AppRecapComponent],
       providers: [
         provideRouter([]),
+        { provide: NotifyChoicesService, useValue: { available: () => true } },
         {
           provide: ActivatedRoute,
           useValue: {
@@ -331,7 +333,7 @@ describe('AppRecapComponent', () => {
       expect(block).toContain('External client');
       expect(block).toContain('Use from another app');
       expect(q('[data-testid="recap-activity"]').textContent).toContain('db: Application created');
-      expect(q('[data-testid="danger-line"]').textContent).toContain('Delete bundle');
+      expect(q('[data-testid="danger-line"]').textContent).toContain('Delete stack');
     });
   });
 });

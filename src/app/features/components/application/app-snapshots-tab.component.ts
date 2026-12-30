@@ -18,6 +18,7 @@ import { SnapshotDeleteDialogComponent } from './snapshot-delete-dialog.componen
 import { SnapshotRestoreDialogComponent } from './snapshot-restore-dialog.component';
 import { SnapshotTable } from './snapshot-table';
 import { SpareVolumes } from './spare-volumes';
+import { SwapFailureAlert } from './swap-failure-alert';
 import {
   ApplicationSnapshot,
   CreateSnapshotRequest,
@@ -49,6 +50,7 @@ type StatusFilter = 'all' | SnapshotStatus;
     SnapshotRestoreDialogComponent,
     SnapshotTable,
     SpareVolumes,
+    SwapFailureAlert,
     AppBackupProtectionComponent,
     AppBackupDecisionComponent,
     AppVolumeBackupsComponent,
@@ -84,6 +86,10 @@ type StatusFilter = 'all' | SnapshotStatus;
       <app-volume-backups #volumeBackups [appId]="appId()" (restoredHere)="reloadSpare()" />
     } @else if (isDatabase()) {
       <app-db-logical-backup [appId]="appId()" />
+    }
+
+    @if (swapFailure(); as failure) {
+      <app-swap-failure [failure]="failure" (closed)="closeSwapFailure()" />
     }
 
     <fl-panel
@@ -123,7 +129,8 @@ type StatusFilter = 'all' | SnapshotStatus;
             size="sm"
             type="button"
             (click)="openCreateDialog()"
-            [disabled]="!appId() || creating()"
+            [disabled]="!appId() || creating() || !!startRefused()"
+            [title]="startRefused() ?? ''"
           >
             <fl-icon name="lucidePlus" [size]="14" />
             Take a copy
@@ -148,7 +155,8 @@ type StatusFilter = 'all' | SnapshotStatus;
                   size="sm"
                   type="button"
                   (click)="retryRefused({ pause: true })"
-                  [disabled]="creating()"
+                  [disabled]="creating() || !!startRefused()"
+                  [title]="startRefused() ?? ''"
                 >
                   Stop, copy and restart
                 </button>
@@ -219,6 +227,7 @@ type StatusFilter = 'all' | SnapshotStatus;
       <app-spare-volumes
         [volumes]="spare()"
         [restoring]="restoring()"
+        [refused]="startRefused()"
         (use)="useSpare($event)"
         (remove)="deleteSpare($event)"
       />
@@ -243,6 +252,7 @@ type StatusFilter = 'all' | SnapshotStatus;
     <app-snapshot-restore-dialog
       [snapshot]="pendingRestore()"
       [restoring]="restoring()"
+      [switchRefused]="startRefused()"
       (execute)="executeRestore($event)"
       (cancelled)="cancelRestore()"
     />
@@ -261,6 +271,10 @@ export class AppSnapshotsTabComponent implements OnInit, OnDestroy {
   readonly snapshotCapability = this.snapshotsService.capability;
   readonly refusal = this.snapshotsService.refusal;
   readonly spare = this.snapshotsService.spare;
+  protected readonly swapFailure = computed(() => this.snapshotsService.swapFailure(this.appId()));
+  protected readonly startRefused = computed(() =>
+    this.snapshotsService.startRefused(this.appId()),
+  );
   readonly isDatabase = computed(
     () => !!databaseEngineOf(this.appService.selectedApplication() as never),
   );
@@ -312,6 +326,17 @@ export class AppSnapshotsTabComponent implements OnInit, OnDestroy {
     await this.snapshotsService.create(id, { ...refused.request, ...extra });
   }
 
+  /** It takes minutes, and may leave the application stopped or started again. */
+  private async switchTo(id: string, volume: string, claim: string): Promise<void> {
+    await this.snapshotsService.swap(id, volume, claim);
+    if (this.appId() === id) await this.appService.refreshApplication(id).catch(() => null);
+  }
+
+  protected closeSwapFailure(): void {
+    const id = this.appId();
+    if (id) this.snapshotsService.clearSwapFailure(id);
+  }
+
   dismissRefusal(): void {
     this.snapshotsService.clearRefusal();
   }
@@ -328,7 +353,7 @@ export class AppSnapshotsTabComponent implements OnInit, OnDestroy {
       return;
     this.restoring.set(true);
     try {
-      await this.snapshotsService.swap(id, spare.replaces ?? 'data', name);
+      await this.switchTo(id, spare.replaces ?? 'data', name);
       await this.snapshotsService.loadSpare(id);
     } finally {
       this.restoring.set(false);
@@ -420,7 +445,7 @@ export class AppSnapshotsTabComponent implements OnInit, OnDestroy {
       const result = await this.snapshotsService.restore(id, snap.exportId);
       if (!result) return;
       if (restoreAndSwap) {
-        await this.snapshotsService.swap(id, snap.sourcePvcName ?? 'data', result.newPvcName);
+        await this.switchTo(id, snap.sourcePvcName ?? 'data', result.newPvcName);
       }
       this.pendingRestore.set(null);
       await this.snapshotsService.loadForApp(id);

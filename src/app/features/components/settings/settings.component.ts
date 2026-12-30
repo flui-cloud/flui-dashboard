@@ -35,11 +35,19 @@ import { DemoRequestsComponent } from './demo-requests.component';
 import { InferenceUsageComponent } from './inference-usage.component';
 import { PermissionService } from '../../../core/services/permission.service';
 import { SandboxSignInService } from '../../service/sandbox-sign-in.service';
+import { InstanceLimitsService } from '../../stacks/data/instance-limits.service';
+import { InstanceLimitsSettings } from '../../stacks/ui/instance-limits-settings';
 import { FlPageHeader } from '../../../ui/patterns/page-header';
 import { FlTag } from '../../../ui/primitives/tag';
 
 type SectionId =
-  'profile' | 'security' | 'agent-keys' | 'auth-proxy' | 'inference-connections' | 'demo-sign-in';
+  | 'profile'
+  | 'security'
+  | 'agent-keys'
+  | 'auth-proxy'
+  | 'inference-connections'
+  | 'temporary-instances'
+  | 'demo-sign-in';
 
 interface SectionDef {
   id: SectionId;
@@ -64,6 +72,7 @@ interface SectionDef {
     DemoSettingsComponent,
     DemoRequestsComponent,
     InferenceUsageComponent,
+    InstanceLimitsSettings,
   ],
   template: `
     <div class="fl-page">
@@ -125,6 +134,9 @@ interface SectionDef {
             <app-inference-connections />
             <app-inference-usage />
           }
+          @case ('temporary-instances') {
+            <app-instance-limits-settings />
+          }
           @case ('demo-sign-in') {
             <app-demo-sign-in />
             <app-demo-visitors />
@@ -150,6 +162,9 @@ export class SettingsComponent implements OnInit, OnDestroy {
 
   private readonly demoInstall = signal(false);
   private demoAsked = false;
+  private readonly instanceLimits = inject(InstanceLimitsService);
+  private readonly limitsOffered = signal(false);
+  private limitsAsked = false;
   private readonly requestedSection = signal<string | null>(null);
 
   readonly activeSection = signal<SectionId>('profile');
@@ -188,6 +203,12 @@ export class SettingsComponent implements OnInit, OnDestroy {
       label: 'LLM connections',
       description: 'Bring your own API key to connect any OpenAI-compatible language model.',
       visible: () => true,
+    },
+    {
+      id: 'temporary-instances',
+      label: 'Temporary instances',
+      description: 'Copies of a stack that live for a while and are then removed.',
+      visible: () => this.limitsOffered(),
     },
     {
       id: 'demo-sign-in',
@@ -244,6 +265,12 @@ export class SettingsComponent implements OnInit, OnDestroy {
             error: () => this.demoInstall.set(false),
           }),
       );
+    });
+
+    effect(() => {
+      if (!this.perms.can('cluster:manage') || this.limitsAsked) return;
+      this.limitsAsked = true;
+      untracked(() => void this.instanceLimits.offered().then((o) => this.limitsOffered.set(o)));
     });
 
     effect(() => {

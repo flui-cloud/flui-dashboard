@@ -8,6 +8,8 @@
  * Do not edit the class manually.
  */
 import { AppActorDto } from './appActorDto';
+import { PromotedFromDto } from './promotedFromDto';
+import { RevisionContainerImageDto } from './revisionContainerImageDto';
 
 
 export interface AppRevisionResponseDto { 
@@ -20,6 +22,18 @@ export interface AppRevisionResponseDto {
      */
     revisionNumber?: number;
     imageRef?: string;
+    /**
+     * Digest (sha256:...) of the image that ran. Null when it is not known: see imageDigestNote.
+     */
+    imageDigest: string | null;
+    /**
+     * What an unknown digest means for this version.
+     */
+    imageDigestNote?: string;
+    /**
+     * Every container of the release with the image it ran.
+     */
+    containerImages?: Array<RevisionContainerImageDto>;
     commitSha?: string;
     chartVersion?: string;
     /**
@@ -40,6 +54,10 @@ export interface AppRevisionResponseDto {
      */
     buildId?: string | null;
     rollbackReason?: string;
+    /**
+     * Set when this image was promoted from another application, and on a rollback to such a version.
+     */
+    promotedFrom?: PromotedFromDto;
     createdAt: string;
 }
 export namespace AppRevisionResponseDto {

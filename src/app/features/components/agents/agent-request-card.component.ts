@@ -31,13 +31,35 @@ import { FlIcon } from '../../../ui/primitives/icon';
 import { ConfirmOptions, ConfirmService } from '../../../ui/overlays/confirm';
 import { ToastService } from '../../../shared/services/toast.service';
 import { riskOf } from './agent-request-risk';
+import { isChoice, requestInView } from './request-in-view';
+import { RequestLines } from './request-lines';
 
 /** Who asks when the request comes from the chat of the dashboard. */
 const ASSISTANT_KEY_ID = 'surface:assistant';
+/** What Flui calls its own facts on the card, here and on the phone. */
+const FLUI_FACTS = [
+  'Resource',
+  'From',
+  'Goes to',
+  'Project',
+  'Cluster',
+  'Action',
+  'Route',
+  'Cost',
+  'Asked',
+  'Answer by',
+];
+
+/** Spaces, signs and capitals do not make another name for whoever reads it. */
+const plain = (label: string): string =>
+  label
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]/gu, '');
 
 @Component({
   selector: 'app-agent-request-card',
-  imports: [FlKeyValue, FlKvItem, FlLoadingState, FlButton, FlIcon],
+  imports: [FlKeyValue, FlKvItem, FlLoadingState, FlButton, FlIcon, RequestLines],
   providers: [provideIcons({ lucideChevronDown, lucideChevronUp })],
   host: { class: 'block' },
   template: `
@@ -49,18 +71,21 @@ const ASSISTANT_KEY_ID = 'surface:assistant';
               class="m-0 text-fl-body-sm font-semibold text-fl-ink"
               data-testid="request-sentence"
             >
-              {{ headline() }}
+              {{ view().what }}
             </h3>
             <span class="text-fl-caption text-fl-ink-muted" data-testid="request-asked">
               Asked {{ asked() }}
             </span>
           </div>
-          @if (proposal().consequence) {
-            <p class="m-0 text-fl-body-sm text-fl-ink-secondary" data-testid="request-consequence">
-              <span class="font-medium text-fl-ink">If you allow it:</span>
-              {{ proposal().consequence }}
+          @if (view().how; as how) {
+            <p
+              class="m-0 text-fl-body-sm text-fl-ink [overflow-wrap:anywhere]"
+              data-testid="request-how"
+            >
+              {{ how }}
             </p>
           }
+          <app-request-lines [view]="view()" [place]="false" />
           <p class="fl-mono m-0 text-fl-ink-muted" data-testid="request-who">
             <span class="text-fl-ink">{{ agentLabel() }}</span>
             @if (proposal().keyId && !fromChat()) {
@@ -72,12 +97,13 @@ const ASSISTANT_KEY_ID = 'surface:assistant';
           </p>
         </div>
 
-        <div class="fl-row">
+        <div class="fl-row" [class.opacity-50]="held() && !busy()">
           <button
             flButton="primary"
             size="sm"
             type="button"
             [disabled]="busy()"
+            [attr.aria-disabled]="held() || null"
             (click)="answer(DECISION.ONCE)"
             data-testid="allow-once"
           >
@@ -89,6 +115,7 @@ const ASSISTANT_KEY_ID = 'surface:assistant';
               size="sm"
               type="button"
               [disabled]="busy()"
+              [attr.aria-disabled]="held() || null"
               (click)="answer(DECISION.ALWAYS)"
               data-testid="allow-always"
             >
@@ -100,6 +127,7 @@ const ASSISTANT_KEY_ID = 'surface:assistant';
             size="sm"
             type="button"
             [disabled]="busy()"
+            [attr.aria-disabled]="held() || null"
             (click)="answer(DECISION.DENY)"
             data-testid="deny"
           >
@@ -118,6 +146,11 @@ const ASSISTANT_KEY_ID = 'surface:assistant';
         <fl-kv-item key="Route" [mono]="true">{{ pattern() }}</fl-kv-item>
         @for (bound of bindings(); track bound.label) {
           <fl-kv-item [key]="bound.label" [mono]="true">{{ bound.value }}</fl-kv-item>
+        }
+        @for (fact of sent(); track $index) {
+          <fl-kv-item [key]="fact.label" [mono]="true" data-testid="asked-fact">{{
+            fact.value
+          }}</fl-kv-item>
         }
         @for (fact of facts(); track fact.label) {
           <fl-kv-item [key]="fact.label" [mono]="true" data-testid="estimate-fact">
@@ -142,8 +175,7 @@ const ASSISTANT_KEY_ID = 'surface:assistant';
         </p>
       } @else if (proposal().asksEveryTime) {
         <p class="m-0 text-fl-caption text-fl-ink-muted" data-testid="every-time-note">
-          Removing something, or widening what a key may do, is allowed one call at a time: there is
-          no "always" for it.
+          Allowed one time only: Flui asks again for the next one.
         </p>
       } @else {
         <p class="m-0 text-fl-caption text-fl-ink-muted" data-testid="no-always-note">
@@ -187,6 +219,8 @@ export class AgentRequestCardComponent implements OnInit {
   readonly proposal = input.required<AgentProposal>();
   readonly agentName = input<string | null>(null);
   readonly busy = input(false);
+  /** Answers nothing for a moment. Not `disabled`, which would take the focus away. */
+  readonly held = input(false);
 
   readonly decide = output<RequestAnswer>();
 
@@ -215,22 +249,37 @@ export class AgentRequestCardComponent implements OnInit {
   protected readonly verb = computed(() => splitAction(this.proposal().action).verb);
   protected readonly pattern = computed(() => splitAction(this.proposal().action).pattern);
 
-  /** What it acts on and with which values, as Flui read them from the call. */
+  /** What it acts on, as Flui knows it. */
   protected readonly asks = computed(() => {
-    const { target, parameters } = this.proposal();
+    const { target, destination } = this.proposal();
     return [
       { label: 'Resource', value: target?.name },
-      { label: 'Project', value: target?.projectName },
-      { label: 'Cluster', value: target?.clusterName },
-      ...(parameters ?? []).map(({ name, value }) => ({ label: name, value })),
+      { label: 'From', value: this.view().place?.from ?? undefined },
+      { label: 'Project', value: destination?.project ?? target?.projectName },
+      { label: 'Cluster', value: destination?.cluster ?? target?.clusterName },
     ].filter((fact): fact is { label: string; value: string } => !!fact.value);
   });
 
-  protected readonly bindings = computed(() => {
-    const shown = new Set(this.asks().map((fact) => fact.label));
-    return Object.entries(this.proposal().binding ?? {})
-      .filter(([label]) => !shown.has(label))
-      .map(([label, value]) => ({ label, value }));
+  protected readonly bindings = computed(() =>
+    Object.entries(this.proposal().binding ?? {}).map(([label, value]) => ({ label, value })),
+  );
+
+  /** The values of whoever asks, never under a name Flui uses for its own. */
+  protected readonly sent = computed(() => {
+    const { binding, parameters } = this.proposal();
+    const taken = new Set(
+      [
+        ...FLUI_FACTS,
+        ...this.view().choices.map((choice) => choice.of),
+        ...[...this.bindings(), ...this.facts()].map(({ label }) => label),
+      ].map(plain),
+    );
+    return (parameters ?? [])
+      .filter((p) => !isChoice(p) && binding?.[p.name] !== p.value)
+      .map(({ name, value, in: where }) => {
+        if (where === 'query') return { label: `${name} (query)`, value };
+        return { label: taken.has(plain(name)) ? `${name} (sent)` : name, value };
+      });
   });
 
   protected readonly answerBy = computed(() => {
@@ -251,10 +300,9 @@ export class AgentRequestCardComponent implements OnInit {
     return body === null ? '' : JSON.stringify(body, null, 2);
   });
 
-  protected readonly headline = computed(() => {
-    const sentence = this.proposal().sentence.trim();
-    if (!sentence) return 'A request with no sentence';
-    return sentence.charAt(0).toUpperCase() + sentence.slice(1);
+  protected readonly view = computed(() => {
+    const view = requestInView(this.proposal());
+    return { ...view, what: view.what || 'A request with no sentence' };
   });
 
   constructor() {
@@ -287,6 +335,7 @@ export class AgentRequestCardComponent implements OnInit {
   }
 
   protected async answer(decision: ProposalDecision): Promise<void> {
+    if (this.held()) return;
     const proposal = this.proposal();
     const risk: ConfirmOptions | null = riskOf(proposal, decision, this.facts());
     if (risk && !(await this.confirmer.confirm(risk))) return;

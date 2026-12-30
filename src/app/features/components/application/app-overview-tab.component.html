@@ -1,6 +1,6 @@
 @if (app(); as app) {
   <div class="fl-stack">
-    <app-diagnoses-banner [applicationId]="app.id" />
+    <app-problem-banner [applicationId]="app.id" />
 
     <app-overview-summary [app]="app" />
 
@@ -20,7 +20,9 @@
     <app-client-connection-section [application]="app" />
     <app-database-ha-card #haCard class="block" [app]="app" />
     <app-db-import-card class="block" [app]="app" />
-    <app-udp-ports-card class="block" [app]="app" />
+    @if (!app.stackInstanceId) {
+      <app-udp-ports-card class="block" [app]="app" />
+    }
 
     @if (app.persistenceScope === 'dedicated' && !haCard.active()) {
       <fl-alert [title]="'Pinned to ' + (app.dedicatedNodeName ?? 'the master node')">
@@ -49,51 +51,20 @@
     />
 
     @if (
-      !app.systemProtected &&
-        app.status !== 'deleted' &&
-        app.status !== 'deleting' &&
-        deleteGroup();
+      !app.systemProtected && !app.stackInstanceId && app.status !== 'deleted' && deleteGroup();
       as group
     ) {
       <app-delete-dialog [group]="group" [primary]="app" [compact]="true">
-        {{
-          group.type === 'composed'
-            ? 'Removes the bundle, all its components and their resources.'
-            : 'Removes this application and everything created for it.'
-        }}
+        @if (app.status === 'deleting') {
+          {{ deleteStepMessage() || 'Removing the application and its resources…' }}
+        } @else {
+          {{
+            group.type === 'composed'
+              ? 'Removes the stack, all its components and their resources.'
+              : 'Removes this application and everything created for it.'
+          }}
+        }
       </app-delete-dialog>
-    } @else if (!app.systemProtected && app.status !== 'deleted') {
-      <fl-panel title="Delete application" data-testid="danger-line">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <span class="text-fl-body-sm text-fl-ink-muted">
-            @if (app.status === 'deleting') {
-              {{ deleteStepMessage() || 'Removing the application and its resources…' }}
-            } @else {
-              Removes this application and everything created for it.
-            }
-          </span>
-          <button
-            flButton
-            size="sm"
-            type="button"
-            class="text-fl-danger"
-            [disabled]="isDeleting()"
-            (click)="openDeleteDialog()"
-          >
-            {{ app.status === 'deleting' ? 'Retry delete' : 'Delete application' }}
-          </button>
-        </div>
-      </fl-panel>
     }
-
-    <app-confirmation-dialog
-      #deleteDialog
-      variant="danger"
-      [title]="'Delete ' + (app.name || 'application')"
-      message="This permanently removes this application and everything created for it. This action cannot be undone."
-      confirmText="Delete"
-      (confirmed)="onDeleteConfirmed()"
-      (cancelled)="deleteDialog.close()"
-    />
   </div>
 }

@@ -1,0 +1,17 @@
+.fa-told__intro {
+  margin: 0 8px;
+}
+.fa-told__hint {
+  margin: 0 0 6px;
+}
+.fa-told__where {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 12px;
+  color: var(--fa-muted);
+  font-size: 15px;
+}
+.fa-told__where > .fl-icon {
+  color: var(--fa-accent);
+}

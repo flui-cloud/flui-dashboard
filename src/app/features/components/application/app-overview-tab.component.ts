@@ -1,10 +1,7 @@
 import { accessOf } from '../../model/app-access';
-import { availabilityOf } from '../../model/application.models';
-import { Component, OnInit, inject, computed, signal, effect, viewChild } from '@angular/core';
-import { ConfirmationDialogComponent } from '../../../shared/components/confirmation-dialog.component';
+import { availabilityOf, standaloneGroupOf } from '../../model/application.models';
+import { Component, OnInit, inject, computed, signal, effect } from '@angular/core';
 import { FlAlert } from '../../../ui/patterns/alert';
-import { FlPanel } from '../../../ui/patterns/panel';
-import { FlButton } from '../../../ui/primitives/button';
 import { AppOverviewProtection } from './app-overview-protection';
 import { AppOverviewConnect } from './app-overview-connect';
 import { AppRecapStore } from './app-recap-store';
@@ -15,7 +12,7 @@ import { ApplicationMonitoringService } from '../../service/application-monitori
 import { AppVariablesService } from '../../service/app-variables.service';
 import { AppEndpointsService } from '../../service/app-endpoints.service';
 import { AppRevisionsService } from '../../service/app-revisions.service';
-import { DiagnosesBannerComponent } from './crash-diagnoses/diagnoses-banner.component';
+import { ProblemBanner } from '../problems/problem-banner';
 import { hasPublicEndpoint, isBuildingBlock } from '../../model/app-exposure';
 import { ClientConnectionSectionComponent } from './client-connection-section.component';
 import {
@@ -37,12 +34,9 @@ import { DbImportCardComponent } from './db-import-card.component';
   selector: 'app-overview-tab',
   imports: [
     FlAlert,
-    FlPanel,
-    FlButton,
     AppOverviewProtection,
     AppOverviewConnect,
-    ConfirmationDialogComponent,
-    DiagnosesBannerComponent,
+    ProblemBanner,
     ClientConnectionSectionComponent,
     InternalServiceInfoComponent,
     AppLatestReleaseCardComponent,
@@ -72,20 +66,19 @@ export class AppOverviewTabComponent implements OnInit {
    * the bundle, its database included, running.
    */
   readonly deleteGroup = computed(() => {
-    const id = this.app()?.id;
-    return id
-      ? (this.appService.applicationGroups().find((g) => g.components.some((c) => c.id === id)) ??
-          null)
-      : null;
+    const app = this.app();
+    if (!app) return null;
+    const listed = this.appService
+      .applicationGroups()
+      .find((g) => g.components.some((c) => c.id === app.id));
+    if (listed) return listed;
+    return app.catalogInstallId ? null : standaloneGroupOf(app);
   });
 
   readonly rollbackAvailable = computed(
     () => availabilityOf(this.app(), 'rollback').state === 'available',
   );
 
-  readonly deleteDialog = viewChild.required<ConfirmationDialogComponent>('deleteDialog');
-
-  readonly isDeleting = signal(false);
   readonly deleteStepMessage = signal<string | null>(null);
 
   constructor() {
@@ -110,24 +103,6 @@ export class AppOverviewTabComponent implements OnInit {
     const app = this.app();
     return app ? recentEvents([app], [this.revisionsService.events()], 3) : [];
   });
-
-  openDeleteDialog(): void {
-    this.deleteDialog().open();
-  }
-
-  async onDeleteConfirmed(): Promise<void> {
-    const id = this.app()?.id;
-    if (!id) return;
-    this.deleteDialog().setProcessing(true);
-    this.isDeleting.set(true);
-    try {
-      await this.appService.deleteApplication(id);
-      this.deleteDialog().close();
-    } catch {
-      this.deleteDialog().setProcessing(false);
-      this.isDeleting.set(false);
-    }
-  }
 
   ngOnInit(): void {
     const app = this.app();

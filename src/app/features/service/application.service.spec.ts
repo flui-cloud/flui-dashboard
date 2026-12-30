@@ -65,5 +65,16 @@ describe('the applications of every cluster', () => {
     await service.loadApplications(true);
     expect(names()).toEqual(['app-c1']);
     expect(service.unanswered()).toBe(0);
+    expect(service.refused()).toBeFalse();
+  });
+
+  it('says when a cluster would not tell this person what it runs', async () => {
+    failSecond(403);
+    await service.loadApplications(true);
+    expect(service.refused()).toBeTrue();
+    expect(service.unanswered()).toBe(0);
+    read.and.returnValue(of([]));
+    await service.loadApplications(true);
+    expect(service.refused()).toBeFalse();
   });
 });

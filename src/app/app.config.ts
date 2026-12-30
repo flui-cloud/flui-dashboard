@@ -7,14 +7,15 @@ import {
   provideAppInitializer,
   provideZoneChangeDetection,
 } from '@angular/core';
-import { provideRouter, withNavigationErrorHandler } from '@angular/router';
+import { provideRouter, withNavigationErrorHandler, withPreloading } from '@angular/router';
 import { provideHttpClient, withInterceptors, withXhr } from '@angular/common/http';
 import { provideEcharts } from 'ngx-echarts';
-import { Renderer, type Tokens } from 'marked';
+import { Renderer } from 'marked';
 import { MARKED_OPTIONS, provideMarkdown } from 'ngx-markdown';
 import { provideOAuthClient } from 'angular-oauth2-oidc';
 import { firstValueFrom } from 'rxjs';
 
+import { PhonePreload } from './phone/phone-preload';
 import { routes } from './app.routes';
 import { Configuration } from './core/api';
 import { AppConfigService } from './core/services/app-config.service';
@@ -28,6 +29,7 @@ import { NewVersionService } from './core/services/new-version.service';
 import { PushService } from './core/services/push.service';
 import { AuthService } from './core/services/auth.service';
 import { TABLES_AS_CARDS } from './ui/patterns/table';
+import { codeBlock } from './core/utils/code-block';
 import { forgetStoredTokens } from './core/utils/stored-tokens';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
 import { dashboardContractInterceptor } from './core/interceptors/dashboard-contract.interceptor';
@@ -46,6 +48,7 @@ export const appConfig: ApplicationConfig = {
     provideRouter(
       routes,
       withNavigationErrorHandler((e) => inject(PageLoadService).failed(e)),
+      withPreloading(PhonePreload),
     ),
     provideHttpClient(
       withXhr(),
@@ -64,14 +67,7 @@ export const appConfig: ApplicationConfig = {
         provide: MARKED_OPTIONS,
         useFactory: () => {
           const renderer = new Renderer();
-          renderer.code = ({ text, lang }: Tokens.Code) => {
-            const language = lang ?? 'text';
-            const escaped = text
-              .replaceAll('&', '&amp;')
-              .replaceAll('<', '&lt;')
-              .replaceAll('>', '&gt;');
-            return `<div class="md-code-block"><div class="md-code-header"><span class="md-code-lang">${language}</span><span class="md-copy-btn" role="button" tabindex="0">Copy</span></div><pre><code>${escaped}</code></pre></div>`;
-          };
+          renderer.code = codeBlock;
           return { renderer };
         },
       },

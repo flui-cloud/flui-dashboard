@@ -5,6 +5,7 @@ import {
   PROPOSAL_DECISION,
   ProposalDecision,
 } from '../../model/agent-cycle.models';
+import { requestInView } from './request-in-view';
 
 export function riskOf(
   proposal: AgentProposal,
@@ -20,21 +21,24 @@ export function riskOf(
     };
   }
   if (decision !== PROPOSAL_DECISION.ONCE) return null;
+  const consequence = requestInView(proposal)
+    .lines.map(({ says }) => says)
+    .join('\n');
   if (proposal.confirmByName) {
     return {
       title: 'Allow this request?',
-      body: proposal.consequence?.trim() || 'This cannot be undone.',
+      body: consequence || 'This cannot be undone.',
       confirmLabel: 'Allow once',
       destructive: true,
       typeToConfirm: proposal.nameToType,
     };
   }
   const costs = facts.filter((fact) => fact.money).map((fact) => fact.value);
-  if (!proposal.consequence && costs.length === 0) return null;
-  const parts = [proposal.consequence?.trim(), costs.length ? `Cost: ${costs.join(', ')}.` : null];
+  if (!consequence && costs.length === 0) return null;
+  const parts = [consequence, costs.length ? `Cost: ${costs.join(', ')}.` : null];
   return {
     title: 'Allow this request?',
-    body: parts.filter(Boolean).join(' '),
+    body: parts.filter(Boolean).join('\n'),
     confirmLabel: 'Allow once',
   };
 }

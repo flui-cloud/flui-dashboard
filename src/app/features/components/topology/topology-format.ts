@@ -24,6 +24,10 @@ const LABEL: Record<string, string> = {
   stopped: 'Stopped',
 };
 
+/** Said of an application of a temporary instance, wherever its name is. */
+export const temporaryWord = ({ stackInstanceId }: { stackInstanceId?: string | null }): string =>
+  stackInstanceId ? 'Temporary' : '';
+
 export function statusLabel(status: string | null | undefined): string {
   return LABEL[status ?? ''] ?? 'Unknown';
 }

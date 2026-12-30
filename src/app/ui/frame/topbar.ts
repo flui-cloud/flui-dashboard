@@ -12,7 +12,7 @@ import { FlIcon } from '../primitives/icon';
   template: `
     <ng-content select="[topbarStart]" />
     <a class="fl-topbar__brand" [routerLink]="home()" aria-label="Flui, overview">
-      <img class="fl-topbar__logo" src="icons/flui-mark.svg" alt="" width="22" height="22" />
+      <img class="fl-topbar__logo" src="icons/flui-mark.svg" alt="" width="30" height="30" />
       <span>Flui</span>
     </a>
     <div class="fl-topbar__scopes"><ng-content select="[topbarScope]" /></div>

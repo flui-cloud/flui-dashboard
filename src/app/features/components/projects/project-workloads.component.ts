@@ -34,11 +34,15 @@ import { FlTable } from '../../../ui/patterns/table';
 import { FlKeyValue, FlKvItem } from '../../../ui/patterns/key-value';
 import { FlCopyId } from '../../../ui/patterns/copy-id';
 import { FlEmptyState, FlLoadingState } from '../../../ui/patterns/states';
+import { NotifyChoicesService } from '../../../core/services/notify-choices.service';
+import { NotifyDialogService } from '../notify/notify-dialog.service';
 import { FlActionsMenu, MenuAction } from '../../../ui/overlays/actions-menu';
-import { ConfirmService } from '../../../ui/overlays/confirm';
 import { FlButton } from '../../../ui/primitives/button';
 import { FlIcon } from '../../../ui/primitives/icon';
+import { AppDeleteDialogComponent } from '../application/app-delete-dialog.component';
 import { ProjectFormComponent } from './project-form.component';
+import { ProjectLimitsDialogs } from '../../stacks/ui/project-limits-dialog';
+import { ProjectDeletion } from './project-deletion';
 import { ProjectFormDialog } from './project-form-dialog';
 import { ProjectWorkloadRowComponent } from './project-workload-row';
 import {
@@ -58,9 +62,12 @@ import {
   presentedContent as projectWorkloadsPresentedContent,
 } from './project-workloads-surface';
 
-function projectActions(hasWorkloads: boolean): MenuAction[] {
+function projectActions(project: Project, hasWorkloads: boolean): readonly MenuAction[] {
   return [
     { id: 'edit', label: 'Edit project' },
+    ...(project.instanceLimits === undefined
+      ? []
+      : [{ id: 'limits', label: 'Limit temporary instances' }]),
     {
       id: 'delete',
       label: 'Delete project',
@@ -74,6 +81,7 @@ function projectActions(hasWorkloads: boolean): MenuAction[] {
 @Component({
   selector: 'app-project-workloads',
   imports: [
+    AppDeleteDialogComponent,
     NgTemplateOutlet,
     RouterLink,
     FlPageHeader,
@@ -107,7 +115,8 @@ export class ProjectWorkloadsComponent implements OnInit, OnDestroy {
   private readonly clusterService = inject(ClusterService);
   private readonly projectsService = inject(ProjectsService);
   private readonly perms = inject(PermissionService);
-  private readonly confirm = inject(ConfirmService);
+  private readonly deletion = inject(ProjectDeletion);
+  private readonly limits = inject(ProjectLimitsDialogs);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   protected readonly form = inject(ProjectFormDialog);
@@ -120,7 +129,10 @@ export class ProjectWorkloadsComponent implements OnInit, OnDestroy {
   protected readonly isLoading = this.appService.loading;
   protected readonly isRefreshing = this.appService.backgroundRefreshing;
 
+  private readonly choices = inject(NotifyChoicesService);
+  private readonly notify = inject(NotifyDialogService);
   protected readonly canManage = computed(() => this.perms.hasSection('projects'));
+  protected readonly hasActions = computed(() => this.canManage() || this.choices.available());
 
   protected readonly search = signal('');
   protected readonly kindFilter = signal('');
@@ -128,6 +140,15 @@ export class ProjectWorkloadsComponent implements OnInit, OnDestroy {
   protected readonly hideEmpty = signal(false);
   protected readonly pendingProjectDelete = signal<Project | null>(null);
   protected readonly pendingAppDelete = signal<Application | null>(null);
+
+  protected readonly pendingDeleteGroup = computed(() => {
+    const id = this.pendingAppDelete()?.id;
+    return (
+      (id &&
+        this.appService.applicationGroups().find((g) => g.components.some((c) => c.id === id))) ||
+      null
+    );
+  });
 
   private readonly collapsed = signal<ReadonlySet<string>>(new Set());
 
@@ -185,7 +206,9 @@ export class ProjectWorkloadsComponent implements OnInit, OnDestroy {
         summary: sectionSummary(section),
         collapsed: this.collapsed().has(key),
         rows: workloadRows(section.groups, project, this.clusterName),
-        actions: project ? projectActions((this.workloadCount().get(project.id) ?? 0) > 0) : [],
+        actions: project
+          ? this.actionsFor(project, (this.workloadCount().get(project.id) ?? 0) > 0)
+          : [],
       };
     }),
   );
@@ -206,7 +229,7 @@ export class ProjectWorkloadsComponent implements OnInit, OnDestroy {
     return {
       summary: sectionSummary(section),
       clusters: clusterNamesOf(groups, this.clusterName).join(', ') || '—',
-      actions: projectActions(groups.length > 0),
+      actions: this.actionsFor(project, groups.length > 0),
     };
   });
 
@@ -307,8 +330,17 @@ export class ProjectWorkloadsComponent implements OnInit, OnDestroy {
     this.form.open(this.formTemplate(), project);
   }
 
+  private actionsFor(project: Project, hasWorkloads: boolean): MenuAction[] {
+    return [
+      ...(this.choices.available() ? [{ id: 'notify', label: 'Notifications' }] : []),
+      ...(this.canManage() ? projectActions(project, hasWorkloads) : []),
+    ];
+  }
+
   protected onProjectAction(project: Project, action: string): void {
-    if (action === 'edit') this.startEdit(project);
+    if (action === 'notify') void this.notify.open('project', project.id);
+    else if (action === 'edit') this.startEdit(project);
+    else if (action === 'limits') this.limits.open(project);
     else if (action === 'delete') void this.askDeleteProject(project);
   }
 
@@ -320,29 +352,13 @@ export class ProjectWorkloadsComponent implements OnInit, OnDestroy {
 
   protected async askDeleteProject(project: Project): Promise<void> {
     this.pendingProjectDelete.set(project);
-    const ok = await this.confirm.confirm({
-      title: `Delete ${project.name}`,
-      body: 'The project has no workloads and is removed. This cannot be undone.',
-      confirmLabel: 'Delete project',
-      destructive: true,
-    });
+    const gone = await this.deletion.ask(project);
     this.pendingProjectDelete.set(null);
-    if (!ok) return;
-    this.projectsService.remove(project.id);
-    if (this.focusId() === project.id) void this.router.navigate(['/apps/projects']);
+    if (gone && this.focusId() === project.id) void this.router.navigate(['/apps/projects']);
   }
 
-  protected async askDeleteApp(app: Application): Promise<void> {
+  protected askDeleteApp(app: Application): void {
     if (app.systemProtected) return;
     this.pendingAppDelete.set(app);
-    const ok = await this.confirm.confirm({
-      title: `Delete ${app.name}`,
-      body: 'This permanently removes the workload and its resources. This cannot be undone.',
-      confirmLabel: 'Delete workload',
-      destructive: true,
-      typeToConfirm: app.name,
-    });
-    this.pendingAppDelete.set(null);
-    if (ok) void this.appService.deleteApplication(app.id);
   }
 }

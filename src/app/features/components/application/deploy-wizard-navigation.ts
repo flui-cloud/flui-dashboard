@@ -153,6 +153,10 @@ export class DeployWizardNavigation {
 
     const clusterId = this.form.selectedCluster()?.id;
     if (!clusterId) return;
+    void this.state.refreshMasterPlacementRelevance(
+      clusterId,
+      this.form.selectedCluster()?.clusterType,
+    );
 
     if (sub === 'existing-repo') {
       this.repo.runManifestChecks(clusterId);
@@ -164,7 +168,6 @@ export class DeployWizardNavigation {
     }
 
     this.state.checkCatalogResourceAvailability(clusterId);
-    this.state.refreshMasterPlacementRelevance(clusterId);
   }
 
   private handleClusterSelectionSync(): void {

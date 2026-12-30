@@ -8,9 +8,11 @@ import { PermissionService } from '../../../core/services/permission.service';
 import { whenBack } from '../../../core/state/when-back';
 import { FlAlert } from '../../../ui/patterns/alert';
 import { FlPageHeader } from '../../../ui/patterns/page-header';
-import { FlEmptyState, FlErrorState, FlLoadingState } from '../../../ui/patterns/states';
+import { FlErrorState, FlLoadingState } from '../../../ui/patterns/states';
 import { FlButton } from '../../../ui/primitives/button';
 import { FlIcon } from '../../../ui/primitives/icon';
+import { IntroHelp } from '../../introductions/intro-help';
+import { IntroStage } from '../../introductions/intro-stage';
 import { isMoving } from '../../model/workspaces.models';
 import { saidBy } from '../operators/operators.component';
 import { WorkspaceActions } from './workspace-actions';
@@ -27,43 +29,65 @@ const QUIET_MS = 30_000;
     RouterLink,
     FlAlert,
     FlPageHeader,
-    FlEmptyState,
     FlErrorState,
     FlLoadingState,
     FlButton,
     FlIcon,
+    IntroHelp,
+    IntroStage,
     WorkspaceCardComponent,
   ],
   providers: [WORKSPACE_ICONS],
   template: `
-    <div class="fl-page">
-      <fl-page-header title="Workspaces">
-        @if (manages()) {
-          <a
-            headerActions
-            flButton="ghost"
-            [iconOnly]="true"
-            routerLink="/workspaces/everyone"
-            aria-label="Everyone's Workspaces"
-            title="Everyone's Workspaces"
-            data-testid="everyone"
-          >
-            <fl-icon name="lucideUsers" [size]="18" />
-          </a>
-        }
-        @if (mayAdd()) {
-          <a headerActions flButton="primary" routerLink="/workspaces/new" data-testid="new">
-            <fl-icon name="lucidePlus" />New
-          </a>
-        }
-      </fl-page-header>
-
-      @if (problem(); as said) {
-        <fl-alert tone="error" title="That did not work">{{ said }}</fl-alert>
+    <ng-template #first>
+      <a flButton="primary" routerLink="/workspaces/new" data-testid="new">
+        <fl-icon name="lucidePlus" />New Workspace
+      </a>
+    </ng-template>
+    <ng-template #others>
+      @if (manages()) {
+        <a class="in-ghost" routerLink="/workspaces/everyone" data-testid="everyone">
+          <fl-icon name="lucideUsers" [size]="14" />Everyone's Workspaces
+        </a>
       }
+    </ng-template>
 
-      @if (workspaces(); as list) {
-        @if (list.length) {
+    @if (workspaces()?.length === 0) {
+      <app-intro-stage
+        section="workspaces"
+        [action]="first"
+        [tools]="others"
+        [blocked]="ready() ? null : unavailable()"
+      />
+    } @else {
+      <div class="fl-page">
+        <fl-page-header title="Workspaces">
+          <app-intro-help headerStatus section="workspaces" />
+          @if (manages()) {
+            <a
+              headerActions
+              flButton="ghost"
+              [iconOnly]="true"
+              routerLink="/workspaces/everyone"
+              aria-label="Everyone's Workspaces"
+              title="Everyone's Workspaces"
+              data-testid="everyone"
+            >
+              <fl-icon name="lucideUsers" [size]="18" />
+            </a>
+          }
+          @if (mayAdd()) {
+            <a headerActions flButton="primary" routerLink="/workspaces/new" data-testid="new">
+              <fl-icon name="lucidePlus" />New
+            </a>
+          }
+        </fl-page-header>
+
+        @if (problem(); as said) {
+          <fl-alert tone="error" title="That did not work">{{ said }}</fl-alert>
+        }
+
+        @if (workspaces(); as list) {
           <div class="fl-cards">
             @for (workspace of list; track workspace.id) {
               <app-workspace-card
@@ -73,35 +97,13 @@ const QUIET_MS = 30_000;
               />
             }
           </div>
-        } @else if (ready()) {
-          <fl-empty-state
-            icon="lucideSquareTerminal"
-            title="A computer of your own"
-            body="A terminal with your files and your coding agents, from any device."
-          >
-            <a
-              flButton="primary"
-              class="fl-btn--touch"
-              routerLink="/workspaces/new"
-              data-testid="new"
-            >
-              <fl-icon name="lucidePlus" />New Workspace
-            </a>
-          </fl-empty-state>
+        } @else if (unread()) {
+          <fl-error-state title="Flui did not answer" (retry)="load()" />
         } @else {
-          <fl-empty-state
-            icon="lucideLock"
-            title="Not available here"
-            [body]="unavailable()"
-            data-testid="unavailable"
-          />
+          <fl-loading-state [rows]="4" />
         }
-      } @else if (unread()) {
-        <fl-error-state title="Flui did not answer" (retry)="load()" />
-      } @else {
-        <fl-loading-state [rows]="4" />
-      }
-    </div>
+      </div>
+    }
   `,
 })
 export class WorkspacesComponent {

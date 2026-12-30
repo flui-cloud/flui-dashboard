@@ -2,6 +2,7 @@ import { Component, OnInit, OnDestroy, computed, inject } from '@angular/core';
 
 import { ApplicationService } from '../../service/application.service';
 import { AppRuntimeService } from '../../service/app-runtime.service';
+import { ApplicationSnapshotsService } from '../../service/application-snapshots.service';
 import { AppResourcesEditorComponent } from './app-resources-editor.component';
 import { AppResourceProposalComponent } from './app-resource-proposal.component';
 import { AppMaintenanceCardComponent } from '../maintenance/app-maintenance-card.component';
@@ -36,7 +37,7 @@ import { FlSpinner } from '../../../ui/primitives/spinner';
       }
 
       @if (runtimeService.error(); as error) {
-        <fl-alert tone="error" title="Runtime status request failed">{{ error }}</fl-alert>
+        <fl-alert tone="error" title="Request failed">{{ error }}</fl-alert>
       }
 
       @if (!readOnly()) {
@@ -51,6 +52,7 @@ import { FlSpinner } from '../../../ui/primitives/spinner';
         [savingRestart]="runtimeService.savingRestart()"
         [appId]="app.id ?? null"
         [clusterId]="app.clusterId ?? null"
+        [startRefused]="snapshots.startRefused(app.id ?? null)"
         [advice]="!readOnly()"
         [rollout]="runtimeService.rollout()"
         (saveResourcesEvent)="onSaveResources($event)"
@@ -69,6 +71,7 @@ import { FlSpinner } from '../../../ui/primitives/spinner';
 export class AppResourcesTabComponent implements OnInit, OnDestroy {
   private readonly appService = inject(ApplicationService);
   protected runtimeService = inject(AppRuntimeService);
+  protected readonly snapshots = inject(ApplicationSnapshotsService);
 
   readonly app = this.appService.selectedApplication;
   protected readonly readOnly = computed(() => accessOf(this.app())?.readOnly === true);

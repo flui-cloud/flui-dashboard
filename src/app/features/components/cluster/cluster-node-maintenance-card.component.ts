@@ -11,11 +11,21 @@ import { FlTable } from '../../../ui/patterns/table';
 import { FlButton } from '../../../ui/primitives/button';
 import { FlStatus, StatusTone } from '../../../ui/primitives/status';
 import { CanDirective } from '../../../core/directives/can.directive';
+import { ClusterServerIsolationCard } from './cluster-server-isolation-card';
 
 @Component({
   selector: 'app-cluster-node-maintenance-card',
-  imports: [FlPanel, FlTable, FlButton, FlStatus, CanDirective, DatePipe, RouterLink],
-  host: { class: 'block' },
+  imports: [
+    FlPanel,
+    FlTable,
+    FlButton,
+    FlStatus,
+    CanDirective,
+    DatePipe,
+    RouterLink,
+    ClusterServerIsolationCard,
+  ],
+  host: { class: 'fl-stack' },
   template: `
     @if (view(); as v) {
       <fl-panel title="Operating system updates" [flush]="true" data-testid="node-maintenance-card">
@@ -71,13 +81,22 @@ import { CanDirective } from '../../../core/directives/can.directive';
                   <td>
                     <fl-status [tone]="memoryTone(n)" [label]="memoryLabel(n)" />
                   </td>
-                  <td class="text-fl-ink-muted">{{ n.lastBoot ? (n.lastBoot | date: 'medium') : '—' }}</td>
+                  <td class="text-fl-ink-muted">
+                    {{ n.lastBoot ? (n.lastBoot | date: 'medium') : '—' }}
+                  </td>
                 </tr>
               }
             </tbody>
           </table>
         </div>
       </fl-panel>
+      @if (v.serverIsolation) {
+        <app-cluster-server-isolation-card
+          [clusterId]="clusterId()!"
+          [view]="v"
+          (changed)="view.set($event)"
+        />
+      }
     }
   `,
 })

@@ -91,6 +91,7 @@ const OLD_KEY: ApiKeyResponseDto = {
   groups: ['apps:look'] as ApiKeyResponseDto.GroupsEnum[],
   ungroupedScopes: ['mcp:app:write'],
   current: false,
+  temporaryInstancesOnly: false,
 };
 
 const STALE_AGENT_KEY = {
@@ -116,6 +117,7 @@ const SESSION_KEY: ApiKeyResponseDto = {
   groups: null as unknown as ApiKeyResponseDto.GroupsEnum[],
   ungroupedScopes: null as unknown as string[],
   current: true,
+  temporaryInstancesOnly: false,
 };
 
 describe('the agent keys screen', () => {
@@ -133,6 +135,7 @@ describe('the agent keys screen', () => {
       'apiKeysControllerListApiKeys',
       'apiKeysControllerCreateApiKey',
       'apiKeysControllerRevokeApiKey',
+      'apiKeysControllerUpdateApiKeyTemporaryInstances',
     ]);
     api.apiKeysControllerListPermissionGroups.and.returnValue(of(CATALOGUE(grants)) as never);
     api.apiKeysControllerListApiKeys.and.returnValue(of(keys) as never);
@@ -413,6 +416,65 @@ describe('the agent keys screen', () => {
       fixture.detectChanges();
 
       expect(confirm.calls.mostRecent().args[0].body).toContain('never used');
+    });
+  });
+
+  describe('limiting a key to temporary instances', () => {
+    const mintLimited = async (): Promise<void> => {
+      const name = el('[data-testid="key-name"]') as HTMLInputElement;
+      name.value = 'previews';
+      name.dispatchEvent(new Event('input'));
+      (el('[data-testid="check-apps:change"]') as HTMLElement).click();
+      (el('[data-testid="toggle-temporary-only"]') as HTMLInputElement).click();
+      fixture.detectChanges();
+      (el('[data-testid="mint-key"]') as HTMLButtonElement).click();
+      await fixture.whenStable();
+      fixture.detectChanges();
+    };
+
+    it('says so in the list and in what is asked of the API', async () => {
+      await build(ADMIN_GRANTS, [{ ...OLD_KEY, temporaryInstancesOnly: true }]);
+      expect(text('[data-testid="temporary-only-k-old"]')).toBe('Temporary instances only');
+      const made = {
+        id: 'k-new',
+        name: 'previews',
+        key: 'flui_test',
+        temporaryInstancesOnly: true,
+      };
+      api.apiKeysControllerCreateApiKey.and.returnValue(of(made) as never);
+      await mintLimited();
+      const [body] = api.apiKeysControllerCreateApiKey.calls.mostRecent().args;
+      expect(body.temporaryInstancesOnly).toBeTrue();
+      expect(api.apiKeysControllerRevokeApiKey).not.toHaveBeenCalled();
+    });
+
+    it('revokes a key that came back without the limit, and never shows it', async () => {
+      await build(ADMIN_GRANTS);
+      await mintLimited();
+      expect(api.apiKeysControllerRevokeApiKey).toHaveBeenCalledOnceWith('k-new');
+      expect(text('[data-testid="mint-error"]')).toContain('cannot limit a key');
+      expect(fixture.nativeElement.textContent).not.toContain('flui_test_value');
+    });
+
+    it('changes the limit of a key only once confirmed, and shows a refusal as it came', async () => {
+      await build(ADMIN_GRANTS, [OLD_KEY]);
+      const said = 'The credential making this request works only on temporary instances.';
+      api.apiKeysControllerUpdateApiKeyTemporaryInstances.and.returnValue(
+        throwError(() => ({ error: { message: said } })) as never,
+      );
+      const press = async () => {
+        (el('[data-testid="temporary-limit-k-old"]') as HTMLButtonElement).click();
+        await fixture.whenStable();
+        fixture.detectChanges();
+      };
+      await press();
+      expect(api.apiKeysControllerUpdateApiKeyTemporaryInstances).not.toHaveBeenCalled();
+      confirm.and.resolveTo(true);
+      await press();
+      expect(
+        api.apiKeysControllerUpdateApiKeyTemporaryInstances.calls.mostRecent().args as unknown[],
+      ).toEqual(['k-old', { temporaryInstancesOnly: true }]);
+      expect(text('[data-testid="key-k-old"] + tr')).toContain(said);
     });
   });
 });

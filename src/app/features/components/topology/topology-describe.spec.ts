@@ -27,6 +27,15 @@ describe('the inspector', () => {
     expect(routes.rows[0].tone).toBe('error');
   });
 
+  it('says of an app of a temporary instance that it goes away', () => {
+    const t = topologyFixture();
+    const apps = t.apps.map((a) => (a.id === 'a-web' ? { ...a, stackInstanceId: 'i1' } : a));
+    expect(describeFocus({ type: 'app', id: 'a-web' }, { ...t, apps })!.kind).toBe(
+      'App · Temporary',
+    );
+    expect(describeFocus({ type: 'app', id: 'a-web' }, t)!.kind).toBe('App');
+  });
+
   it('lists who calls an app beside what it calls', () => {
     expect(section({ type: 'app', id: 'a-db' }, 'Called by')!.rows.map((r) => r.label)).toEqual([
       'Web',

@@ -38,6 +38,7 @@
 .fl-table td.is-wrap {
   min-width: 240px;
 }
+.fl-table tbody tr:last-child th,
 .fl-table tbody tr:last-child td {
   border-bottom: 0;
 }
@@ -78,6 +79,9 @@
 .fl-table .fl-cell-name {
   max-width: 300px;
   min-width: 200px;
+}
+.fl-table td.fl-cell-nested {
+  padding-left: calc(var(--fl-space-4) + 32px);
 }
 .fl-table .fl-cell-clip {
   display: block;

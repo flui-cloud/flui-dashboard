@@ -15,6 +15,7 @@ import { CONSOLE_NAV, NavCount, NavEntry } from './console-nav.config';
 import { guestNav } from './guest-nav';
 import { personalEntries } from './personal-entries';
 
+const OPENED_STACK = /^\/apps\/(?:stacks|stack-instances)(?:[/?#]|$)/;
 const OPENED_APP = /^\/apps\/(?:recap|applications)\/([0-9a-f-]{36})(?:[/?#]|$)/;
 
 @Injectable()
@@ -46,6 +47,7 @@ export class ConsoleNav {
   });
 
   private readonly openedList = computed<string | null>(() => {
+    if (OPENED_STACK.test(this.url())) return WORKLOAD_LIST_ROUTE.applications;
     const match = OPENED_APP.exec(this.url());
     if (!match) return null;
     const list = openedWorkloadList(

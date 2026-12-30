@@ -18,6 +18,9 @@ export interface TopologyEvent {
   data: TopologyStreamPayloadDto;
 }
 
+/** The map and its stream must ask alike: a change names the group the map drew. */
+const WITH_STACKS = '1';
+
 @Injectable({ providedIn: 'root' })
 export class TopologyDashboardService {
   private readonly api = inject(TopologyApiService);
@@ -43,7 +46,10 @@ export class TopologyDashboardService {
 
   async load(): Promise<TopologyResponseDto> {
     const data = await firstValueFrom(
-      this.api.topologyControllerGetTopology(this.systemApps.shownOnMap() ? '1' : undefined),
+      this.api.topologyControllerGetTopology(
+        this.systemApps.shownOnMap() ? '1' : undefined,
+        WITH_STACKS,
+      ),
     );
     this._data.set(data);
     return data;
@@ -70,7 +76,7 @@ export class TopologyDashboardService {
 
   private async connect(): Promise<void> {
     const base = this.appConfig.apiBaseUrl ?? '';
-    const url = `${base}/api/v1/topology/stream${this.systemApps.shownOnMap() ? '?system=1' : ''}`;
+    const url = `${base}/api/v1/topology/stream?${this.systemApps.shownOnMap() ? 'system=1&' : ''}stacks=${WITH_STACKS}`;
     const path = apiPath(url, base);
     if (
       path !== null &&

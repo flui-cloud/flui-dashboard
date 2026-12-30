@@ -14,7 +14,7 @@ import { PlatformUpdateService } from '../../features/service/platform-update.se
 import { userBadge } from '../../layout/console/user-badge';
 import { ToastService } from '../../shared/services/toast.service';
 import { FlIcon } from '../../ui/primitives/icon';
-import { ChatStarter } from '../model/chat-starter';
+import { ChatStarter } from '../../features/service/chat-starter';
 import { PhoneBar } from '../ui/bar';
 import { PHONE_ICONS } from '../ui/icons';
 
@@ -70,23 +70,6 @@ interface Line {
                 }
               </li>
             }
-            @if (canPush()) {
-              <li>
-                <div class="fa-line">
-                  <span class="fa-line__text" id="fa-push">Notifications</span>
-                  <button
-                    type="button"
-                    role="switch"
-                    class="fa-switch"
-                    aria-labelledby="fa-push"
-                    [attr.aria-checked]="push.status() === 'on'"
-                    [disabled]="push.busy()"
-                    (click)="push.status() === 'on' ? push.turnOff() : push.turnOn()"
-                    data-testid="push"
-                  ></button>
-                </div>
-              </li>
-            }
             @for (line of own(); track line.label) {
               <li>
                 <a class="fa-line" [routerLink]="line.link" [fragment]="line.fragment">
@@ -98,9 +81,6 @@ interface Line {
             }
           </ul>
         </div>
-        @if (push.problem(); as said) {
-          <p class="fa-note" role="alert">{{ said }}</p>
-        }
       }
 
       @if (installation().length) {
@@ -150,7 +130,7 @@ export class AccountScreen implements OnInit {
   private readonly updates = inject(PlatformUpdateService);
   private readonly watchers = inject(OperatorsService);
   private readonly toast = inject(ToastService);
-  protected readonly push = inject(PushService);
+  private readonly push = inject(PushService);
   protected readonly layout = inject(LayoutService);
   protected readonly sandbox = inject(SandboxService);
 
@@ -170,7 +150,7 @@ export class AccountScreen implements OnInit {
   protected readonly watching = computed(
     () => this.operators()?.some((o) => !o.suspendedAt && o.watches.length > 0) ?? false,
   );
-  protected readonly canPush = computed(() => ['on', 'off'].includes(this.push.status()));
+  private readonly canPush = computed(() => ['on', 'off'].includes(this.push.status()));
 
   protected readonly own = computed<Line[]>(() => [
     {
@@ -178,6 +158,11 @@ export class AccountScreen implements OnInit {
       link: '/settings',
       fragment: 'inference-connections',
       value: this.models.known() ? (this.models.ready() ? 'Connected' : 'Connect') : '',
+    },
+    {
+      label: 'Notifications',
+      link: '/account/notifications',
+      value: this.canPush() ? (this.push.status() === 'on' ? 'On' : 'Off') : '',
     },
     { label: 'Sign-in and devices', link: '/account/details' },
   ]);

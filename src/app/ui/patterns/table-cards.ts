@@ -10,6 +10,8 @@ const FITS = 2;
 const HALF = 20;
 const NOTHING = new Set(['', '-', '–', '—']);
 const CONTROL = 'button, a, input, select, textarea';
+/** A field to write in needs the width a column beside it would take. */
+const WRITTEN = ':is(tbody, tfoot) :is(input:not([type=checkbox], [type=radio]), select, textarea)';
 /** Anything here says more than the dash or the blank it stands beside. */
 const SPEAKS = `${CONTROL}, svg, img, [role], [aria-label]`;
 
@@ -83,7 +85,8 @@ export function layAsCards(table: HTMLTableElement): void {
     columns.push(columnOf(th));
     for (let more = th.colSpan; more > 1; more--) columns.push({ name: '', quiet: true });
   }
-  if (columns.filter((c) => !c.quiet).length <= FITS) return layAsTable(table);
+  const few = columns.filter((c) => !c.quiet).length <= FITS;
+  if (few && !table.querySelector(WRITTEN)) return layAsTable(table);
   set(table, 'cards', '');
   say(table, 'table');
   for (const el of [table.tHead!, ...table.tBodies]) say(el, 'rowgroup');

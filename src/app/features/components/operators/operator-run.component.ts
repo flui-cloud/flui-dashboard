@@ -19,6 +19,7 @@ import {
   ProposalDecision,
   offersAlways,
   outcomeOf,
+  sentenceParts,
 } from '../../model/agent-cycle.models';
 import { formatTimeSince } from '../../model/dns.models';
 import {
@@ -32,6 +33,8 @@ import {
 import { AgentCycleService } from '../../service/agent-cycle.service';
 import { WorkspaceHandoffService } from '../../service/workspace-handoff.service';
 import { riskOf } from '../agents/agent-request-risk';
+import { requestInView } from '../agents/request-in-view';
+import { RequestLines } from '../agents/request-lines';
 import { OPERATOR_ICONS } from './operator-icons';
 import { saidBy } from './operators.component';
 
@@ -49,6 +52,7 @@ const LOOK_AGAIN_MS = 2_000;
     FlLoadingState,
     FlButton,
     FlIcon,
+    RequestLines,
   ],
   providers: [OPERATOR_ICONS],
   template: `
@@ -122,7 +126,15 @@ const LOOK_AGAIN_MS = 2_000;
               /></span>
               <div class="fl-trail__body" data-testid="step-asked">
                 <span class="fl-trail__what">{{ waiting() ? 'Asks you' : 'Asked you' }}</span>
-                <p class="fl-trail__text">{{ sentence() }}</p>
+                @if (view(); as view) {
+                  <p class="fl-trail__text">{{ view.what }}</p>
+                  @if (how(); as how) {
+                    <p class="fl-trail__text">{{ how }}</p>
+                  }
+                  @if (waiting()) {
+                    <app-request-lines [view]="view" />
+                  }
+                }
                 @if (problem(); as said) {
                   <fl-alert tone="error" title="That did not work">{{ said }}</fl-alert>
                 }
@@ -264,9 +276,15 @@ export class OperatorRunComponent {
     const request = this.request();
     return request ? outcomeOf(request).detail : null;
   });
-  protected readonly sentence = computed(() => {
-    const said = this.request()?.sentence.trim() ?? '';
-    return said.charAt(0).toUpperCase() + said.slice(1);
+  protected readonly view = computed(() => {
+    const request = this.request();
+    return request && requestInView(request);
+  });
+  /** Whole once answered, when no line beside it says where it went any more. */
+  protected readonly how = computed(() => {
+    const request = this.request();
+    if (!request) return null;
+    return (this.waiting() ? this.view() : sentenceParts(request))?.how ?? null;
   });
 
   constructor() {

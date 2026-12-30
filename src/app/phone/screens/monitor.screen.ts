@@ -4,18 +4,20 @@ import { monitorItems } from '../../layout/console/phone-nav';
 import { ConsoleNav } from '../../layout/console/console-nav';
 import { ClusterService } from '../../features/service/cluster.service';
 import { memoryLevel } from '../../features/model/installation-now.models';
+import { problemsLink } from '../../features/model/problem.models';
 import { FlIcon } from '../../ui/primitives/icon';
 import { clustersNow } from '../model/clusters-now';
-import { appLink, serverLink } from '../model/condition';
+import { serverLink } from '../model/condition';
 import { NowStore } from '../model/now.store';
 import { sayDuration, timesUsual } from '../model/usual';
 import { PhoneBar } from '../ui/bar';
 import { PhoneChart } from '../ui/chart';
 import { PHONE_ICONS } from '../ui/icons';
+import { PhoneWaiting } from '../ui/waiting';
 
 @Component({
   selector: 'app-monitor-screen',
-  imports: [RouterLink, FlIcon, PhoneBar, PhoneChart],
+  imports: [PhoneWaiting, RouterLink, FlIcon, PhoneBar, PhoneChart],
   providers: [PHONE_ICONS],
   host: { class: 'fa-screen fa-screen--ground' },
   template: `
@@ -30,9 +32,7 @@ import { PHONE_ICONS } from '../ui/icons';
           <button type="button" class="fa-btn" (click)="now.load()">Try again</button>
         </div>
       } @else if (!now.ready()) {
-        <span class="fa-wait" style="height: 236px; border-radius: 28px"></span>
-        <span class="fa-wait" style="height: 68px; border-radius: 24px"></span>
-        <span class="fa-wait" style="height: 196px; border-radius: 28px"></span>
+        <app-waiting like="cards" />
       } @else {
         @if (now.known() === 'partly') {
           <p class="fa-note" role="status" data-testid="partly">
@@ -52,11 +52,21 @@ import { PHONE_ICONS } from '../ui/icons';
           } @else {
             <a class="fa-card" [routerLink]="app.link" data-testid="trouble">
               <span class="fa-line__name fa-line__name--strong">{{ app.name }}</span>
-              <span class="fa-figure" [class]="app.warns ? 'fa-warn' : 'fa-bad'">{{
-                app.word
-              }}</span>
+              <span
+                [class]="
+                  (app.problem ? 'fa-card__title' : 'fa-figure') +
+                  (app.warns ? ' fa-warn' : ' fa-bad')
+                "
+                >{{ app.word }}</span
+              >
             </a>
           }
+        }
+        @for (problem of now.elsewhere(); track problem.id) {
+          <a class="fa-card" [routerLink]="link(problem)" data-testid="trouble">
+            <span class="fa-line__name fa-line__name--strong">{{ problem.subjectName }}</span>
+            <span class="fa-card__title fa-bad">{{ problem.short }}</span>
+          </a>
         }
 
         @if (now.apps().length) {
@@ -90,6 +100,16 @@ import { PHONE_ICONS } from '../ui/icons';
                 ><fl-icon [name]="all.well ? 'lucideCheck' : 'lucideTriangleAlert'" [size]="18"
               /></span>
               <span class="fa-line__text fa-line__name--strong">{{ all.says }}</span>
+              <fl-icon name="lucideChevronRight" [size]="20" />
+            </span>
+          </a>
+        }
+
+        @if (logs()) {
+          <a class="fa-card fa-card--rows" routerLink="/logs" data-testid="logs">
+            <span class="fa-line">
+              <span class="fa-disc"><fl-icon name="lucideScrollText" [size]="16" /></span>
+              <span class="fa-line__text fa-line__name--strong">Logs</span>
               <fl-icon name="lucideChevronRight" [size]="20" />
             </span>
           </a>
@@ -129,11 +149,16 @@ export class MonitorScreen {
   protected readonly now = inject(NowStore);
   private readonly nav = inject(ConsoleNav);
   private readonly clusterList = inject(ClusterService);
+  protected readonly link = problemsLink;
 
   protected readonly clusters = computed(() =>
     monitorItems(this.nav.sections()).some((i) => i.id === 'clusters')
       ? clustersNow(this.clusterList.clusters(), !!this.clusterList.listErrorMessage())
       : null,
+  );
+
+  protected readonly logs = computed(() =>
+    this.nav.sections().some((s) => s.items.some((i) => i.id === 'logs' && !i.locked)),
   );
 
   protected readonly unwell = computed(() =>
@@ -142,7 +167,6 @@ export class MonitorScreen {
       const times = slowness && timesUsual(slowness.seconds, slowness.usual);
       return {
         ...app,
-        link: appLink(app.id),
         speed: slowness && sayDuration(slowness.seconds),
         times: times ? `${times} times slower than usual` : 'Slower than usual',
       };

@@ -36,6 +36,10 @@ export interface RemovalPreviewDto {
      */
     snapshotOffer: Array<RemovalSnapshotOfferDto>;
     /**
+     * Services this application attached that are left running, and why: another application uses them, or Flui cannot tell. Null when there are none.
+     */
+    keptNote?: string;
+    /**
      * What happens to the backups of what is removed. Null when it has none.
      */
     backupNote?: string;

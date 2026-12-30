@@ -22,5 +22,9 @@ export interface WorkspaceOptionsDto {
     max: number;
     sizes: Array<WorkspaceSizeDto>;
     clusters: Array<WorkspaceClusterDto>;
+    /**
+     * Whether Claude Code answers in the page of Flui while signed in with a Claude plan. Otherwise it needs an API key there.
+     */
+    claudePlanInChat: boolean;
 }
 

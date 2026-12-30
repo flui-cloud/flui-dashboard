@@ -53,7 +53,7 @@ const SPACE_PAGES: readonly NavEntry[] = [
   },
 ];
 
-const OWN = ['overview', 'topology'];
+const OWN = ['overview', 'topology', 'logs'];
 const WORKLOADS = ['applications', 'data', 'projects'];
 const DELIVERY = ['deploy', 'catalog', 'repositories', 'templates'];
 const ACCOUNT = ['agents', 'settings'];

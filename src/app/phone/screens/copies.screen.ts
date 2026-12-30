@@ -3,17 +3,19 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { AppAutoscaling, AppRuntimeService } from '../../features/service/app-runtime.service';
+import { ApplicationSnapshotsService } from '../../features/service/application-snapshots.service';
 import { ApplicationService } from '../../features/service/application.service';
 import { ConfirmService } from '../../ui/overlays/confirm';
 import { FlIcon } from '../../ui/primitives/icon';
 import { PhoneBar } from '../ui/bar';
 import { PHONE_ICONS } from '../ui/icons';
+import { PhoneWaiting } from '../ui/waiting';
 
 const MOST = 20;
 
 @Component({
   selector: 'app-copies-screen',
-  imports: [RouterLink, FlIcon, PhoneBar],
+  imports: [PhoneWaiting, RouterLink, FlIcon, PhoneBar],
   providers: [PHONE_ICONS],
   host: { class: 'fa-screen' },
   template: `
@@ -75,7 +77,7 @@ const MOST = 20;
         </div>
       } @else {
         <div class="fa-empty">
-          <span class="fa-wait" style="width: 120px; height: 120px"></span>
+          <app-waiting like="dial" />
         </div>
       }
     </div>
@@ -97,6 +99,7 @@ const MOST = 20;
 export class CopiesScreen {
   private readonly runtime = inject(AppRuntimeService);
   private readonly applications = inject(ApplicationService);
+  private readonly snapshots = inject(ApplicationSnapshotsService);
   private readonly confirmer = inject(ConfirmService);
   private readonly router = inject(Router);
 
@@ -122,7 +125,10 @@ export class CopiesScreen {
   });
   /** Why the number is not for a person to set here, when it is not. */
   protected readonly fixed = computed(
-    () => this.now()?.replicasRefusal ?? this.now()?.fixedCountRefusal ?? null,
+    () =>
+      this.now()?.replicasRefusal ??
+      this.now()?.fixedCountRefusal ??
+      (this.before() === 0 ? this.snapshots.startRefused(this.id()) : null),
   );
   protected readonly how = computed(() => {
     const scaling = this.scaling();
@@ -189,9 +195,7 @@ export class CopiesScreen {
       return;
     }
     await this.doing(async () => {
-      if (!(await this.runtime.updateReplicas(this.id(), { replicas: this.count() }))) {
-        throw new Error(this.runtime.error() ?? '');
-      }
+      if (!(await this.runtime.updateReplicas(this.id(), { replicas: this.count() }))) return;
       await this.router.navigateByUrl(`/apps/applications/${this.id()}`, { replaceUrl: true });
     });
   }

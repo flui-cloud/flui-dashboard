@@ -60,7 +60,9 @@ type InternalReadiness = 'pending' | 'failed' | 'ready' | 'not-configured';
                 [label]="r.label"
                 [attr.title]="r.detail"
               />
-              <a [routerLink]="['../dns']" class="fl-link text-fl-body-sm">Details</a>
+              @if (!a.stackInstanceId) {
+                <a [routerLink]="['../dns']" class="fl-link text-fl-body-sm">Details</a>
+              }
             }
           </span>
         </span>

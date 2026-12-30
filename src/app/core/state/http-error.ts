@@ -19,6 +19,13 @@ export function reasonOf(error: unknown): string {
   return `${error.status} error`;
 }
 
+/** An older API: the address itself is unknown to it, not what was looked for there. */
+export function isUnknownAddress(error: unknown): boolean {
+  if (!isNotFound(error)) return false;
+  const said = ((error as HttpErrorResponse).error as { message?: unknown } | null)?.message;
+  return typeof said === 'string' && said.startsWith('Cannot ');
+}
+
 export function isNotFound(error: unknown): boolean {
   return error instanceof HttpErrorResponse && error.status === 404;
 }

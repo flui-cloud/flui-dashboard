@@ -21,6 +21,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { FreshnessService } from '../../../core/services/freshness.service';
 import { LayoutService } from '../../../core/services/layout.service';
 import { storedSignal } from '../../../core/state/stored-signal';
+import { visibleArea } from '../../../core/state/visible-area';
 import { FlButton } from '../../../ui/primitives/button';
 import { FlIcon } from '../../../ui/primitives/icon';
 import { programOf } from '../../../phone/model/tasks';
@@ -40,12 +41,15 @@ import {
   WorkspaceTerminalService,
 } from '../../service/workspace-terminal.service';
 import { readTerminalTheme } from '../compute/ssh-terminal-theme';
+import { saidBy } from '../operators/operators.component';
+import { WorkspaceActions } from './workspace-actions';
 import { WORKSPACE_ICONS } from './workspace-icons';
 import { WorkspaceKeysComponent } from './workspace-keys.component';
 import { WorkspaceScreenComponent } from './workspace-screen.component';
 import { WorkspaceSignInComponent } from './workspace-sign-in.component';
 
 const NAME = /^[a-z0-9-]{1,30}$/;
+const CHAT = /^[0-9a-f-]{36}$/i;
 const TOUCH_LINE_PX = 18;
 /** A copy asked by a program counts only right after the person selected something. */
 const SELECTED_MS = 1_500;
@@ -84,14 +88,16 @@ const PHONE_FONT = '"IBM Plex Mono", Menlo, monospace';
         [names]="names()"
         [fresh]="fresh()"
         [open]="open()"
+        [back]="chat() ? before() : '/workspaces'"
         (act)="fromBar($event)"
+        (shut)="close($event)"
       />
     } @else {
       <header class="fl-term__bar">
         <a
           class="fl-term__key"
-          [routerLink]="['/workspaces', id()]"
-          aria-label="Back to the Workspace"
+          [routerLink]="before()"
+          [attr.aria-label]="chat() ? 'Back to the conversation' : 'Back to the Workspace'"
           data-testid="back"
           ><fl-icon name="lucideChevronLeft" [size]="20"
         /></a>
@@ -103,18 +109,29 @@ const PHONE_FONT = '"IBM Plex Mono", Menlo, monospace';
         <span class="fl-term__name">{{ workspace()?.name ?? 'Workspace' }}</span>
         <div class="fl-term__tabs" role="group" aria-label="Terminals">
           @for (name of names(); track name) {
-            <a
-              class="fl-term__tab"
-              [routerLink]="[]"
-              [queryParams]="{ t: name }"
-              [replaceUrl]="true"
-              [attr.aria-current]="name === terminal() ? 'page' : null"
-              data-testid="tab"
-              >{{ name }}</a
-            >
+            <span class="fl-term__tab" [class.is-here]="name === terminal()">
+              <a
+                [routerLink]="[]"
+                [queryParams]="{ t: name }"
+                [replaceUrl]="true"
+                [attr.aria-current]="name === terminal() ? 'page' : null"
+                data-testid="tab"
+                >{{ name }}</a
+              >
+              <button
+                type="button"
+                [attr.aria-label]="'Close ' + name"
+                [title]="'Close ' + name"
+                [disabled]="closing()"
+                (click)="close(name)"
+                data-testid="close-tab"
+              >
+                <fl-icon name="lucideX" [size]="14" />
+              </button>
+            </span>
           }
           <a
-            class="fl-term__tab"
+            class="fl-term__tab fl-term__tab--new"
             [routerLink]="[]"
             [queryParams]="{ t: fresh() }"
             [replaceUrl]="true"
@@ -264,6 +281,7 @@ const PHONE_FONT = '"IBM Plex Mono", Menlo, monospace';
 })
 export class WorkspaceTerminalComponent implements AfterViewInit, OnDestroy {
   private readonly api = inject(WorkspacesService);
+  private readonly actions = inject(WorkspaceActions);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
@@ -282,13 +300,25 @@ export class WorkspaceTerminalComponent implements AfterViewInit, OnDestroy {
     return NAME.test(name) ? name : 'main';
   });
 
+  /** The conversation it was opened from, which is where Back leads. */
+  protected readonly chat = computed(() => {
+    const chat = this.query().get('chat');
+    return chat && CHAT.test(chat) ? chat : null;
+  });
+  protected readonly before = computed(() => [
+    '/workspaces',
+    this.id(),
+    ...(this.chat() ? ['chats', this.chat()!] : []),
+  ]);
+
   protected readonly workspace = signal<WorkspaceDto | null>(null);
   protected readonly ctrl = signal(false);
+  protected readonly closing = signal(false);
   protected readonly said = signal<string | null>(null);
   protected readonly reading = signal<{ text: string; links: string[]; typing: boolean } | null>(
     null,
   );
-  protected readonly visible = signal({ height: globalThis.innerHeight, top: 0 });
+  protected readonly visible = visibleArea();
   protected readonly signIn = signal<ScreenSignIn | null>(null);
   private answered = '';
   private answering: ScreenSignIn | null = null;
@@ -372,22 +402,7 @@ export class WorkspaceTerminalComponent implements AfterViewInit, OnDestroy {
     effect(() => {
       if (!this.back.checking() && this.typing) setTimeout(() => this.focus());
     });
-    const viewport = globalThis.visualViewport;
-    const measure = () =>
-      this.visible.set({
-        height: viewport?.height ?? globalThis.innerHeight,
-        top: viewport?.offsetTop ?? 0,
-      });
-    measure();
-    viewport?.addEventListener('resize', measure);
-    viewport?.addEventListener('scroll', measure);
-    this.forget = () => {
-      viewport?.removeEventListener('resize', measure);
-      viewport?.removeEventListener('scroll', measure);
-    };
   }
-
-  private readonly forget: () => void;
 
   ngAfterViewInit(): void {
     const place = this.screen().nativeElement;
@@ -436,7 +451,6 @@ export class WorkspaceTerminalComponent implements AfterViewInit, OnDestroy {
   private follow: { unsubscribe(): void } | undefined;
 
   ngOnDestroy(): void {
-    this.forget();
     this.follow?.unsubscribe();
     clearTimeout(this.saidTimer);
     clearTimeout(this.reader);
@@ -469,6 +483,35 @@ export class WorkspaceTerminalComponent implements AfterViewInit, OnDestroy {
     }
     this.xterm?.reset();
     this.session.openAgain();
+  }
+
+  /** As its row says it: a phone calls a terminal after its program. */
+  private shownName(name: string): string {
+    const { program, rest } = programOf(name);
+    return this.layout.phone() && program && !rest ? program : name;
+  }
+
+  protected async close(name: string): Promise<void> {
+    if (this.closing()) return;
+    this.closing.set(true);
+    const id = this.id();
+    const names = this.names();
+    try {
+      if (!(await this.actions.closeTerminal(id, name, this.shownName(name)))) return;
+      if (name === this.terminal()) {
+        const at = names.indexOf(name);
+        const next = names[at + 1] ?? names[at - 1];
+        await (next
+          ? this.router.navigate([], { queryParams: { t: next }, replaceUrl: true })
+          : this.router.navigate(['/workspaces', id], { replaceUrl: true }));
+      }
+      await this.look();
+      if (!this.layout.phone()) this.focus();
+    } catch (error) {
+      this.say(saidBy(error));
+    } finally {
+      this.closing.set(false);
+    }
   }
 
   protected press(key: string): void {
@@ -610,10 +653,12 @@ export class WorkspaceTerminalComponent implements AfterViewInit, OnDestroy {
     this.focus();
   }
 
-  /** What comes from a page of Flui goes in on one line: the person reads it, then presses Enter. */
+  /**
+   * What comes from a page of Flui goes in on one line: the person reads it, then presses
+   * Enter. It stays at hand: what runs may not have been waiting for words yet.
+   */
   protected bring(text: string): void {
     this.xterm?.paste(pasteable(text, false));
-    this.handoff.drop();
     this.focus();
   }
 

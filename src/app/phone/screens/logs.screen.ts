@@ -1,34 +1,71 @@
-import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  linkedSignal,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
-import { combineLatest, map } from 'rxjs';
+import { combineLatest } from 'rxjs';
 import { MaskModeService } from '../../core/services/mask-mode.service';
-import { poll } from '../../core/state/poll';
+import { LogChartComponent } from '../../features/components/logs/log-chart.component';
 import {
-  ALL_LOG_LEVELS,
-  ApplicationLogsService,
-  LogTimeRangeValue,
-} from '../../features/service/application-logs.service';
+  LOG_FLOORS,
+  LOG_RANGES,
+  LogLine,
+  askedIn,
+  sayMoment,
+  saySpan,
+  typedWords,
+} from '../../features/model/log.models';
+import { LogBook } from '../../features/service/log-book';
 import { FlIcon } from '../../ui/primitives/icon';
 import { PhoneBar } from '../ui/bar';
 import { PHONE_ICONS } from '../ui/icons';
+import { PhoneLogEvent } from '../ui/log-event';
+import { PhoneLogLine } from '../ui/log-line';
+import { PhoneLogPick } from '../ui/log-pick';
+import { PhoneWaiting } from '../ui/waiting';
 
-const LOOK_AGAIN_MS = 10_000;
-const PAUSE_MS = 400;
-const SHOWN = 200;
-const FURTHER: Partial<Record<LogTimeRangeValue, { to: LogTimeRangeValue; says: string }>> = {
-  '1h': { to: '24h', says: 'Show the last 24 hours' },
-  '24h': { to: '7d', says: 'Show the last 7 days' },
-};
+const TYPING_MS = 400;
+/** As near to the top as this, new lines may push the others down. */
+const AT_THE_TOP = 24;
 
-/** What an application writes, the newest first. A line opens whole at a touch. */
+/** What was written, by everything or by one application, with what happened meanwhile. */
 @Component({
   selector: 'app-logs-screen',
-  imports: [FlIcon, PhoneBar],
-  providers: [PHONE_ICONS],
+  imports: [
+    FlIcon,
+    LogChartComponent,
+    PhoneBar,
+    PhoneLogEvent,
+    PhoneLogLine,
+    PhoneLogPick,
+    PhoneWaiting,
+  ],
+  providers: [PHONE_ICONS, LogBook],
   host: { class: 'fa-screen' },
   template: `
-    <app-bar title="Logs" [back]="'/apps/applications/' + asked().id" />
+    <app-bar title="Logs" [back]="app() ? '/apps/applications/' + app() : '/monitor'">
+      <button
+        type="button"
+        class="fa-round"
+        aria-label="Choose what to show"
+        (click)="choosing.set(true)"
+        data-testid="sources"
+      >
+        <fl-icon name="lucideSlidersHorizontal" [size]="20" />
+        @if (book.picks()) {
+          <span class="fa-round__dot"></span>
+        }
+      </button>
+    </app-bar>
     <label class="fa-search fa-search--ground">
       <fl-icon name="lucideSearch" [size]="20" />
       <input
@@ -37,170 +74,207 @@ const FURTHER: Partial<Record<LogTimeRangeValue, { to: LogTimeRangeValue; says: 
         aria-label="Search the logs"
         placeholder="Search"
         [value]="words()"
-        (input)="search(field.value)"
+        (input)="typed(field.value)"
         data-testid="search"
       />
     </label>
-    <div class="fa-segments" style="padding-bottom: 8px">
-      <button
-        type="button"
-        class="fa-segment"
-        [attr.aria-pressed]="!problems()"
-        (click)="only(false)"
-      >
-        All
-      </button>
-      <button
-        type="button"
-        class="fa-segment"
-        [attr.aria-pressed]="problems()"
-        (click)="only(true)"
-        data-testid="problems"
-      >
-        Problems
-      </button>
-    </div>
-    <div class="fa-body fa-logs">
-      @if (mask.enabled()) {
-        <p class="fa-note">Logs are shown as they are, nothing in them is masked.</p>
+    <div class="fa-chips fa-chips--tight" role="group" aria-label="What to show">
+      @if (book.shownSpan(); as span) {
+        <button type="button" class="fa-chip" (click)="book.wholeTime()" data-testid="span">
+          {{ sayWhen(span) }}<fl-icon name="lucideX" [size]="16" />
+          <span class="fl-sr">Show all the time again</span>
+        </button>
       }
-      @for (line of lines(); track line.key) {
+      @for (one of floors; track one.value) {
         <button
           type="button"
-          class="fa-log"
-          [attr.data-level]="line.level"
-          [attr.aria-expanded]="opened() === line.key"
-          (click)="opened.set(opened() === line.key ? null : line.key)"
-          data-testid="line"
+          class="fa-chip"
+          [attr.aria-pressed]="book.floor() === one.value"
+          (click)="book.setFloor(one.value)"
+          [attr.data-testid]="'floor-' + one.value"
         >
-          <span class="fa-log__time">{{ line.at }}</span>
-          <span class="fa-log__text">{{ line.message }}</span>
+          {{ one.label }}
         </button>
-      } @empty {
-        @if (logs.loading()) {
-          @for (n of [1, 2, 3, 4, 5]; track n) {
-            <span class="fa-wait" style="height: 44px; margin: 8px 24px"></span>
+      }
+      @if (!book.shownSpan()) {
+        <button type="button" class="fa-chip" (click)="choosing.set(true)" data-testid="range">
+          {{ range() }}<fl-icon name="lucideChevronDown" [size]="16" />
+        </button>
+      }
+    </div>
+    <div #body class="fa-body fa-logs" (scroll)="hold()">
+      @if (mask.enabled()) {
+        <p class="fa-note fa-logs__masked">
+          Logs are shown as they are, nothing in them is masked.
+        </p>
+      }
+      @if (book.overview()) {
+        <app-log-chart
+          [overview]="book.overview()"
+          [part]="book.part()"
+          [now]="!book.span()"
+          [chooses]="false"
+        />
+      }
+      @switch (book.state()) {
+        @case ('coming') {
+          <app-waiting style="padding: 0 24px" [rows]="7" [tall]="true" />
+        }
+        @case ('here') {
+          @for (row of book.rows(); track row.key) {
+            @if (row.kind === 'event') {
+              <app-log-event class="fa-logs__event" [event]="row.event" />
+            } @else {
+              <button
+                type="button"
+                class="fa-log"
+                [attr.data-level]="row.line.level"
+                (click)="open(row.line)"
+                data-testid="line"
+              >
+                <span class="fa-log__top">
+                  <span class="fa-log__time">{{ says(row.line) }}</span>
+                  @if (row.line.times > 1) {
+                    <span class="fa-log__times">{{ row.line.times }} times</span>
+                  }
+                </span>
+                <span class="fa-log__text">{{ row.line.text }}</span>
+              </button>
+            }
+          } @empty {
+            <div class="fa-empty">
+              <span class="fa-disc fa-disc--large"
+                ><fl-icon
+                  [name]="book.floor() === 'all' ? 'lucideAlignLeft' : 'lucideCheck'"
+                  [size]="32"
+              /></span>
+              <h2 class="fa-empty__title">{{ book.nothing() }}</h2>
+            </div>
           }
-        } @else {
+          @if (book.before()) {
+            <button
+              type="button"
+              class="fa-btn fa-btn--soft fa-logs__more"
+              [disabled]="book.loading()"
+              (click)="book.earlier()"
+              data-testid="earlier"
+            >
+              {{ book.failedOnce() ? 'They did not come. Try again' : 'Earlier lines' }}
+            </button>
+          }
+        }
+        @default {
           <div class="fa-empty">
-            <span class="fa-disc fa-disc--large" [class.fa-disc--good]="!logs.error() && problems()"
-              ><fl-icon [name]="icon()" [size]="32"
+            <span class="fa-disc fa-disc--large"
+              ><fl-icon
+                [name]="book.state() === 'refused' ? 'lucideLock' : 'lucideCloudOff'"
+                [size]="32"
             /></span>
-            <h2 class="fa-empty__title">{{ nothing() }}</h2>
-            @if (logs.error()) {
-              <button type="button" class="fa-btn" (click)="logs.refresh()">Try again</button>
+            <h2 class="fa-empty__title">
+              {{ unread[book.state()] }}
+            </h2>
+            @if (book.state() === 'old') {
+              <p class="fa-muted">Lines are kept for 7 days.</p>
+            }
+            @if (book.state() === 'failed') {
+              <button type="button" class="fa-btn" (click)="book.reload()">Try again</button>
             }
           </div>
         }
       }
-      @if (further(); as more) {
-        <button
-          type="button"
-          class="fa-btn fa-btn--soft"
-          style="margin: 16px 24px 24px; flex: none"
-          [disabled]="logs.loading()"
-          (click)="logs.setPresetRange(more.to)"
-          data-testid="further"
-        >
-          {{ more.says }}
-        </button>
-      }
     </div>
+    @if (book.state() === 'here') {
+      <button
+        type="button"
+        class="fa-live"
+        [attr.aria-pressed]="book.following()"
+        (click)="live()"
+        data-testid="live"
+      >
+        @if (book.unseen(); as n) {
+          <fl-icon name="lucideArrowUp" [size]="18" />{{ n }} new {{ n === 1 ? 'line' : 'lines' }}
+        } @else if (book.following()) {
+          <i></i>Live
+        } @else {
+          <fl-icon name="lucidePlay" [size]="18" />Go live
+        }
+      </button>
+    }
+    @if (choosing()) {
+      <app-log-pick [whose]="!app()" (closed)="choosing.set(false)" />
+    }
+    @if (opened(); as line) {
+      <app-log-line [line]="line" [many]="!app()" (closed)="open(null)" />
+    }
   `,
 })
 export class LogsScreen {
-  protected readonly logs = inject(ApplicationLogsService);
+  protected readonly book = inject(LogBook);
   protected readonly mask = inject(MaskModeService);
   private readonly route = inject(ActivatedRoute);
-  protected readonly asked = toSignal(
-    combineLatest([this.route.paramMap, this.route.queryParamMap]).pipe(
-      map(([path, query]) => ({
-        id: path.get('id') ?? '',
-        range: rangeOf(query.get('start'), query.get('end')),
-      })),
-    ),
+  private readonly body = viewChild.required<ElementRef<HTMLElement>>('body');
+  private readonly asked = toSignal(
+    combineLatest([this.route.paramMap, this.route.queryParamMap]),
     { requireSync: true },
   );
-  protected readonly words = signal('');
-  protected readonly problems = signal(false);
-  protected readonly opened = signal<string | null>(null);
   private typing: ReturnType<typeof setTimeout> | undefined;
 
-  protected readonly lines = computed(() =>
-    this.logs
-      .logs()
-      .map((l, i) => ({ ...l, i, time: Date.parse(l.timestamp) }))
-      .sort((a, b) => b.time - a.time || b.i - a.i)
-      .slice(0, SHOWN)
-      .map((l) => ({
-        key: `${l.timestamp} ${l.pod ?? ''} ${l.message}`,
-        at: sayTime(l.time),
-        level: (l.level ?? '').toLowerCase(),
-        message: l.message,
-      })),
-  );
-  protected readonly further = computed(() =>
-    this.logs.error() ? null : FURTHER[this.logs.selectedRange()],
-  );
-  protected readonly icon = computed(() => {
-    if (this.logs.error()) return 'lucideCloudOff';
-    return this.problems() ? 'lucideCheck' : 'lucideAlignLeft';
+  protected readonly app = computed(() => this.asked()[0].get('id'));
+  protected readonly floors = LOG_FLOORS;
+  protected readonly sayWhen = saySpan;
+  protected readonly unread: Record<string, string> = {
+    refused: 'You cannot read these logs',
+    old: 'Too long ago',
+    failed: 'The logs cannot be read right now',
+  };
+  protected readonly words = linkedSignal<string, string>({
+    source: this.book.search,
+    computation: typedWords,
   });
-  protected readonly nothing = computed(() => {
-    if (this.logs.error()) return 'Flui did not answer';
-    if (this.logs.search()) return 'Nothing says that';
-    return this.problems() ? 'No problems written' : 'Nothing written';
-  });
+  protected readonly choosing = signal(false);
+  protected readonly opened = signal<LogLine | null>(null);
+  protected readonly range = computed(
+    () => LOG_RANGES.find((r) => r.value === this.book.range())!.label,
+  );
 
   constructor() {
     effect(() => {
-      const { id, range } = this.asked();
+      const [path, query] = this.asked();
+      const id = path.get('id');
       untracked(() => {
         clearTimeout(this.typing);
-        this.words.set('');
-        this.problems.set(false);
         this.opened.set(null);
-        this.logs.clear();
-        this.logs.init({ appId: id }, range);
+        this.book.open(id ? { applications: [id] } : {}, askedIn(query));
       });
     });
-    const screen = inject(DestroyRef);
-    const again = () => {
-      if (!this.logs.loading() && !this.opened() && !this.asked().range) this.logs.refresh();
-    };
-    poll(again, LOOK_AGAIN_MS, { destroyRef: screen });
-    screen.onDestroy(() => {
-      clearTimeout(this.typing);
-      this.logs.clear();
-    });
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.typing));
   }
 
-  protected search(words: string): void {
+  protected says({ at, source }: LogLine): string {
+    return this.app() ? sayMoment(at) : `${sayMoment(at)} · ${source.name}`;
+  }
+
+  protected typed(words: string): void {
     this.words.set(words);
     clearTimeout(this.typing);
-    this.typing = setTimeout(() => this.logs.setSearch(words.trim()), PAUSE_MS);
+    this.typing = setTimeout(() => this.book.setSearch(words), TYPING_MS);
   }
 
-  protected only(problems: boolean): void {
-    this.problems.set(problems);
-    this.logs.showLevels(problems ? ['error', 'warn'] : ALL_LOG_LEVELS);
+  protected open(line: LogLine | null): void {
+    this.opened.set(line);
+    this.hold();
   }
-}
 
-function rangeOf(start: string | null, end: string | null) {
-  if (Number.isNaN(Date.parse(start ?? '')) || Number.isNaN(Date.parse(end ?? '')))
-    return undefined;
-  return { start: start!, end: end! };
-}
+  protected hold(): void {
+    this.book.hold(!!this.opened() || this.body().nativeElement.scrollTop > AT_THE_TOP);
+  }
 
-function sayTime(at: number): string {
-  if (Number.isNaN(at)) return '';
-  const then = new Date(at);
-  const today = then.toDateString() === new Date().toDateString();
-  return then.toLocaleString('en-GB', {
-    ...(today ? {} : { day: 'numeric', month: 'short' }),
-    hour: '2-digit',
-    minute: '2-digit',
-    second: today ? '2-digit' : undefined,
-  });
+  protected live(): void {
+    if (this.book.unseen()) {
+      this.book.show();
+      this.body().nativeElement.scrollTo({ top: 0 });
+      return;
+    }
+    this.book.setLive(!this.book.following());
+  }
 }

@@ -1,5 +1,6 @@
 import { InboxItemDto } from '../../core/api/model/inboxItemDto';
 import { StatusTone } from '../../ui/primitives/status';
+import { SentenceParts, sentenceParts } from './agent-cycle.models';
 
 export interface InboxItemStatus {
   readonly tone: StatusTone;
@@ -29,6 +30,17 @@ export function statusOf(item: Pick<InboxItemDto, 'state' | 'tone'>): InboxItemS
   if (item.state !== 'info' && item.state !== 'attention') return status;
   return { ...status, tone: TONE[item.tone] };
 }
+
+/** A request reads as it does where it is answered: what is asked, then with what. */
+export const saidOf = ({
+  kind,
+  title,
+  sentence,
+  clause,
+}: Pick<InboxItemDto, 'kind' | 'title' | 'sentence' | 'clause'>): SentenceParts =>
+  kind === 'request'
+    ? sentenceParts({ sentence: sentence || title, clause })
+    : { what: title, how: null };
 
 /** Something went wrong and nobody has looked at it yet. */
 export const isAlarm = (item: Pick<InboxItemDto, 'state' | 'read'>): boolean =>

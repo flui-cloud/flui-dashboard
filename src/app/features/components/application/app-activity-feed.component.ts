@@ -1,4 +1,4 @@
-import { Component, inject, input, output } from '@angular/core';
+import { Component, computed, inject, input, output } from '@angular/core';
 import { formatDate as formatDateIn } from '@angular/common';
 import { provideIcons } from '@ng-icons/core';
 import {
@@ -12,10 +12,16 @@ import {
   lucideSettings,
   lucideGitCommit,
   lucideWand,
+  lucideWrench,
 } from '@ng-icons/lucide';
 import { AppAuditEventSummaryDto } from '../../../core/api/model/appAuditEventSummaryDto';
+import { PromotedFromDto } from '../../../core/api/model/promotedFromDto';
 import { AppRevisionsService, AuditEventType } from '../../service/app-revisions.service';
+import { shortCommit, shortImageId } from '../../model/image-ref';
 import { ApplicationService } from '../../service/application.service';
+import { PermissionService } from '../../../core/services/permission.service';
+import { accessOf } from '../../model/app-access';
+import { promotable } from './app-promotion';
 import { appEventText } from './app-recap-view';
 import { formatRelativeDate } from './builds/build-format.utils';
 import { FlPanel } from '../../../ui/patterns/panel';
@@ -27,12 +33,12 @@ import { FlIcon } from '../../../ui/primitives/icon';
 import { FlStatus } from '../../../ui/primitives/status';
 import { FlTag } from '../../../ui/primitives/tag';
 
-const ROLLBACK_ITEMS: readonly MenuAction[] = [
-  { id: 'rollback', label: 'Roll back to this revision', danger: true },
-];
-const ROLLBACK_ITEMS_BUSY: readonly MenuAction[] = [
-  { id: 'rollback', label: 'Roll back to this revision', danger: true, disabled: true },
-];
+const ROLLBACK: MenuAction = {
+  id: 'rollback',
+  label: 'Roll back to this revision…',
+  danger: true,
+};
+const PROMOTE: MenuAction = { id: 'promote', label: 'Promote to another application…' };
 
 @Component({
   selector: 'app-activity-feed',
@@ -61,6 +67,7 @@ const ROLLBACK_ITEMS_BUSY: readonly MenuAction[] = [
       lucideSettings,
       lucideGitCommit,
       lucideWand,
+      lucideWrench,
     }),
   ],
   template: `
@@ -116,16 +123,33 @@ const ROLLBACK_ITEMS_BUSY: readonly MenuAction[] = [
                   </td>
                   <td class="is-wrap">
                     <div class="flex min-w-0 flex-wrap items-center gap-2">
-                      <fl-icon
-                        class="text-fl-ink-muted"
-                        [name]="isAutoFix(event) ? 'lucideWand' : getEventIcon(event.eventType)"
-                        [size]="14"
-                      />
-                      <span class="min-w-0 break-words">{{ formatChangeMetadata(event) }}</span>
+                      <span class="flex min-w-0 items-center gap-2">
+                        <fl-icon
+                          class="shrink-0 text-fl-ink-muted"
+                          [name]="isAutoFix(event) ? 'lucideWand' : getEventIcon(event.eventType)"
+                          [size]="14"
+                        />
+                        <span class="min-w-0 break-words">{{ formatChangeMetadata(event) }}</span>
+                      </span>
                       @if (isAutoFix(event)) {
                         <fl-tag>Automatic remediation</fl-tag>
                       }
                     </div>
+                    @if (promotedFrom(event); as said) {
+                      <span
+                        class="block text-fl-caption text-fl-ink-muted"
+                        data-testid="promoted-from"
+                        >{{ said }}</span
+                      >
+                    }
+                    @if (artifactsOf(event); as said) {
+                      <span
+                        class="block text-fl-caption text-fl-ink-muted"
+                        [title]="event.imageDigest ?? ''"
+                        data-testid="event-artifacts"
+                        >{{ said }}</span
+                      >
+                    }
                   </td>
                   <td>
                     @if (isCurrentRevision(event)) {
@@ -139,12 +163,12 @@ const ROLLBACK_ITEMS_BUSY: readonly MenuAction[] = [
                     {{ relativeDate(event.createdAt) }}
                   </td>
                   <td class="is-fit">
-                    @if (canRollback(event)) {
+                    @if (actionsOf(event); as actions) {
                       <fl-actions-menu
                         [compact]="true"
                         [label]="'Actions for revision ' + event.revisionNumber"
-                        [items]="service.rollingBack() ? rollbackItemsBusy : rollbackItems"
-                        (action)="rollback.emit(event)"
+                        [items]="actions"
+                        (action)="act($event, event)"
                       />
                     }
                   </td>
@@ -168,14 +192,13 @@ const ROLLBACK_ITEMS_BUSY: readonly MenuAction[] = [
 export class AppActivityFeedComponent {
   service = inject(AppRevisionsService);
   private readonly appService = inject(ApplicationService);
+  private readonly permissions = inject(PermissionService);
 
   readonly activeFilter = input<AuditEventType>();
   readonly filterChange = output<AuditEventType | undefined>();
   readonly loadMore = output<void>();
   readonly rollback = output<AppAuditEventSummaryDto>();
-
-  protected readonly rollbackItems = ROLLBACK_ITEMS;
-  protected readonly rollbackItemsBusy = ROLLBACK_ITEMS_BUSY;
+  readonly promote = output<AppAuditEventSummaryDto>();
 
   filters: { label: string; value: AuditEventType | undefined }[] = [
     { label: 'All', value: undefined },
@@ -191,12 +214,41 @@ export class AppActivityFeedComponent {
     return !!app && !!(app as any).currentRevisionId && (app as any).currentRevisionId === event.id;
   }
 
+  private readonly mayRelease = computed(
+    () =>
+      this.permissions.can('app:deploy') &&
+      accessOf(this.appService.selectedApplication())?.readOnly !== true,
+  );
+
   canRollback(event: AppAuditEventSummaryDto): boolean {
     return (
+      this.mayRelease() &&
       (event.eventType === 'deploy' || event.eventType === 'rollback') &&
       !this.isCurrentRevision(event) &&
       event.revisionNumber != null
     );
+  }
+
+  canPromote(event: AppAuditEventSummaryDto): boolean {
+    return (
+      this.mayRelease() &&
+      (event.eventType === 'deploy' || event.eventType === 'rollback') &&
+      event.revisionNumber != null &&
+      promotable(this.appService.selectedApplication())
+    );
+  }
+
+  protected actionsOf(event: AppAuditEventSummaryDto): readonly MenuAction[] | null {
+    const actions = [
+      ...(this.canPromote(event) ? [PROMOTE] : []),
+      ...(this.canRollback(event) ? [{ ...ROLLBACK, disabled: this.service.rollingBack() }] : []),
+    ];
+    return actions.length ? actions : null;
+  }
+
+  protected act(action: string, event: AppAuditEventSummaryDto): void {
+    if (action === 'promote') this.promote.emit(event);
+    else this.rollback.emit(event);
   }
 
   isAutoFix(event: AppAuditEventSummaryDto): boolean {
@@ -217,6 +269,7 @@ export class AppActivityFeedComponent {
       config_update: 'lucideSettings',
       created: 'lucideGitCommit',
       reconciled: 'lucideRefreshCw',
+      maintenance: 'lucideWrench',
     };
     return icons[type] ?? 'lucideGitCommit';
   }
@@ -231,6 +284,27 @@ export class AppActivityFeedComponent {
 
   relativeDate(iso: string): string {
     return formatRelativeDate(iso);
+  }
+
+  /** An API from before digests leaves the field out: nothing is said then, not that it is unknown. */
+  protected artifactsOf({ commitSha, imageDigest }: AppAuditEventSummaryDto): string {
+    const parts = [
+      commitSha ? `Commit ${shortCommit(commitSha)}` : '',
+      imageDigest ? `image ${shortImageId(imageDigest)}` : '',
+    ].filter(Boolean);
+    const said = parts.join(' · ');
+    return said.charAt(0).toUpperCase() + said.slice(1);
+  }
+
+  /** The name is only there for whoever may see that application, and while it exists. */
+  protected promotedFrom({ changeMetadata }: AppAuditEventSummaryDto): string {
+    const from = (changeMetadata as { promotedFrom?: PromotedFromDto } | null)?.promotedFrom;
+    if (!from) return '';
+    if (from.temporaryInstance) {
+      return `Tried in the temporary instance ${from.temporaryInstance}, revision #${from.revisionNumber} there`;
+    }
+    const name = this.appService.applications().find((a) => a.id === from.applicationId)?.name;
+    return `Promoted from ${name ?? 'another application'}, revision #${from.revisionNumber}`;
   }
 
   formatChangeMetadata(event: AppAuditEventSummaryDto): string {

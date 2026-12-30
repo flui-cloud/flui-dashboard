@@ -1,7 +1,7 @@
 import { Component, computed, input, output } from '@angular/core';
 import { TopologyResponseDto } from '../../../core/api/model/topologyResponseDto';
 import { TopologyFocus } from './topology-state';
-import { memory, statusLabel, toneOf } from './topology-format';
+import { memory, statusLabel, temporaryWord, toneOf } from './topology-format';
 import { shortName } from './topology-tiles';
 import { kitTone } from './topology-kit';
 import { FlPanel } from '../../../ui/patterns/panel';
@@ -204,6 +204,7 @@ export class TopologyListComponent {
           .map((a) => {
             const stack = stacks.get(a.stackId);
             const detail = [
+              temporaryWord(a),
               projectName.get(a.projectId ?? ''),
               stack && stack.appIds.length > 1 && stack.name !== a.displayName ? stack.name : '',
             ]

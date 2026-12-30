@@ -475,3 +475,67 @@ describe('a refusal is shown in the backend’s own words', () => {
     expect(applyButton(h.el).disabled).toBe(false);
   });
 });
+
+describe('an apply refused because only the server that runs Flui is there', () => {
+  const refusal = (over: Partial<NonNullable<ApplyRefusal['stranded']>> = {}): ApplyRefusal => ({
+    status: 400,
+    code: 'NO_WORKER_FOR_DEDICATED_APP',
+    message: 'Applying acme/storefront failed (id app-1, unit `.`).',
+    stranded: {
+      branch: 'flui/deploy-4f9c2a1',
+      branchDeleted: true,
+      committed: false,
+      markedForReuse: true,
+      applications: [
+        {
+          applicationId: 'app-1',
+          name: 'storefront',
+          slug: 'storefront-1a2b',
+          unitId: '.',
+          branch: 'flui/deploy-4f9c2a1',
+          attachedServices: ['postgres-17'],
+        },
+      ],
+      ...over,
+    },
+  });
+  const allow = (el: HTMLElement) =>
+    el.querySelector<HTMLButtonElement>('[data-testid="allow-control-server"]');
+  const show = async (over?: Partial<NonNullable<ApplyRefusal['stranded']>>) => {
+    const h = await build({ clusterId: 'c-1' });
+    h.applyRefusal.set(refusal(over));
+    h.fixture.detectChanges();
+    return h;
+  };
+
+  it('says it in short and tries again with the consent', async () => {
+    const h = await show();
+    const shown = text(h.el);
+    expect(shown).toContain('This cluster has only the server that runs Flui');
+    expect(shown).not.toContain('Applying acme/storefront failed');
+    expect(shown).not.toContain('delete the branch');
+    expect(h.el.querySelector('details a')?.getAttribute('href')).toBe('/apps/applications/app-1');
+    expect(h.el.querySelector('a[href="/cluster/c-1/nodes"]')).not.toBeNull();
+    allow(h.el)!.click();
+    expect(h.applyMap).toHaveBeenCalledOnceWith('r-1', 'c-1', 'main', undefined, true);
+  });
+
+  it('offers no other try when what is there would not be used again', async () => {
+    const h = await show({ markedForReuse: false });
+    expect(allow(h.el)).toBeNull();
+    expect(h.el.querySelector('details')).toBeNull();
+    expect(h.el.querySelector('a[href="/apps/applications/app-1"]')).not.toBeNull();
+  });
+
+  it('keeps in view a branch that has to go first', async () => {
+    const h = await show({ branchDeleted: false });
+    expect(text(h.el)).toContain('First delete the branch flui/deploy-4f9c2a1');
+  });
+
+  it('does not try on a cluster this map was not read for', async () => {
+    const h = await show();
+    h.component.clusterIdInput.set('c-2');
+    h.fixture.detectChanges();
+    expect(allow(h.el)!.disabled).toBeTrue();
+  });
+});

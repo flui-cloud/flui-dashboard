@@ -1,12 +1,10 @@
 import { Component, computed, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router, RouterLink } from '@angular/router';
-import { filter, map } from 'rxjs';
+import { Router, RouterLink } from '@angular/router';
 import { InboxStore } from '../core/services/inbox.store';
 import { SandboxService } from '../core/services/sandbox.service';
 import { isAlarm } from '../features/model/inbox.models';
 import { ConsoleNav } from '../layout/console/console-nav';
-import { PhoneTab, monitorItems, phoneTabOf } from '../layout/console/phone-nav';
+import { PhoneTab, monitorLink, phoneTabOf } from '../layout/console/phone-nav';
 import { FlIcon } from '../ui/primitives/icon';
 import { PHONE_ICONS } from './ui/icons';
 
@@ -51,13 +49,11 @@ export class PhoneTabs {
   private readonly sandbox = inject(SandboxService);
   private readonly router = inject(Router);
 
-  private readonly url = toSignal(
-    this.router.events.pipe(
-      filter((e): e is NavigationEnd => e instanceof NavigationEnd),
-      map((e) => e.urlAfterRedirects),
-    ),
-    { initialValue: this.router.url },
-  );
+  /** Where the person is going, from the tap on: the page may take a moment more. */
+  private readonly url = computed(() => {
+    const going = this.router.currentNavigation();
+    return going ? this.router.serializeUrl(going.finalUrl ?? going.extractedUrl) : this.router.url;
+  });
   protected readonly current = computed(() => phoneTabOf(this.url(), this.nav.sections()));
 
   private readonly forYou = computed(
@@ -65,7 +61,7 @@ export class PhoneTabs {
   );
 
   protected readonly tabs = computed<Tab[]>(() => {
-    const monitor = this.sandbox.guest() ? monitorItems(this.nav.sections())[0]?.link : '/monitor';
+    const monitor = monitorLink(this.nav.sections(), this.sandbox.guest());
     const tab = (id: PhoneTab, label: string, icon: string, link: string, waiting = 0): Tab => ({
       id,
       label,
@@ -77,7 +73,7 @@ export class PhoneTabs {
       tab('chat', 'Chat', 'lucideMessageCircle', '/assistant'),
       ...(monitor ? [tab('monitor', 'Monitor', 'lucideActivity', monitor)] : []),
       ...(this.sandbox.allows('GET', '/workspaces')
-        ? [tab('agents', 'Agents', 'lucideSquareTerminal', '/workspaces')]
+        ? [tab('agents', 'Workspaces', 'lucideSquareTerminal', '/workspaces')]
         : []),
       ...(this.inbox.available()
         ? [tab('approvals', 'Inbox', 'lucideInbox', '/inbox', this.forYou())]
