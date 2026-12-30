@@ -205,3 +205,10 @@
     transition: none;
   }
 }
+[data-asked] > .fa-line {
+  margin: 0 -10px;
+  padding-inline: 10px;
+  width: auto;
+  border-radius: 14px;
+  background: var(--fa-accent-soft);
+}

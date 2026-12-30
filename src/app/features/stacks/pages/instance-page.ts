@@ -16,6 +16,7 @@ import { FlTag } from '../../../ui/primitives/tag';
 import type { Instance } from '../data/copies.service';
 import { releaseHeld } from '../data/instance-release';
 import { saysSomething } from '../data/instance-data-view';
+import { InstancePullRequest } from '../data/instance-pull-request.store';
 import { InstancePageStore } from '../data/instance-page.store';
 import { networkLabel, openToAnybody } from '../data/instance-network';
 import {
@@ -62,7 +63,12 @@ import { ListedNetwork } from '../ui/listed-network';
     ListedNetwork,
     FlDetails,
   ],
-  providers: [InstancePageStore, InstanceDialogs, provideIcons({ lucideRefreshCw })],
+  providers: [
+    InstancePageStore,
+    InstancePullRequest,
+    InstanceDialogs,
+    provideIcons({ lucideRefreshCw }),
+  ],
   template: `
     <div class="fl-page">
       @switch (store.state()) {
@@ -265,7 +271,12 @@ export class InstancePage {
   private readonly masked = inject(MaskModeService).enabled;
 
   protected readonly reach = networkLabel;
-  protected readonly status = computed(() => stateView(this.store.instance()!));
+  private readonly again = inject(InstancePullRequest);
+  protected readonly status = computed(() =>
+    this.again.building()
+      ? { tone: 'progress' as const, label: 'Last commit being built' }
+      : stateView(this.store.instance()!),
+  );
   protected readonly open = computed(() => {
     const instance = this.store.instance()!;
     return instance.state === 'removed' ? null : openToAnybody(instance);

@@ -1,4 +1,5 @@
 import { Clipboard } from '@angular/cdk/clipboard';
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { provideIcons } from '@ng-icons/core';
@@ -10,19 +11,31 @@ import {
   lucideRocket,
 } from '@ng-icons/lucide';
 import { FlAlert } from '../../../ui/patterns/alert';
+import { FlDetails } from '../../../ui/patterns/details';
 import { FlPanel } from '../../../ui/patterns/panel';
 import { FlButton } from '../../../ui/primitives/button';
 import { FlIcon } from '../../../ui/primitives/icon';
 import { FlSpinner } from '../../../ui/primitives/spinner';
 import { RenderedUnitDto } from '../../../core/api/model/renderedUnitDto';
 import { RepositoryMapResponseDto } from '../../../core/api/model/repositoryMapResponseDto';
+import { NO_WORKER_CODE } from '../../model/control-server';
 import { AppliedUnit, ApplyRefusal, RepoApplyResult } from '../../service/repo-map.service';
 import { RepoMapApplied } from './repo-map-applied';
 import { shortSha, unitName } from './repo-map-view';
 
 @Component({
   selector: 'app-repo-map-apply',
-  imports: [RouterLink, FlAlert, FlPanel, FlButton, FlIcon, FlSpinner, RepoMapApplied],
+  imports: [
+    NgTemplateOutlet,
+    RouterLink,
+    FlAlert,
+    FlDetails,
+    FlPanel,
+    FlButton,
+    FlIcon,
+    FlSpinner,
+    RepoMapApplied,
+  ],
   providers: [
     provideIcons({ lucideCheck, lucideChevronDown, lucideChevronRight, lucideCopy, lucideRocket }),
   ],
@@ -123,27 +136,71 @@ import { shortSha, unitName } from './repo-map-view';
           }
         }
 
+        <ng-template #leftBehind>
+          @if (refusal()?.stranded; as left) {
+            @if (left.applications.length > 0) {
+              <ul class="m-0 mt-1 flex flex-col gap-1 p-0">
+                @for (a of left.applications; track a.applicationId) {
+                  <li class="fl-row">
+                    <a class="fl-link" [routerLink]="['/apps/applications', a.applicationId]">{{
+                      a.name
+                    }}</a>
+                    <span class="fl-mono text-fl-ink-muted">{{ a.slug }}</span>
+                    @if (a.attachedServices.length > 0) {
+                      <span class="text-fl-ink-muted">
+                        with {{ a.attachedServices.join(', ') }}
+                      </span>
+                    }
+                  </li>
+                }
+              </ul>
+            }
+          }
+        </ng-template>
         @if (refusal(); as refused) {
-          @if (refused.stranded; as left) {
+          @if (refused.code === noWorker) {
+            <fl-alert
+              tone="warning"
+              title="This cluster has only the server that runs Flui"
+              data-testid="needs-control-server"
+            >
+              The services of this repository keep their data on one server. Let them run there or
+              <a class="fl-link" [routerLink]="['/cluster', clusterId(), 'nodes']"
+                >add a server to the cluster</a
+              >.
+              @if (refused.stranded; as left) {
+                @if (!left.branchDeleted) {
+                  <span class="block">
+                    First delete the branch <span class="fl-mono">{{ left.branch }}</span> on
+                    GitHub: another try is refused while it exists.
+                  </span>
+                }
+                @if (left.markedForReuse === false) {
+                  <ng-container [ngTemplateOutlet]="leftBehind" />
+                } @else if (left.applications.length > 0) {
+                  <fl-details label="Already created, used by the next try">
+                    <ng-container [ngTemplateOutlet]="leftBehind" />
+                  </fl-details>
+                }
+              }
+              @if (refused.stranded?.markedForReuse !== false) {
+                <button
+                  alertActions
+                  flButton
+                  size="sm"
+                  type="button"
+                  [disabled]="disabled()"
+                  (click)="allowControlServer.emit()"
+                  data-testid="allow-control-server"
+                >
+                  Allow and try again
+                </button>
+              }
+            </fl-alert>
+          } @else if (refused.stranded) {
             <fl-alert tone="error" title="The apply failed and left something behind">
               <span class="block whitespace-pre-wrap">{{ refused.message }}</span>
-              @if (left.applications.length > 0) {
-                <ul class="m-0 mt-1 flex flex-col gap-1 p-0">
-                  @for (a of left.applications; track a.applicationId) {
-                    <li class="fl-row">
-                      <a class="fl-link" [routerLink]="['/apps/applications', a.applicationId]">{{
-                        a.name
-                      }}</a>
-                      <span class="fl-mono text-fl-ink-muted">{{ a.slug }}</span>
-                      @if (a.attachedServices.length > 0) {
-                        <span class="text-fl-ink-muted">
-                          with {{ a.attachedServices.join(', ') }}
-                        </span>
-                      }
-                    </li>
-                  }
-                </ul>
-              }
+              <ng-container [ngTemplateOutlet]="leftBehind" />
             </fl-alert>
           } @else {
             <fl-alert tone="error" title="The apply was refused">
@@ -232,9 +289,12 @@ export class RepoMapApply {
   readonly disabled = input(false);
   readonly blockedReason = input('');
   readonly expanded = input<ReadonlySet<string>>(new Set());
+  readonly clusterId = input('');
   readonly apply = output<void>();
+  readonly allowControlServer = output<void>();
   readonly toggled = output<string>();
 
+  protected readonly noWorker = NO_WORKER_CODE;
   protected readonly copied = signal<string | null>(null);
   protected readonly rawJson = computed(() => JSON.stringify(this.result(), null, 2));
   protected readonly serviceCount = computed(() => this.result().map?.services.length ?? 0);

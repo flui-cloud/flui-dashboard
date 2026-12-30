@@ -9,13 +9,14 @@ import { ApplicationSnapshotsService } from '../../features/service/application-
 import { NotifyChoicesService } from '../../core/services/notify-choices.service';
 import { NotifyDialogService } from '../../features/components/notify/notify-dialog.service';
 import { ApplicationService } from '../../features/service/application.service';
+import { ProblemPage } from '../../features/service/problem-page';
 import { instanceLink, stackQuery } from '../../features/stacks/data/stack-links';
 import { ToastService } from '../../shared/services/toast.service';
 import { ConfirmService } from '../../ui/overlays/confirm';
 import { FlIcon } from '../../ui/primitives/icon';
 import { AppMeasures } from '../model/app-measures';
 import { ChatStarter } from '../../features/service/chat-starter';
-import { appNow } from '../model/condition';
+import { Condition, appNow, warns } from '../model/condition';
 import { sayDuration, sayPercent } from '../model/usual';
 import { sayDay } from '../model/words';
 import { PhoneBar } from '../ui/bar';
@@ -24,20 +25,31 @@ import { PhoneReading, Reading } from '../ui/reading';
 import { PhoneWaiting } from '../ui/waiting';
 
 const LOOK_AGAIN_MS = 60_000;
+const TROUBLED = new Set<Condition>(['down', 'unwell']);
 const GOING = new Set(['running', 'degraded']);
 
 @Component({
   selector: 'app-app-screen',
   imports: [PhoneWaiting, RouterLink, FlIcon, PhoneBar, PhoneReading],
-  providers: [PHONE_ICONS, AppMeasures],
+  providers: [PHONE_ICONS, AppMeasures, ProblemPage],
   host: { class: 'fa-screen' },
   template: `
     <app-bar [title]="app()?.name ?? ''" back="/apps/applications" />
     <div class="fa-body">
       @if (app(); as app) {
+        @if (told(); as told) {
+          <div class="fa-state">
+            <h2 class="fa-title fa-title--mid" [class]="tone()" data-testid="state">
+              {{ now()!.word }}
+            </h2>
+            <a class="fa-btn" [routerLink]="base() + '/problems'" data-testid="problem"
+              >See the problem</a
+            >
+          </div>
+        }
         @if (going() && readings().length) {
           <app-reading [readings]="readings()" [label]="app.name" />
-        } @else {
+        } @else if (!told()) {
           <div style="padding: 12px 24px 20px">
             @if (app.status !== 'running' || !startRefused()) {
               <div class="fa-figure fa-figure--huge" [class]="tone()" data-testid="state">
@@ -56,6 +68,20 @@ const GOING = new Set(['running', 'degraded']);
           <p class="fa-note" style="margin: 0 24px" data-testid="start-refused">{{ why }}</p>
         }
         <ul class="fa-list" style="padding: 14px 24px 12px">
+          @if (page.state() === 'here') {
+            <li>
+              <a class="fa-line" [routerLink]="base() + '/problems'" data-testid="problems">
+                <span class="fa-line__text">Problems</span>
+                <span
+                  class="fa-line__value"
+                  [class.fa-line__value--strong]="page.open().length"
+                  [class]="page.open().length ? 'fa-warn' : ''"
+                  >{{ page.open().length || 'None' }}</span
+                >
+                <fl-icon name="lucideChevronRight" [size]="18" />
+              </a>
+            </li>
+          }
           <li>
             <a class="fa-line" [routerLink]="base() + '/copies'" data-testid="copies">
               <span class="fa-line__text">Copies</span>
@@ -149,7 +175,13 @@ const GOING = new Set(['running', 'degraded']);
         }
         <a class="fa-btn fa-btn--soft fa-btn--grow" [routerLink]="base() + '/logs'">Logs</a>
         @if (chat.ready()) {
-          <button type="button" class="fa-btn fa-btn--grow" (click)="ask()" data-testid="ask">
+          <button
+            type="button"
+            class="fa-btn fa-btn--grow"
+            [class.fa-btn--soft]="told()"
+            (click)="ask()"
+            data-testid="ask"
+          >
             Ask Flui
           </button>
         }
@@ -165,6 +197,7 @@ export class AppScreen {
   private readonly router = inject(Router);
   protected readonly runtime = inject(AppRuntimeService);
   protected readonly measures = inject(AppMeasures);
+  protected readonly page = inject(ProblemPage);
   protected readonly chat = inject(ChatStarter);
   protected readonly choices = inject(NotifyChoicesService);
   protected readonly notify = inject(NotifyDialogService);
@@ -194,17 +227,21 @@ export class AppScreen {
         name: app.name,
         status: app.status,
         clusterId: app.clusterId,
+        createdAt: app.createdAt,
         components: [app],
         primaryComponentId: app.id,
       } as never,
       new Map(),
+      this.page.open(),
     );
   });
+  /** Something is wrong enough to be said before anything else. */
+  protected readonly told = computed(() => TROUBLED.has(this.now()?.condition ?? 'well'));
   protected readonly going = computed(() => GOING.has(this.app()?.status ?? ''));
   protected readonly tone = computed(() => {
-    const condition = this.now()?.condition;
-    if (condition === 'down') return 'fa-bad';
-    return condition === 'unwell' ? 'fa-warn' : '';
+    const now = this.now();
+    if (!now || !this.told()) return '';
+    return warns(now) ? 'fa-warn' : 'fa-bad';
   });
   protected readonly startRefused = computed(() => this.snapshots.startRefused(this.id()));
   protected readonly mayRestart = computed(
@@ -259,6 +296,7 @@ export class AppScreen {
       return;
     }
     await Promise.allSettled([
+      this.page.load({ kind: 'application', id }, false),
       this.measures.load(id),
       this.runtime.loadRuntime(id),
       this.runtime.autoscaling(id).then((a) => id === this.id() && this.scaling.set(a)),
@@ -284,8 +322,11 @@ export class AppScreen {
   }
 
   protected ask(): void {
-    const name = this.app()?.name;
-    if (!this.chat.start(`How is ${name} doing?`)) {
+    const problem = this.now()?.problem;
+    const question = problem
+      ? `${problem.title}. What should I do?`
+      : `How is ${this.app()?.name} doing?`;
+    if (!this.chat.start(question)) {
       this.toast.showInfo('Flui is still answering. Ask again in a moment.');
       return;
     }

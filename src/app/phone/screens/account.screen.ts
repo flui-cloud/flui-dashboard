@@ -188,6 +188,7 @@ export class AccountScreen implements OnInit {
           },
         ]
       : []),
+    { label: 'Emails', link: '/account/emails' },
     { label: 'Sign-in and devices', link: '/account/details' },
   ]);
 

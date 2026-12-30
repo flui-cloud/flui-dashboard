@@ -137,7 +137,11 @@ import { DeployWizardSurfaceFeed } from './deploy-wizard-surface-feed';
                   [orchestrationError]="state.orchestrationError()"
                   [steps]="deploy.orchestrationView()"
                   [pullRequestUrl]="state.workflowPullRequestUrl()"
+                  [needsControlServer]="
+                    state.allowMasterPlacementRelevant() && !state.allowMasterPlacement()
+                  "
                   (retry)="deploy.deployApplication()"
+                  (allowControlServer)="deploy.allowControlServer()"
                   (retryConnect)="deploy.retryMarketplaceConnect()"
                 />
               }
@@ -335,6 +339,7 @@ import { DeployWizardSurfaceFeed } from './deploy-wizard-surface-feed';
                         [autoFqdn]="review.autoFqdnPreview()"
                         [requestedDomain]="state.requestedDomain()"
                         [tls]="state.enableTls()"
+                        [clusterId]="form.selectedCluster()?.id ?? ''"
                         [masterRelevant]="state.allowMasterPlacementRelevant()"
                         [masterAllowed]="state.allowMasterPlacement()"
                         [editable]="form.stepIds()"
@@ -382,6 +387,14 @@ import { DeployWizardSurfaceFeed } from './deploy-wizard-surface-feed';
                         [editable]="form.stepIds()"
                         (edit)="nav.editStep($event)"
                       />
+                      @if (state.allowMasterPlacementRelevant()) {
+                        <app-deploy-control-server
+                          what="The services in flui.yaml may keep their data on one server."
+                          [clusterId]="form.selectedCluster()?.id ?? ''"
+                          [allowed]="state.allowMasterPlacement()"
+                          (allowedChange)="state.allowMasterPlacement.set($event)"
+                        />
+                      }
                     }
                   </ng-container>
                   @if (form.flowSubtype() === 'marketplace') {

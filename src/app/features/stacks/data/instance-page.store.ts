@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, inject, linkedSignal, resource, signal } from '@angular/core';
+import { MaskModeService } from '../../../core/services/mask-mode.service';
 import { PermissionService } from '../../../core/services/permission.service';
 import { ToastService } from '../../../shared/services/toast.service';
 import { ConfirmService } from '../../../ui/overlays/confirm';
@@ -7,7 +8,7 @@ import { ClusterService } from '../../service/cluster.service';
 import { AddressKey, CopiesService, Instance, InstanceDetail, Placed } from './copies.service';
 import type { RealDataPlan } from './real-data';
 import type { RealDataChoices, RealDataConfirmation } from './real-data-draft';
-import { CopyAct, copyErrorText } from './copy-errors';
+import { CopyAct, copyErrorText, isNewerCommit } from './copy-errors';
 import type { CopyChoices } from './copy-draft';
 import { goesBack, keepsNothing } from './instance-data-view';
 import { goesAt, isMoving, isWaking, isWanted, moment, newEnds } from './instance-view';
@@ -25,9 +26,14 @@ export class InstancePageStore {
   private readonly clusters = inject(ClusterService);
   private readonly stacks = inject(StacksService);
 
+  private readonly masked = inject(MaskModeService).enabled;
+
   private readonly asked = signal<{ id: string; projectId: string | null } | null>(null);
   private readonly answer = resource({
-    params: () => this.asked() ?? undefined,
+    params: () => {
+      const asked = this.asked();
+      return asked ? { ...asked, masked: this.masked() } : undefined;
+    },
     loader: ({ params }) => this.read(params.id, params.projectId),
   });
   private readonly known = linkedSignal<InstanceDetail | undefined, InstanceDetail | null>({
@@ -36,8 +42,15 @@ export class InstancePageStore {
   });
 
   readonly instance = this.known.asReadonly();
+  /** Changes only with the state itself, not with every reading. */
+  readonly stage = computed(() => this.known()?.state);
   readonly refreshing = computed(() => this.answer.isLoading());
   readonly working = signal(false);
+  /** What the API said when a newer commit was waiting for its data to be looked at. */
+  readonly newerCommit = linkedSignal<string | undefined, string | null>({
+    source: this.stage,
+    computation: () => null,
+  });
   readonly state = computed(() => {
     if (this.known()) return 'ready';
     const error = this.answer.error();
@@ -225,7 +238,13 @@ export class InstancePageStore {
 
   retry(dataChecked: boolean): Promise<void> {
     return this.act('change', 'Not started again', async () => {
-      this.known.set(await this.copies.retry(this.place(), dataChecked));
+      try {
+        this.known.set(await this.copies.retry(this.place(), dataChecked));
+      } catch (error) {
+        if (!isNewerCommit(error)) throw error;
+        this.newerCommit.set(copyErrorText(error, 'change'));
+        this.refresh();
+      }
     });
   }
 
@@ -270,7 +289,7 @@ export class InstancePageStore {
     throw missing ?? new HttpErrorResponse({ status: 404 });
   }
 
-  private place(): Placed {
+  place(): Placed {
     const { id, projectId } = this.known()!;
     return { id, projectId: projectId ?? this.asked()?.projectId ?? '' };
   }

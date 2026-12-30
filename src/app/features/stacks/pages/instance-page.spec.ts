@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
@@ -7,6 +8,7 @@ import { ConfirmService } from '../../../ui/overlays/confirm';
 import { ClusterService } from '../../service/cluster.service';
 import { CopiesService, InstanceDetail, InstanceRemoval } from '../data/copies.service';
 import { InstancePageStore } from '../data/instance-page.store';
+import { Previews, PreviewsService, PullRequest } from '../data/previews.service';
 import { StacksService } from '../data/stacks.service';
 import {
   answered,
@@ -16,6 +18,7 @@ import {
   testRealData,
   testRealPlan,
 } from '../testing/copy-fixture';
+import { testPreviews, testPullRequest } from '../testing/previews-fixture';
 import { inView } from '../testing/in-view';
 import { InstanceDialogs } from '../ui/instance-dialogs';
 import { InstancePage } from './instance-page';
@@ -23,6 +26,9 @@ import { InstancePage } from './instance-page';
 describe('the page of a temporary instance', () => {
   let fixture: ComponentFixture<InstancePage>;
   let copies: jasmine.SpyObj<CopiesService>;
+  let previews: jasmine.SpyObj<PreviewsService>;
+  let pullRequests: PullRequest[] = [];
+  let reading: () => Promise<Previews>;
   const ALL = ['app:deploy', 'app:delete', 'cluster:manage'];
   const element = () => fixture.nativeElement as HTMLElement;
   const text = () => element().textContent ?? '';
@@ -46,6 +52,8 @@ describe('the page of a temporary instance', () => {
   const settle = () => answered(fixture);
   const asked = jasmine.createSpy('confirm').and.resolveTo(true);
 
+  beforeEach(() => (reading = async () => testPreviews({ pullRequests })));
+
   async function render(over: Partial<InstanceDetail>, may = ALL): Promise<void> {
     copies = jasmine.createSpyObj<CopiesService>('CopiesService', [
       'instance',
@@ -62,10 +70,13 @@ describe('the page of a temporary instance', () => {
       'addressKeys',
     ]);
     copies.instance.and.resolveTo(testInstance(over));
+    previews = jasmine.createSpyObj<PreviewsService>('PreviewsService', ['read', 'ask']);
+    previews.read.and.callFake(() => reading());
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
         { provide: CopiesService, useValue: copies },
+        { provide: PreviewsService, useValue: previews },
         { provide: StacksService, useValue: { projectIds: async () => ['p1'] } },
         { provide: PermissionService, useValue: { can: (key: string) => may.includes(key) } },
         { provide: AuthService, useValue: { currentUser: signal({ userId: 'me' }) } },
@@ -209,6 +220,117 @@ describe('the page of a temporary instance', () => {
     go.click();
     await settle();
     expect(copies.retry).toHaveBeenCalledOnceWith({ id: 'i1', projectId: 'p1' }, true);
+  });
+
+  describe('of a pull request, with data in doubt', () => {
+    const doubtful: Partial<InstanceDetail> = {
+      state: 'needs_check',
+      origin: {
+        via: 'pull_request',
+        pullRequest: { repository: 'acme/api', number: 12, fork: false },
+      } as InstanceDetail['origin'],
+    };
+    const waits = testPullRequest({ state: 'waiting', note: 'Its data may be half changed.' });
+    const byId = <T extends HTMLElement>(id: string) =>
+      element().querySelector<T>(`[data-testid="${id}"]`);
+    const go = () => byId<HTMLButtonElement>('go-on');
+    const vouch = async () => {
+      byId('data-checked')!.click();
+      fixture.detectChanges();
+      go()!.click();
+      await settle();
+    };
+    const conflict = (code: string, message: string) =>
+      new HttpErrorResponse({ status: 409, error: { code, message } });
+    const NEWER = conflict('STACK_INSTANCE_NEWER_COMMIT', 'Pull request #12 has a newer commit.');
+
+    beforeEach(() => (pullRequests = [waits]));
+    afterEach(() => (pullRequests = []));
+
+    it('runs its last commit, not the one that stopped, and then shows it being built', async () => {
+      await render(doubtful);
+      expect(byId('last-commit')?.textContent).toContain('Commit 4f1c2e9 waits');
+      expect(go()!.textContent).toContain('Run the last commit');
+      expect(go()!.disabled).toBeTrue();
+      previews.ask.and.callFake(async () => {
+        pullRequests = [{ ...waits, state: 'building', note: null }];
+        return pullRequests[0];
+      });
+      await vouch();
+      expect(previews.ask).toHaveBeenCalledOnceWith(
+        { projectId: 'p1', id: 's1' },
+        { number: 12, repository: 'acme/api', dataChecked: true },
+      );
+      expect(copies.retry).not.toHaveBeenCalled();
+      expect(byId('commit-building')?.textContent).toContain('Commit 4f1c2e9 is being built');
+      expect(byId('instance-needs-check')).toBeNull();
+      expect(byId('data-chosen')).not.toBeNull();
+      expect(go()).toBeNull();
+    });
+
+    it('keeps what was said of the data while the page is read again', async () => {
+      await render(doubtful);
+      byId('data-checked')!.click();
+      copies.instance.and.callFake(async () => testInstance(doubtful));
+      fixture.debugElement.injector.get(InstancePageStore).refresh();
+      await settle();
+      expect(previews.read).toHaveBeenCalledTimes(2);
+      expect(go()!.disabled).toBeFalse();
+    });
+
+    it('says why the last commit stopped, and can be asked for once more', async () => {
+      pullRequests = [{ ...waits, state: 'stopped', note: 'The build failed.' }];
+      await render(doubtful);
+      expect(inView(byId('last-commit')!)).toContain('Commit 4f1c2e9 stopped');
+      expect(byId('last-commit')!.textContent).toContain('The build failed.');
+      expect(go()).not.toBeNull();
+    });
+
+    it('is tried again as it is without a stack, or once its pull request is closed', async () => {
+      const again = async (over: Partial<InstanceDetail>) => {
+        await render({ ...doubtful, ...over });
+        copies.retry.and.resolveTo(testInstance({ state: 'preparing' }));
+        expect(go()!.textContent).toContain('Try again');
+        await vouch();
+        expect(copies.retry).toHaveBeenCalledOnceWith({ id: 'i1', projectId: 'p1' }, true);
+        expect(previews.ask).not.toHaveBeenCalled();
+      };
+      await again({ stackId: null });
+      TestBed.resetTestingModule();
+      pullRequests = [{ ...waits, state: 'closed' }];
+      await again({});
+    });
+
+    it('offers to try again when it turns out to be closed', async () => {
+      await render(doubtful);
+      previews.ask.and.rejectWith(conflict('PREVIEW_PULL_REQUEST_CLOSED', 'It is closed.'));
+      await vouch();
+      expect(go()!.textContent).toContain('Try again');
+      expect(go()!.disabled).toBeFalse();
+    });
+
+    it('offers the last commit when a newer one turns out to wait', async () => {
+      pullRequests = [{ ...waits, state: 'closed' }];
+      await render(doubtful);
+      copies.retry.and.rejectWith(NEWER);
+      await vouch();
+      expect(byId('newer-commit')?.textContent).toContain('Pull request #12 has a newer commit.');
+      expect(go()!.textContent).toContain('Run the last commit');
+      expect(go()!.disabled).toBeFalse();
+      previews.ask.and.resolveTo({ ...waits, state: 'building', note: null });
+      go()!.click();
+      await settle();
+      expect(previews.ask).toHaveBeenCalled();
+      expect(byId('newer-commit')).toBeNull();
+    });
+
+    it('asks for the last commit even when the pull requests cannot be read', async () => {
+      reading = async () => Promise.reject(new HttpErrorResponse({ status: 500 }));
+      await render(doubtful);
+      expect(byId('last-commit')).toBeNull();
+      expect(go()!.disabled).toBeTrue();
+      expect(go()!.textContent).toContain('Run the last commit');
+    });
   });
 
   describe('with data of the original', () => {

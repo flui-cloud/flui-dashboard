@@ -23,7 +23,7 @@ import { FlButton } from '../../../ui/primitives/button';
       (click)="go.emit()"
       data-testid="go-on"
     >
-      Try again
+      {{ action() }}
     </button>
   `,
   host: { class: 'flex flex-wrap items-center gap-3' },
@@ -31,5 +31,6 @@ import { FlButton } from '../../../ui/primitives/button';
 export class DataChecked {
   readonly checked = model(false);
   readonly working = input(false);
+  readonly action = input('Try again');
   readonly go = output<void>();
 }

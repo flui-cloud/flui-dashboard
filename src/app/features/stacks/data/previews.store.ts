@@ -3,6 +3,7 @@ import { MaskModeService } from '../../../core/services/mask-mode.service';
 import { PermissionService } from '../../../core/services/permission.service';
 import { SandboxService } from '../../../core/services/sandbox.service';
 import { ToastService } from '../../../shared/services/toast.service';
+import { CopiesService, Instance } from './copies.service';
 import { Previews, PreviewsService, PullRequest, SavedForks } from './previews.service';
 import { Delivery, isOn } from './previews-draft';
 import {
@@ -21,6 +22,7 @@ import { whileMoving } from './while-moving';
 @Injectable()
 export class PreviewsStore {
   private readonly previews = inject(PreviewsService);
+  private readonly copies = inject(CopiesService);
   private readonly page = inject(StackPageStore);
   private readonly access = inject(StackAccess);
   private readonly toast = inject(ToastService);
@@ -42,6 +44,24 @@ export class PreviewsStore {
   private readonly known = linkedSignal<Previews | undefined, Previews | null>({
     source: () => (this.answer.hasValue() ? this.answer.value() : undefined),
     computation: (now, before) => now ?? before?.value ?? null,
+  });
+
+  /** Read with every reading of the previews. One that is not known is asked for as any other, and waits. */
+  private readonly instances = resource({
+    params: () => {
+      const stack = this.stack();
+      return stack && this.known()?.pullRequests.some((pr) => pr.instanceId)
+        ? { projectId: stack.projectId, id: stack.id }
+        : undefined;
+    },
+    loader: ({ params }) => this.copies.instances(params),
+  });
+  private readonly doubtful = linkedSignal<Instance[] | undefined, ReadonlySet<string>>({
+    source: () => (this.instances.hasValue() ? this.instances.value() : undefined),
+    computation: (read, before) =>
+      read
+        ? new Set(read.filter((i) => i.state === 'needs_check').map((i) => i.id))
+        : (before?.value ?? new Set()),
   });
 
   readonly now = this.known.asReadonly();
@@ -99,12 +119,20 @@ export class PreviewsStore {
     return saved;
   }
 
+  /** Its instance stopped on data that may be half changed: a person looks at it before anything runs there. */
+  inDoubt({ number, repository }: Pick<PullRequest, 'number' | 'repository'>): boolean {
+    const row = this.known()?.pullRequests.find(
+      (pr) => pr.number === number && pr.repository === repository,
+    );
+    return !!row?.instanceId && row.state !== 'closed' && this.doubtful().has(row.instanceId);
+  }
+
   /** Throws what the API answered, for the dialog to show. */
-  async ask(number: number, repository: string | undefined): Promise<void> {
+  async ask(number: number, repository: string | undefined, dataChecked = false): Promise<void> {
     const { projectId, id } = this.stack()!;
     const asked = await this.previews.ask(
       { projectId, id },
-      { number, ...(repository ? { repository } : {}) },
+      { number, ...(repository ? { repository } : {}), ...(dataChecked ? { dataChecked } : {}) },
     );
     this.known.update((before) => before && { ...before, pullRequests: first(asked, before) });
     this.toast.showSuccess({

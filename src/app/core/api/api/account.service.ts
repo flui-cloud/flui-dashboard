@@ -25,9 +25,13 @@ import { AccountProfileDto } from '../model/accountProfileDto';
 // @ts-ignore
 import { ChangeAccountPasswordDto } from '../model/changeAccountPasswordDto';
 // @ts-ignore
+import { ChooseEmailDto } from '../model/chooseEmailDto';
+// @ts-ignore
 import { ChooseNotificationsDto } from '../model/chooseNotificationsDto';
 // @ts-ignore
 import { ConfirmWithPasswordDto } from '../model/confirmWithPasswordDto';
+// @ts-ignore
+import { EmailChoicesDto } from '../model/emailChoicesDto';
 // @ts-ignore
 import { EndedSessionsDto } from '../model/endedSessionsDto';
 // @ts-ignore
@@ -905,6 +909,133 @@ export class AccountService extends BaseService {
         let localVarPath = `/api/v1/account/sessions`;
         const { basePath, withCredentials } = this.configuration;
         return this.httpClient.request<Array<WebSessionDto>>('get', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * Be emailed about one kind of news, or stop. The Inbox keeps it all.
+     * @endpoint put /api/v1/account/emails/{topic}
+     * @param topic 
+     * @param chooseEmailDto 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public emailChoicesControllerChoose(topic: 'applications' | 'backups' | 'servers' | 'certificates' | 'sign-ins' | 'sign-in-attempts' | 'security-fixes' | 'installation' | 'weekly-report', chooseEmailDto: ChooseEmailDto, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: undefined, context?: HttpContext, transferCache?: boolean}): Observable<any>;
+    public emailChoicesControllerChoose(topic: 'applications' | 'backups' | 'servers' | 'certificates' | 'sign-ins' | 'sign-in-attempts' | 'security-fixes' | 'installation' | 'weekly-report', chooseEmailDto: ChooseEmailDto, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: undefined, context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<any>>;
+    public emailChoicesControllerChoose(topic: 'applications' | 'backups' | 'servers' | 'certificates' | 'sign-ins' | 'sign-in-attempts' | 'security-fixes' | 'installation' | 'weekly-report', chooseEmailDto: ChooseEmailDto, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: undefined, context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<any>>;
+    public emailChoicesControllerChoose(topic: 'applications' | 'backups' | 'servers' | 'certificates' | 'sign-ins' | 'sign-in-attempts' | 'security-fixes' | 'installation' | 'weekly-report', chooseEmailDto: ChooseEmailDto, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: undefined, context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        if (topic === null || topic === undefined) {
+            throw new Error('Required parameter topic was null or undefined when calling emailChoicesControllerChoose.');
+        }
+        if (chooseEmailDto === null || chooseEmailDto === undefined) {
+            throw new Error('Required parameter chooseEmailDto was null or undefined when calling emailChoicesControllerChoose.');
+        }
+
+        let localVarHeaders = this.defaultHeaders;
+
+        // authentication (bearer) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('bearer', 'Authorization', localVarHeaders, 'Bearer ');
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Content-Type', httpContentTypeSelected);
+        }
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/account/emails/${this.configuration.encodeParam({name: "topic", value: topic, in: "path", style: "simple", explode: false, dataType: "'applications' | 'backups' | 'servers' | 'certificates' | 'sign-ins' | 'sign-in-attempts' | 'security-fixes' | 'installation' | 'weekly-report'", dataFormat: undefined})}`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<any>('put', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
+                body: chooseEmailDto,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * What you are emailed about
+     * @endpoint get /api/v1/account/emails
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public emailChoicesControllerChosen(observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<EmailChoicesDto>;
+    public emailChoicesControllerChosen(observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<EmailChoicesDto>>;
+    public emailChoicesControllerChosen(observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<EmailChoicesDto>>;
+    public emailChoicesControllerChosen(observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+
+        let localVarHeaders = this.defaultHeaders;
+
+        // authentication (bearer) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('bearer', 'Authorization', localVarHeaders, 'Bearer ');
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/account/emails`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<EmailChoicesDto>('get', `${basePath}${localVarPath}`,
             {
                 context: localVarHttpContext,
                 responseType: <any>responseType_,

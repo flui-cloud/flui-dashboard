@@ -1,0 +1,76 @@
+.fa-problem {
+  gap: 0;
+}
+.fa-problem__top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.fa-problem__facts {
+  margin: 16px 0 0;
+}
+.fa-problem__facts .fa-line {
+  min-height: 50px;
+  cursor: default;
+}
+.fa-problem__facts .fa-line__value {
+  max-width: 65%;
+  color: var(--fa-ink);
+  font-weight: 600;
+}
+.fa-problem__chart {
+  margin: 14px -20px 0;
+}
+.fa-quote {
+  margin: 14px 0 0;
+  max-height: 240px;
+  overflow: auto;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--fa-ground);
+  color: var(--fa-ink);
+  font-family: var(--fl-font-mono);
+  font-size: 13px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  user-select: text;
+}
+.fa-quote--said {
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 21px;
+  white-space: normal;
+}
+.fa-problem .fa-btn--grow {
+  flex-basis: 100%;
+}
+.fa-problem__past {
+  padding: 0 0 18px;
+}
+.fa-problem__past .fa-quote:first-child,
+.fa-problem__past .fa-card__text:first-child {
+  margin-top: 0;
+}
+.fa-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 12px 24px 20px;
+}
+.fa-title--mid {
+  font-size: 30px;
+  line-height: 37px;
+}
+.fa-home__acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.fa-line > .fl-icon.fa-warn {
+  color: var(--fa-warn);
+}
+.fa-line > .fl-icon.fa-bad {
+  color: var(--fa-bad);
+}

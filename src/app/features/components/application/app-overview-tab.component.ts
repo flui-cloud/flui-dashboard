@@ -12,7 +12,7 @@ import { ApplicationMonitoringService } from '../../service/application-monitori
 import { AppVariablesService } from '../../service/app-variables.service';
 import { AppEndpointsService } from '../../service/app-endpoints.service';
 import { AppRevisionsService } from '../../service/app-revisions.service';
-import { DiagnosesBannerComponent } from './crash-diagnoses/diagnoses-banner.component';
+import { ProblemBanner } from '../problems/problem-banner';
 import { hasPublicEndpoint, isBuildingBlock } from '../../model/app-exposure';
 import { ClientConnectionSectionComponent } from './client-connection-section.component';
 import {
@@ -36,7 +36,7 @@ import { DbImportCardComponent } from './db-import-card.component';
     FlAlert,
     AppOverviewProtection,
     AppOverviewConnect,
-    DiagnosesBannerComponent,
+    ProblemBanner,
     ClientConnectionSectionComponent,
     InternalServiceInfoComponent,
     AppLatestReleaseCardComponent,

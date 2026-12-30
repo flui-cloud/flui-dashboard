@@ -21,7 +21,7 @@ const HELD_BY_THE_INSTANCE: ReadonlySet<string> = new Set(['dns', 'gateway', 'sn
 export const isTemporary = (app: { stackInstanceId?: string | null } | null | undefined): boolean =>
   !!app?.stackInstanceId;
 
-const SECTIONS_THE_API_DOES_NOT_LIST: ReadonlySet<string> = new Set(['diagnoses', 'debug-pods']);
+const SECTIONS_THE_API_DOES_NOT_LIST: ReadonlySet<string> = new Set(['problems', 'debug-pods']);
 
 // Older instances send no access summary: show everything, the API still guards each route.
 export function allowsTab(access: AppAccess | null, route: string): boolean {

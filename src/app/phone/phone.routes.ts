@@ -25,6 +25,8 @@ const screen = (
 const approvals = () => import('./screens/approvals.screen').then((m) => m.ApprovalsScreen);
 const chat = () => import('./screens/chat.screen').then((m) => m.ChatScreen);
 
+const problems = () => import('./screens/problems.screen').then((m) => m.ProblemsScreen);
+
 const whole = (route: Route): Route => ({ ...route, canMatch: [onPhone, notGuest] });
 
 /**
@@ -48,6 +50,8 @@ export const phoneRoutes: Routes = [
     ),
   ),
 
+  whole(screen('monitor/servers/:cluster/:name/problems', 'Problems', problems, false)),
+
   whole(
     screen('apps/applications', 'Apps', () =>
       import('./screens/apps.screen').then((m) => m.AppsScreen),
@@ -62,6 +66,8 @@ export const phoneRoutes: Routes = [
       false,
     ),
   ),
+
+  whole(screen('apps/applications/:id/problems', 'Problems', problems, false)),
 
   whole(
     screen(
@@ -99,6 +105,12 @@ export const phoneRoutes: Routes = [
     () => import('./screens/account.screen').then((m) => m.AccountScreen),
     false,
   ),
+  screen(
+    'account/emails',
+    'Emails',
+    () => import('./screens/emails.screen').then((m) => m.EmailsScreen),
+    false,
+  ),
   screen('more', 'All', () => import('./screens/pages.screen').then((m) => m.PagesScreen)),
   {
     path: 'account/details',
@@ -109,8 +121,10 @@ export const phoneRoutes: Routes = [
   },
   // The same addresses on a wide screen, for whoever opens one there or asks for the full dashboard.
   { path: 'monitor', pathMatch: 'full', redirectTo: '/dashboard' },
+  { path: 'monitor/servers/:cluster/:name/problems', redirectTo: '/cluster/:cluster/problems' },
   { path: 'monitor/servers/:cluster/:name', redirectTo: '/cluster/:cluster' },
   { path: 'apps/applications/:id/copies', redirectTo: '/apps/applications/:id/resources' },
+  { path: 'apps/applications/:id/diagnoses', redirectTo: '/apps/applications/:id/problems' },
   { path: 'more', redirectTo: '/dashboard' },
   { path: 'workspaces/task', redirectTo: '/workspaces' },
   { path: 'account/details', redirectTo: '/account' },

@@ -63,6 +63,14 @@ export const clusterRoutes: Routes = [
           ),
       },
       {
+        path: 'problems',
+        data: { problemsOf: 'cluster' },
+        loadComponent: () =>
+          import('./features/components/problems/problems-tab.component').then(
+            (m) => m.ProblemsTabComponent,
+          ),
+      },
+      {
         path: 'network',
         loadComponent: () =>
           import('./features/components/cluster/cluster-network-tab.component').then(

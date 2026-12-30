@@ -5,6 +5,7 @@ import { of } from 'rxjs';
 import { AppRuntimeService } from '../../features/service/app-runtime.service';
 import { ApplicationSnapshotsService } from '../../features/service/application-snapshots.service';
 import { ApplicationService } from '../../features/service/application.service';
+import { ProblemPage } from '../../features/service/problem-page';
 import { ToastService } from '../../shared/services/toast.service';
 import { ConfirmService } from '../../ui/overlays/confirm';
 import { AppMeasures } from '../model/app-measures';
@@ -70,6 +71,10 @@ describe('a database that may be without its data, on the phone', () => {
           {
             provide: AppMeasures,
             useValue: { points: signal({}), ready: signal(true), load: async () => undefined },
+          },
+          {
+            provide: ProblemPage,
+            useValue: { open: signal([]), state: signal('here'), load: async () => undefined },
           },
         ],
       },

@@ -8,6 +8,7 @@ import { ApplicationService } from '../../features/service/application.service';
 import { ClusterService } from '../../features/service/cluster.service';
 import { FleetReadState, FleetService } from '../../features/service/fleet.service';
 import { InstallationNowService } from '../../features/service/installation-now.service';
+import { OpenProblems } from '../../features/service/problem-page';
 import { ProjectsService } from '../../features/service/projects.service';
 import { NowStore } from './now.store';
 
@@ -34,6 +35,7 @@ describe('how everything is right now', () => {
   const refused = signal(false);
   const needs = signal<FleetReadState>('idle');
   const guest = signal(false);
+  const problems = { all: signal([]), load: jasmine.createSpy('load').and.resolveTo() };
 
   beforeEach(() => {
     apps.set([app()]);
@@ -45,6 +47,7 @@ describe('how everything is right now', () => {
     refused.set(false);
     needs.set('idle');
     guest.set(false);
+    problems.load.calls.reset();
     loading = jasmine.createSpy('loadApplications').and.resolveTo();
     clusters = jasmine.createSpy('loadClusters').and.resolveTo();
     TestBed.configureTestingModule({
@@ -74,6 +77,7 @@ describe('how everything is right now', () => {
         },
         { provide: ApplicationTrafficService, useValue: {} },
         { provide: SandboxService, useValue: { guest } },
+        { provide: OpenProblems, useValue: problems },
         { provide: ProjectsService, useValue: { projects, loadProjects: () => undefined } },
       ],
     });
@@ -144,8 +148,25 @@ describe('how everything is right now', () => {
   it('speaks of the apps only to whoever may not see the servers', async () => {
     guest.set(true);
     await store.load();
+    expect(problems.load).not.toHaveBeenCalled();
     expect(store.sure()).toBeTrue();
     expect(store.headline().first).toBe('Your apps are fine.');
+  });
+
+  it('does not wait for ever for the causes', async () => {
+    problems.load.and.returnValue(new Promise(() => undefined));
+    jasmine.clock().install();
+    try {
+      const done = store.load();
+      await Promise.resolve();
+      await Promise.resolve();
+      jasmine.clock().tick(2_500);
+      await done;
+    } finally {
+      jasmine.clock().uninstall();
+      problems.load.and.resolveTo();
+    }
+    expect(store.ready()).toBeTrue();
   });
 
   it('does not wait to say what is down', async () => {

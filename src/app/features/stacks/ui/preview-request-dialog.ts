@@ -1,11 +1,11 @@
 import { DIALOG_DATA, Dialog, DialogRef } from '@angular/cdk/dialog';
-import { Component, Injectable, computed, inject, signal } from '@angular/core';
+import { Component, Injectable, computed, inject, linkedSignal, signal } from '@angular/core';
 import { FlDialog } from '../../../ui/overlays/dialog-frame';
 import { FlAlert } from '../../../ui/patterns/alert';
 import { FlDetails } from '../../../ui/patterns/details';
 import { FlField } from '../../../ui/patterns/field';
 import { FlButton } from '../../../ui/primitives/button';
-import { previewErrorText } from '../data/previews-view';
+import { RUN_LAST_COMMIT, previewErrorText } from '../data/previews-view';
 import type { PreviewsStore } from '../data/previews.store';
 import type { PullRequest } from '../data/previews.service';
 import { StopForksDialog } from './stop-forks-dialog';
@@ -58,9 +58,25 @@ interface Asked {
           />
         </div>
       </fl-field>
-      <p class="text-fl-body-sm text-fl-ink-muted">
-        A temporary copy of its last commit, without the data of the stack.
-      </p>
+      @if (inDoubt()) {
+        <p class="text-fl-body-sm text-fl-ink-muted">
+          Its last commit runs on the data its instance has now.
+        </p>
+        <label class="fl-check">
+          <input
+            type="checkbox"
+            [checked]="checked()"
+            [disabled]="asking()"
+            (change)="checked.set($any($event.target).checked)"
+            data-testid="data-checked"
+          />
+          I looked at its data and it is good
+        </label>
+      } @else {
+        <p class="text-fl-body-sm text-fl-ink-muted">
+          A temporary copy of its last commit, without the data of the stack.
+        </p>
+      }
       @if (opens()) {
         <fl-alert
           tone="warning"
@@ -78,11 +94,11 @@ interface Asked {
         <button
           flButton="primary"
           type="button"
-          [disabled]="asking() || !number()"
+          [disabled]="!ready()"
           (click)="ask()"
           data-testid="send-preview"
         >
-          {{ asking() ? 'Asking…' : 'Preview' }}
+          {{ asking() ? 'Asking…' : inDoubt() ? runLastCommit : 'Preview' }}
         </button>
       </ng-container>
     </fl-dialog>
@@ -102,17 +118,31 @@ export class PreviewRequestDialog {
     () => this.data.store.stack()?.instanceDefaults?.signIn === false,
   );
   protected readonly asking = signal(false);
+  protected readonly runLastCommit = RUN_LAST_COMMIT;
+  protected readonly inDoubt = computed(() => {
+    const number = this.number();
+    return !!number && this.data.store.inDoubt({ number, repository: this.repository() });
+  });
+  /** Said of one pull request: for another it is asked again. */
+  protected readonly checked = linkedSignal({
+    source: () => `${this.repository()} ${this.number()} ${this.inDoubt()}`,
+    computation: () => false,
+  });
+  protected readonly ready = computed(
+    () => !this.asking() && !!this.number() && (!this.inDoubt() || this.checked()),
+  );
   protected readonly error = signal<string | null>(null);
 
   protected async ask(): Promise<void> {
     const number = this.number();
-    if (!number || this.asking()) return;
+    if (!number || !this.ready()) return;
     this.asking.set(true);
     this.error.set(null);
     try {
       await this.data.store.ask(
         number,
         this.repositories.length > 1 ? this.repository() : undefined,
+        this.inDoubt(),
       );
       this.ref.close();
     } catch (error) {

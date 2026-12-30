@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import {
   NOT_REACHED,
   failedTitle,
+  hasCode,
   isUnanswered,
   isWithoutStacks,
   refusalText,
@@ -59,6 +60,8 @@ export const problemOf = (error: unknown, doing: CopyAct, refused: string): Prob
 export const isOutdated = (error: unknown): boolean =>
   error instanceof HttpErrorResponse && error.status === 409;
 
-export const isNameTaken = (error: unknown): boolean =>
-  error instanceof HttpErrorResponse &&
-  (error.error as { code?: unknown } | null)?.code === 'STACK_NAME_TAKEN';
+export const isNameTaken = (error: unknown): boolean => hasCode(error, 'STACK_NAME_TAKEN');
+
+/** Trying again would run what failed, while its correction waits. */
+export const isNewerCommit = (error: unknown): boolean =>
+  hasCode(error, 'STACK_INSTANCE_NEWER_COMMIT');

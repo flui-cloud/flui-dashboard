@@ -8,11 +8,12 @@ import { PermissionService } from '../../../core/services/permission.service';
 import { SandboxService } from '../../../core/services/sandbox.service';
 import { ClusterService } from '../../service/cluster.service';
 import { IamService } from '../../service/iam.service';
+import { CopiesService, Instance } from '../data/copies.service';
 import { Previews, PreviewsService } from '../data/previews.service';
 import { StackAccess } from '../data/stack-access';
 import { StackPageStore } from '../data/stack-page.store';
 import { inView } from '../testing/in-view';
-import { answered } from '../testing/copy-fixture';
+import { answered, testInstance } from '../testing/copy-fixture';
 import { OFF, testPreviews, testPullRequest } from '../testing/previews-fixture';
 import { testStack } from '../testing/stack-fixture';
 import { StackPreviewsTab } from './stack-previews-tab';
@@ -24,6 +25,7 @@ interface Who {
   masked?: boolean;
   admin?: boolean;
   clusters?: object[];
+  instances?: () => Promise<Instance[]>;
 }
 
 describe('the previews of a stack', () => {
@@ -44,6 +46,7 @@ describe('the previews of a stack', () => {
       providers: [
         provideRouter([]),
         { provide: PreviewsService, useValue: previews },
+        { provide: CopiesService, useValue: { instances: who.instances ?? (async () => []) } },
         { provide: StackPageStore, useValue: { stack: signal(testStack()) } },
         {
           provide: StackAccess,
@@ -148,6 +151,48 @@ describe('the previews of a stack', () => {
     expect(inView(rows[1])).not.toContain('The build failed.');
     expect(rows[1].querySelector('button')?.textContent).toContain('Try again');
     expect(text()).toContain('Show closed');
+  });
+
+  describe('whose instance has data in doubt', () => {
+    const row = () => byId('preview-row')!;
+    const inDialog = <T extends HTMLElement>(id: string) =>
+      document.querySelector<T>(`.cdk-overlay-container [data-testid="${id}"]`);
+    const doubtful = async () => [testInstance({ state: 'needs_check' })];
+
+    it('says so, and runs the last commit only once somebody says it is good', async () => {
+      const waits = testPullRequest({ state: 'waiting', note: 'Its data may be half changed.' });
+      await render(async () => testPreviews({ pullRequests: [waits] }), { instances: doubtful });
+      expect(inView(row())).toContain('Data needs a check');
+      previews.ask.and.resolveTo({ ...waits, state: 'building', note: null });
+      row().querySelector('button')!.click();
+      await answered(fixture);
+      const send = inDialog<HTMLButtonElement>('send-preview')!;
+      send.click();
+      expect(previews.ask).not.toHaveBeenCalled();
+      inDialog('data-checked')!.click();
+      await answered(fixture);
+      send.click();
+      await answered(fixture);
+      expect(previews.ask).toHaveBeenCalledOnceWith(
+        { projectId: 'p1', id: 's1' },
+        { number: 12, dataChecked: true },
+      );
+    });
+
+    it('has nothing to press while the last commit is built', async () => {
+      const pullRequests = [testPullRequest({ state: 'building' })];
+      await render(async () => testPreviews({ pullRequests }), { instances: doubtful });
+      expect(row().textContent).toContain('Being built');
+      expect(row().querySelector('button')).toBeNull();
+    });
+
+    it('is as any other when the instances cannot be read', async () => {
+      const pullRequests = [testPullRequest({ state: 'waiting' })];
+      const instances = async () => Promise.reject(new HttpErrorResponse({ status: 500 }));
+      await render(async () => testPreviews({ pullRequests }), { instances });
+      expect(row().textContent).toContain('Waiting');
+      expect(row().querySelector('button')).toBeNull();
+    });
   });
 
   it('previews one by its number even with everything off, once a repository is set up', async () => {

@@ -2,8 +2,14 @@ import { HttpErrorResponse } from '@angular/common/http';
 import type { StatusTone } from '../../../ui/primitives/status';
 import type { PreviewSettings, PreviewSwitch } from './previews-draft';
 import type { Previews, PreviewsPlan, PullRequest, SavedPreviews } from './previews.service';
-import { durationText } from './instance-view';
-import { NOT_REACHED, isUnanswered, isWithoutStacks, stackErrorText } from './stack-errors';
+import { durationText, stateNamed } from './instance-view';
+import {
+  NOT_REACHED,
+  hasCode,
+  isUnanswered,
+  isWithoutStacks,
+  stackErrorText,
+} from './stack-errors';
 
 type Shown = Readonly<{ tone: StatusTone; label: string }>;
 
@@ -22,8 +28,10 @@ const WORKFLOWS: Record<Previews['components'][number]['workflow'], Shown> = {
   not_possible: { tone: 'neutral', label: 'Not possible' },
 };
 
-export const pullRequestState = ({ state }: PullRequest): Shown =>
-  STATES[state] ?? { tone: 'neutral', label: state };
+export const pullRequestState = ({ state }: PullRequest, inDoubt = false): Shown =>
+  inDoubt && (state === 'watched' || state === 'waiting')
+    ? stateNamed('needs_check')
+    : (STATES[state] ?? { tone: 'neutral', label: state });
 export const workflowState = ({ workflow }: Previews['components'][number]): Shown =>
   WORKFLOWS[workflow] ?? { tone: 'neutral', label: workflow };
 
@@ -31,9 +39,12 @@ export const workflowState = ({ workflow }: Previews['components'][number]): Sho
 export const goesOn = ({ state }: PullRequest): boolean =>
   state === 'building' || state === 'waiting';
 
-/** What asking again is called, for a pull request that has nothing or stopped. */
-export function askAgain({ state, instanceId }: PullRequest): string | null {
+export const RUN_LAST_COMMIT = 'Run the last commit';
+
+/** What asking again is called, for a pull request that has nothing, stopped, or waits for a look at its data. */
+export function askAgain({ state, instanceId }: PullRequest, inDoubt = false): string | null {
   if (state === 'stopped') return 'Try again';
+  if (inDoubt) return state === 'watched' || state === 'waiting' ? RUN_LAST_COMMIT : null;
   return state === 'watched' && !instanceId ? 'Preview' : null;
 }
 
@@ -220,8 +231,10 @@ const goAway = (count: number): string => `${instances(count)} ${count === 1 ? '
 
 /** Somebody agreed to lose some instances, and by now others would go as well. */
 export const wouldRemoveMore = (error: unknown): boolean =>
-  error instanceof HttpErrorResponse &&
-  (error.error as { code?: unknown } | null)?.code === 'STACK_PREVIEWS_REMOVE_MORE';
+  hasCode(error, 'STACK_PREVIEWS_REMOVE_MORE');
+
+export const isPullRequestClosed = (error: unknown): boolean =>
+  hasCode(error, 'PREVIEW_PULL_REQUEST_CLOSED');
 
 /** Of a plan, which changes nothing: asking again is all there is to do. */
 export const previewPlanErrorText = (error: unknown, doing: PreviewAct): string =>

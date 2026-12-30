@@ -55,6 +55,9 @@ function forbiddenText(
     : `You may not change ${name}, which is in this stack.`;
 }
 
+export const hasCode = (error: unknown, code: string): boolean =>
+  error instanceof HttpErrorResponse && (error.error as { code?: unknown } | null)?.code === code;
+
 const UNANSWERED = new Set([0, 502, 503, 504]);
 /**
  * An answer that never came says nothing about the work, which may go on or be done.

@@ -81,9 +81,21 @@ const STEP_TONE: Record<OrchestrationStepState, StatusTone> = {
         @case ('error') {
           <fl-alert tone="error" title="Deployment failed">
             {{ orchestrationError() }}
-            <button alertActions flButton size="sm" type="button" (click)="retry.emit()">
-              Retry
-            </button>
+            <ng-container alertActions>
+              @if (needsControlServer()) {
+                <button
+                  flButton
+                  size="sm"
+                  type="button"
+                  (click)="allowControlServer.emit()"
+                  data-testid="allow-control-server"
+                >
+                  Allow and try again
+                </button>
+              } @else {
+                <button flButton size="sm" type="button" (click)="retry.emit()">Retry</button>
+              }
+            </ng-container>
           </fl-alert>
         }
         @default {
@@ -122,7 +134,10 @@ export class DeployStepGenerate {
   readonly orchestrationError = input<string | null>(null);
   readonly steps = input<readonly OrchestrationStepView[]>([]);
   readonly pullRequestUrl = input<string | null>(null);
+  /** Refused for want of a server: only an answer lets it go on. */
+  readonly needsControlServer = input(false);
   readonly retry = output<void>();
+  readonly allowControlServer = output<void>();
   readonly retryConnect = output<void>();
   protected readonly tone = STEP_TONE;
   protected readonly stepCount = computed(() => {

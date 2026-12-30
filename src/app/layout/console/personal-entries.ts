@@ -15,6 +15,15 @@ const ACCOUNT: PaletteEntry = {
   ],
 };
 
+const EMAILS: PaletteEntry = {
+  id: 'emails',
+  label: 'Emails',
+  group: 'You',
+  link: '/account/emails',
+  icon: 'lucideMail',
+  keywords: ['email notifications alerts warnings turn off stop mute unsubscribe report'],
+};
+
 const PHONE: PaletteEntry = {
   id: 'on-your-phone',
   label: 'Flui on your phone',
@@ -33,5 +42,5 @@ export function personalEntries(
   visitor: boolean,
 ): readonly PaletteEntry[] {
   const account = listed.some((e) => e.link === ACCOUNT.link) ? [] : [ACCOUNT];
-  return visitor ? account : [PHONE, ...account];
+  return visitor ? account : [PHONE, EMAILS, ...account];
 }

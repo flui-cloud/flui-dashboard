@@ -75,6 +75,11 @@ export class DeployWizardDeploy {
     if (sub === 'marketplace') return this.deployMarketplaceFlow(cluster.id);
   }
 
+  allowControlServer(): Promise<void> {
+    this.state.allowMasterPlacement.set(true);
+    return this.deployApplication();
+  }
+
   private async deployImageFlow(clusterId: string): Promise<void> {
     const f = this.form;
     f.isDeploying.set(true);

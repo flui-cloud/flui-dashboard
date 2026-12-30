@@ -23,6 +23,7 @@ import { DeployEnvHealthCheck } from './deploy-env-health-check';
 import { DeployEnvVars } from './deploy-env-vars';
 import { DeployStepCluster } from './deploy-step-cluster';
 import { DeployStepReview } from './deploy-step-review';
+import { DeployControlServer } from './deploy-control-server';
 import { DeployReviewSource } from './deploy-review-source';
 import { DeployReviewMarketplace } from './deploy-review-marketplace';
 import { DEPLOY_WIZARD_ICONS } from './deploy-wizard-icons';
@@ -60,6 +61,7 @@ export const DEPLOY_WIZARD_STEP_COMPONENTS = [
   DeployStepCluster,
   DeployStepReview,
   DeployReviewSource,
+  DeployControlServer,
   DeployReviewMarketplace,
 ] as const;
 

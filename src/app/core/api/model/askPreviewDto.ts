@@ -18,5 +18,9 @@ export interface AskPreviewDto {
      * Its repository. Needed when the stack has previews set up in more than one.
      */
     repository?: string;
+    /**
+     * For an instance that stopped: a person looked at its data after a release that may have left it half changed, and says it is good. One that needs a check does not go on without it. An agent asks every time before sending it.
+     */
+    dataChecked?: boolean;
 }
 

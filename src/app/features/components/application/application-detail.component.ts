@@ -61,6 +61,8 @@ import {
   buildApplicationSurface,
   presentedContent,
 } from './application-surface';
+import { poll } from '../../../core/state/poll';
+import { ProblemPage } from '../../service/problem-page';
 import { replicaCountsOf } from './replica-counts';
 import { MaskIdPipe } from '../../../shared/pipes/mask-id.pipe';
 
@@ -69,6 +71,8 @@ interface TabItem {
   route: string;
   icon?: string;
 }
+
+const PROBLEMS_AGAIN_MS = 30_000;
 
 @Component({
   selector: 'app-application-detail',
@@ -90,7 +94,7 @@ interface TabItem {
     FlLoadingState,
     FlToast,
   ],
-  providers: [provideIcons({ lucideBell })],
+  providers: [provideIcons({ lucideBell }), ProblemPage],
   templateUrl: './application-detail.component.html',
 })
 export class ApplicationDetailComponent implements OnDestroy {
@@ -105,10 +109,11 @@ export class ApplicationDetailComponent implements OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly currentSurface = inject(CurrentSurfaceService);
 
-  readonly diagnosesCount = computed(() => this.diagnosesService.unresolvedRecent().length);
+  private readonly problems = inject(ProblemPage);
+  readonly problemsCount = computed(() => this.problems.open().length);
 
   readonly advancedTabs: TabItem[] = [
-    { label: 'Diagnoses', route: 'diagnoses', icon: 'lucideShieldAlert' },
+    { label: 'Problems', route: 'problems', icon: 'lucideShieldAlert' },
     { label: 'Debug pods', route: 'debug-pods', icon: 'lucideBug' },
   ];
 
@@ -154,6 +159,7 @@ export class ApplicationDetailComponent implements OnDestroy {
   );
 
   constructor() {
+    poll(() => void this.lookForProblems(), PROBLEMS_AGAIN_MS);
     whenBack(async () => {
       const id = this.routeId();
       if (!id) return;
@@ -197,6 +203,11 @@ export class ApplicationDetailComponent implements OnDestroy {
     });
   }
 
+  private async lookForProblems(): Promise<void> {
+    const id = this.routeId();
+    if (id) await this.problems.load({ kind: 'application', id }, false);
+  }
+
   protected tryAgain(): void {
     const id = this.routeId();
     if (id) void this.loadApplication(id);
@@ -220,9 +231,9 @@ export class ApplicationDetailComponent implements OnDestroy {
       this.monitoringService.startPolling(id);
       this.pollingAppId = id;
       this.runtimeService.loadRuntime(id);
-      this.ws.onDiagnosis(id, (d) => this.diagnosesService.pushRealtime(d));
+      this.ws.onDiagnosis(id, () => void this.lookForProblems());
       this.ws.ensureAppSubscription(id);
-      this.diagnosesService.loadList(id, { limit: 10 });
+      void this.lookForProblems();
     } catch (error: any) {
       if (error?.status !== 404 && error?.status !== 403) {
         this.notReached.set(true);
@@ -299,7 +310,7 @@ export class ApplicationDetailComponent implements OnDestroy {
   protected readonly sections = computed(() =>
     appDetailNav([...this.tabs(), ...this.shownAdvancedTabs()], {
       off: (route) => this.tabOff(route),
-      diagnoses: this.diagnosesCount(),
+      problems: this.problemsCount(),
     }),
   );
 
@@ -358,7 +369,7 @@ export class ApplicationDetailComponent implements OnDestroy {
       application: this.application(),
       runtime: this.runtime(),
       replicaCounts: this.replicaCounts(),
-      diagnosesCount: this.diagnosesCount(),
+      diagnosesCount: this.problemsCount(),
       access: this.access(),
       activeTab: this.activeTab(),
       healthChecks: this.healthChecksService.checks(),

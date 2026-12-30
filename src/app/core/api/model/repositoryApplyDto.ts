@@ -22,5 +22,9 @@ export interface RepositoryApplyDto {
      * Apply only these units (their `render.units[].unitId`). Omitted, every rendered unit is applied. A unit the render skipped can never be named here — there is no manifest for it.
      */
     unitIds?: Array<string>;
+    /**
+     * Let the services these applications declare run on the server that runs Flui when they keep their data on one server. Needed when the cluster has no other server. Remembered on each application. Without it such an apply is refused with NO_WORKER_FOR_DEDICATED_APP.
+     */
+    allowMasterPlacement?: boolean;
 }
 

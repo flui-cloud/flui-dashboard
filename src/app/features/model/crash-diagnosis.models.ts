@@ -33,6 +33,7 @@ export interface CrashEvidence {
   missingResource?: { kind: 'Secret' | 'ConfigMap'; name: string };
   missingEnvVar?: string;
   metric?: { name: string; value: number };
+  asks?: { cpuMillicores: number; memoryMi: number };
 }
 
 export interface SuggestedAction {

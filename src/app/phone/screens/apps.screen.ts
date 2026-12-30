@@ -6,7 +6,7 @@ import { IntroStage } from '../../features/introductions/intro-stage';
 import { StackAccess } from '../../features/stacks/data/stack-access';
 import { IMPORT_STACK_LINK, NEW_STACK_LINK } from '../../features/stacks/data/stack-links';
 import { FlIcon } from '../../ui/primitives/icon';
-import { AppNow, WARNS, listLink } from '../model/condition';
+import { AppNow, listLink, warns } from '../model/condition';
 import { NowStore } from '../model/now.store';
 import { PhoneBar } from '../ui/bar';
 import { PHONE_ICONS } from '../ui/icons';
@@ -17,6 +17,10 @@ const FIRST = ['down', 'slow', 'unwell', 'moving', 'well', 'stopped'];
 function noteOf({ stack }: AppNow, project: string | undefined): string {
   return [stack && `Stack of ${stack.parts.length}`, project].filter(Boolean).join(', ');
 }
+
+/** Of a stack, also which part it is about. */
+const troubleOf = ({ stack, problem, word }: AppNow): string | null =>
+  problem && (stack ? `${problem.subjectName}: ${word}` : word);
 
 @Component({
   selector: 'app-apps-screen',
@@ -71,12 +75,16 @@ function noteOf({ stack }: AppNow, project: string | undefined): string {
               <a
                 class="fa-line fa-line--tall"
                 [routerLink]="app.link"
-                [attr.aria-label]="app.name + ', ' + app.word"
+                [attr.aria-label]="app.name + ', ' + (app.trouble ?? app.word)"
                 data-testid="app"
               >
                 <span class="fa-line__text">
                   <span class="fa-line__name fa-line__name--strong">{{ app.name }}</span>
-                  @if (app.note) {
+                  @if (app.trouble) {
+                    <span class="fa-line__note" [class]="app.warns ? 'fa-warn' : 'fa-bad'">{{
+                      app.trouble
+                    }}</span>
+                  } @else if (app.note) {
                     <span class="fa-line__note">{{ app.note }}</span>
                   }
                 </span>
@@ -91,11 +99,19 @@ function noteOf({ stack }: AppNow, project: string | undefined): string {
                     <fl-icon class="fa-turning" name="lucideLoaderCircle" [size]="20" />
                   }
                   @default {
-                    <span
-                      class="fa-line__value fa-line__value--strong"
-                      [class]="app.warns ? 'fa-warn' : 'fa-bad'"
-                      >{{ app.word }}</span
-                    >
+                    @if (app.problem) {
+                      <fl-icon
+                        [class]="app.warns ? 'fa-warn' : 'fa-bad'"
+                        name="lucideTriangleAlert"
+                        [size]="20"
+                      />
+                    } @else {
+                      <span
+                        class="fa-line__value fa-line__value--strong"
+                        [class]="app.warns ? 'fa-warn' : 'fa-bad'"
+                        >{{ app.word }}</span
+                      >
+                    }
                   }
                 }
               </a>
@@ -176,8 +192,9 @@ export class AppsScreen {
         ...app,
         link: listLink(app),
         note: noteOf(app, app.projectId ? projects.get(app.projectId) : undefined),
+        trouble: troubleOf(app),
         words: [app.name, ...(app.stack?.parts ?? [])].join(' '),
-        warns: WARNS.has(app.condition),
+        warns: warns(app),
       }))
       .filter((a) => !words || `${a.words} ${a.note}`.toLowerCase().includes(words))
       .sort(

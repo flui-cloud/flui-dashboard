@@ -123,7 +123,9 @@ export { BAD_OUTCOMES } from './repo-map-view';
             [disabled]="applyDisabled()"
             [blockedReason]="applyBlockedReason()"
             [expanded]="expandedKeys()"
+            [clusterId]="clusterIdInput().trim()"
             (apply)="apply()"
+            (allowControlServer)="apply(true)"
             (toggled)="toggle($event)"
           />
         }
@@ -420,15 +422,17 @@ export class RepoMapComponent implements OnInit, OnDestroy {
   /** Cuts the Flui branch, commits the rendered manifests, starts the builds. Every unit the
    * render produced goes: narrowing the set is not offered here, and sending `unitIds` we did
    * not let anyone choose would be a choice made on their behalf. */
-  async apply(): Promise<void> {
+  async apply(allowControlServer = false): Promise<void> {
     if (this.applyDisabled()) return;
     const id = this.repositoryId();
     if (!id) return;
-    await this.repoMapService.applyMap(
+    const checked = [
       id,
       this.clusterIdInput().trim(),
       this.branchInput().trim() || undefined,
-    );
+    ] as const;
+    if (allowControlServer) await this.repoMapService.applyMap(...checked, undefined, true);
+    else await this.repoMapService.applyMap(...checked);
   }
 
   toggle(key: string): void {

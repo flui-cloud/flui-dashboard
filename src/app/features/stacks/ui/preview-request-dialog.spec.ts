@@ -11,6 +11,7 @@ describe('asking for the preview of a pull request', () => {
   let ask: jasmine.Spy;
   let close: jasmine.Spy;
   let stack: () => StackDetail | null;
+  let inDoubt: (about: { number: number }) => boolean;
   const element = () => fixture.nativeElement as HTMLElement;
   const button = () => element().querySelector<HTMLButtonElement>('[data-testid="send-preview"]')!;
 
@@ -21,7 +22,7 @@ describe('asking for the preview of a pull request', () => {
       providers: [
         {
           provide: DIALOG_DATA,
-          useValue: { store: { repositories: () => repositories, ask, stack }, about },
+          useValue: { store: { repositories: () => repositories, ask, stack, inDoubt }, about },
         },
         { provide: DialogRef, useValue: { close } },
       ],
@@ -37,7 +38,34 @@ describe('asking for the preview of a pull request', () => {
     fixture.detectChanges();
   }
 
-  beforeEach(() => (stack = () => testStack()));
+  beforeEach(() => {
+    stack = () => testStack();
+    inDoubt = () => false;
+  });
+
+  it('asks whoever wants one with data in doubt whether that is good, for that one alone', async () => {
+    inDoubt = ({ number }) => number === 7;
+    render(['acme/api'], { repository: 'acme/api', number: 7 });
+    const box = () => element().querySelector<HTMLInputElement>('[data-testid="data-checked"]');
+    expect(button().textContent).toContain('Run the last commit');
+    expect(button().disabled).toBeTrue();
+    element()
+      .querySelector('input')!
+      .dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    expect(ask).not.toHaveBeenCalled();
+    box()!.click();
+    fixture.detectChanges();
+    expect(button().disabled).toBeFalse();
+    write('8');
+    expect(box()).toBeNull();
+    write('7');
+    expect(box()!.checked).toBeFalse();
+    box()!.click();
+    fixture.detectChanges();
+    button().click();
+    await answered(fixture);
+    expect(ask).toHaveBeenCalledOnceWith(7, undefined, true);
+  });
 
   it('says that anybody will be able to open it where the stack has it so', () => {
     const said = () => element().querySelector('[data-testid="preview-opens"]')?.textContent;
@@ -59,7 +87,7 @@ describe('asking for the preview of a pull request', () => {
     button().click();
     await answered(fixture);
     expect(element().querySelector('select')).toBeNull();
-    expect(ask).toHaveBeenCalledOnceWith(12, undefined);
+    expect(ask).toHaveBeenCalledOnceWith(12, undefined, false);
     expect(close).toHaveBeenCalled();
   });
 
@@ -68,7 +96,7 @@ describe('asking for the preview of a pull request', () => {
     expect(element().querySelector('select')?.value).toBe('acme/web');
     button().click();
     await answered(fixture);
-    expect(ask).toHaveBeenCalledOnceWith(7, 'acme/web');
+    expect(ask).toHaveBeenCalledOnceWith(7, 'acme/web', false);
   });
 
   it('stays open with the reason', async () => {

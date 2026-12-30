@@ -1,9 +1,11 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { provideIcons } from '@ng-icons/core';
 import {
   lucideBell,
   lucideBellOff,
   lucideBellRing,
+  lucideMail,
   lucideShare,
   lucideSmartphone,
   lucideSquarePlus,
@@ -31,12 +33,13 @@ const LOOK: Record<PushStatus, { icon: string; note: string; tone: string }> = {
 /** The app on the home screen, and being told when something needs the person. */
 @Component({
   selector: 'app-this-device',
-  imports: [FlAlert, FlPanel, FlButton, FlIcon, FlSegmented],
+  imports: [RouterLink, FlAlert, FlPanel, FlButton, FlIcon, FlSegmented],
   providers: [
     provideIcons({
       lucideBell,
       lucideBellOff,
       lucideBellRing,
+      lucideMail,
       lucideShare,
       lucideSmartphone,
       lucideSquarePlus,
@@ -171,6 +174,13 @@ const LOOK: Record<PushStatus, { icon: string; note: string; tone: string }> = {
           </li>
         }
       </ul>
+    </fl-panel>
+    <fl-panel title="Emails" [flush]="true">
+      <div class="fl-device" data-testid="emails">
+        <span class="fl-device__icon"><fl-icon name="lucideMail" [size]="20" /></span>
+        <span class="fl-device__text">What Flui emails you about</span>
+        <a flButton routerLink="/account/emails">Choose</a>
+      </div>
     </fl-panel>
     @if (chosen.chosen().length) {
       <fl-panel title="Notifications by app and project" [flush]="true">

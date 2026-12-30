@@ -5,6 +5,8 @@ import { FlPanel } from '../../../ui/patterns/panel';
 import { FlButton } from '../../../ui/primitives/button';
 import { FlStatus } from '../../../ui/primitives/status';
 import { InstancePageStore } from '../data/instance-page.store';
+import { InstancePullRequest } from '../data/instance-pull-request.store';
+import { shortCommit } from '../data/previews-view';
 import { isPreparing, moment, stateView } from '../data/instance-view';
 import { needsDataRole } from '../data/real-data';
 import { CopyProgress } from './copy-progress';
@@ -126,9 +128,15 @@ import { WaitingBackups } from './waiting-backups';
       </fl-alert>
     }
     @if (instance.state === 'needs_check') {
-      <fl-alert tone="warning" title="Its data needs a check" data-testid="instance-needs-check">
-        <app-said [text]="reason() || 'A release may have left its data half changed.'" />
-      </fl-alert>
+      @if (building(); as commit) {
+        <fl-alert [title]="'Commit ' + commit + ' is being built'" data-testid="commit-building">
+          It runs on this data once it is ready, in a few minutes.
+        </fl-alert>
+      } @else {
+        <fl-alert tone="warning" title="Its data needs a check" data-testid="instance-needs-check">
+          <app-said [text]="reason() || 'A release may have left its data half changed.'" />
+        </fl-alert>
+      }
       @if (store.mayRetry()) {
         <app-instance-data-choices />
       }
@@ -196,6 +204,10 @@ export class InstanceState {
   protected readonly store = inject(InstancePageStore);
   protected readonly dialogs = inject(InstanceDialogs);
   readonly again = output<void>();
+  private readonly pullRequest = inject(InstancePullRequest);
+  protected readonly building = computed(() =>
+    this.pullRequest.building() ? shortCommit(this.pullRequest.now()!.commit) : null,
+  );
   protected readonly needsRole = needsDataRole('Copying its data again');
   protected readonly preparing = computed(() => isPreparing(this.store.instance()!.state));
   /** One that wakes up was prepared long ago: it only starts again. */

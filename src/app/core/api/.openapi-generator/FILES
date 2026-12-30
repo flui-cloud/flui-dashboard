@@ -77,6 +77,7 @@ api/objectStoreShare.service.ts
 api/observability.service.ts
 api/operatingContext.service.ts
 api/platformUpdates.service.ts
+api/problems.service.ts
 api/projects.service.ts
 api/providerConnections.service.ts
 api/providerFirewalls.service.ts
@@ -292,6 +293,7 @@ model/changePasswordDto.ts
 model/chatCompletionRequestDto.ts
 model/chatMessageDto.ts
 model/checkSystemHostnamesDto.ts
+model/chooseEmailDto.ts
 model/chosenDataDto.ts
 model/citedStringDto.ts
 model/cleanupBuildNamespaceDto.ts
@@ -488,6 +490,8 @@ model/egressFailureDto.ts
 model/egressPolicyChangeDto.ts
 model/egressPolicyDto.ts
 model/egressPortDto.ts
+model/emailChoicesDto.ts
+model/emailTopicDto.ts
 model/enableFluiRegistryDto.ts
 model/enableProviderDto.ts
 model/endpointSyncDto.ts
@@ -737,6 +741,8 @@ model/previewWorkflowDoneDto.ts
 model/previousControlDto.ts
 model/priceDetailDto.ts
 model/pricingResponseDto.ts
+model/problemDto.ts
+model/problemsDto.ts
 model/projectInstanceLimitsDto.ts
 model/promoteApplicationDto.ts
 model/promotedFromDto.ts

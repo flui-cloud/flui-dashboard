@@ -129,11 +129,13 @@ export class PreviewRequests {
       key: `${pr.repository} #${pr.number}`,
       url: pullRequestUrl(pr),
       fork: pr.fork,
-      status: pullRequestState(pr),
+      status: pullRequestState(pr, this.store.inDoubt(pr)),
       commit: shortCommit(pr.commit),
       goes: pr.goesAwayAt ? `Goes away ${timeLeft(pr.goesAwayAt)}` : '',
       goesOn: pr.goesAwayAt ? moment(pr.goesAwayAt) : '',
-      again: this.store.repositories().includes(pr.repository) ? askAgain(pr) : null,
+      again: this.store.repositories().includes(pr.repository)
+        ? askAgain(pr, this.store.inDoubt(pr))
+        : null,
     })),
   );
   protected readonly none = computed(() => {
