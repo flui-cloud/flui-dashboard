@@ -31,6 +31,10 @@ export interface ForkPreviewsPlanDto {
      */
     doesNotProtect: Array<string>;
     /**
+     * What somebody has to see to for an instance to be made: a setting of GitHub, or what asks people to sign in on that cluster.
+     */
+    needs: Array<string>;
+    /**
      * What Flui found on that cluster and such code could get to: other applications, the key of a provider. Also what stays behind when this changes the cluster.
      */
     found: Array<string>;

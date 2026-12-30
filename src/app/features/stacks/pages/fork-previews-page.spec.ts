@@ -23,6 +23,7 @@ const PLAN: ForksPlan = {
   blocked: [],
   protects: ['No value of the stack is given to them.'],
   doesNotProtect: ['A flaw of the system they share.', 'What they send out.'],
+  needs: ['Turn on a setting of GitHub. It is off by default.'],
   found: ['The application billing runs there.'],
 };
 const FORKS = { clusterId: 'c2', by: 'ada', at: '2026-12-27T10:00:00Z' };
@@ -156,6 +157,7 @@ describe('allowing pull requests from forks', () => {
         'What Flui does not protect from (2)',
     );
     expect(inView(byId('forks-found'))).toBe('The application billing runs there.');
+    expect(inView(byId('forks-needs'))).toBe('Turn on a setting of GitHub. Details');
     expect(byId('forks-moved')).toBeNull();
     expect(inView(element())).toContain('in my name, knowing it could reach the rest');
     expect(byId('save-forks').disabled).toBeTrue();
