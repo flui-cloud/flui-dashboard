@@ -4,9 +4,10 @@ import { monitorItems } from '../../layout/console/phone-nav';
 import { ConsoleNav } from '../../layout/console/console-nav';
 import { ClusterService } from '../../features/service/cluster.service';
 import { memoryLevel } from '../../features/model/installation-now.models';
+import { problemsLink } from '../../features/model/problem.models';
 import { FlIcon } from '../../ui/primitives/icon';
 import { clustersNow } from '../model/clusters-now';
-import { appLink, serverLink } from '../model/condition';
+import { serverLink } from '../model/condition';
 import { NowStore } from '../model/now.store';
 import { sayDuration, timesUsual } from '../model/usual';
 import { PhoneBar } from '../ui/bar';
@@ -51,11 +52,21 @@ import { PhoneWaiting } from '../ui/waiting';
           } @else {
             <a class="fa-card" [routerLink]="app.link" data-testid="trouble">
               <span class="fa-line__name fa-line__name--strong">{{ app.name }}</span>
-              <span class="fa-figure" [class]="app.warns ? 'fa-warn' : 'fa-bad'">{{
-                app.word
-              }}</span>
+              <span
+                [class]="
+                  (app.problem ? 'fa-card__title' : 'fa-figure') +
+                  (app.warns ? ' fa-warn' : ' fa-bad')
+                "
+                >{{ app.word }}</span
+              >
             </a>
           }
+        }
+        @for (problem of now.elsewhere(); track problem.id) {
+          <a class="fa-card" [routerLink]="link(problem)" data-testid="trouble">
+            <span class="fa-line__name fa-line__name--strong">{{ problem.subjectName }}</span>
+            <span class="fa-card__title fa-bad">{{ problem.short }}</span>
+          </a>
         }
 
         @if (now.apps().length) {
@@ -128,6 +139,7 @@ export class MonitorScreen {
   protected readonly now = inject(NowStore);
   private readonly nav = inject(ConsoleNav);
   private readonly clusterList = inject(ClusterService);
+  protected readonly link = problemsLink;
 
   protected readonly clusters = computed(() =>
     monitorItems(this.nav.sections()).some((i) => i.id === 'clusters')
@@ -141,7 +153,6 @@ export class MonitorScreen {
       const times = slowness && timesUsual(slowness.seconds, slowness.usual);
       return {
         ...app,
-        link: appLink(app.id),
         speed: slowness && sayDuration(slowness.seconds),
         times: times ? `${times} times slower than usual` : 'Slower than usual',
       };

@@ -236,6 +236,12 @@ export const routes: Routes = [
         title: 'Account - flui.cloud',
       },
       {
+        path: 'account/emails',
+        loadComponent: () =>
+          import('./features/components/account/emails.component').then((m) => m.EmailsComponent),
+        title: 'Emails - flui.cloud',
+      },
+      {
         path: 'settings',
         loadComponent: () =>
           import('./features/components/settings/settings.component').then(

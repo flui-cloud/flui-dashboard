@@ -174,12 +174,14 @@ export const appsRoutes: Routes = [
               ),
           },
           {
-            path: 'diagnoses',
+            path: 'problems',
+            data: { problemsOf: 'application' },
             loadComponent: () =>
-              import('./features/components/application/crash-diagnoses/app-diagnoses-tab.component').then(
-                (m) => m.AppDiagnosesTabComponent,
+              import('./features/components/problems/problems-tab.component').then(
+                (m) => m.ProblemsTabComponent,
               ),
           },
+          { path: 'diagnoses', redirectTo: 'problems', pathMatch: 'full' },
           {
             path: 'debug-pods',
             loadComponent: () =>

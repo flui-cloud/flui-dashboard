@@ -223,8 +223,8 @@ export class NotificationService implements OnDestroy {
         title: `${prefix}${e.title}`,
         body,
         link: {
-          label: 'Open diagnosis',
-          route: `/apps/applications/${e.applicationId}/diagnoses`,
+          label: 'See the problem',
+          route: `/apps/applications/${e.applicationId}/problems`,
         },
         type: notificationType,
         source: 'websocket',

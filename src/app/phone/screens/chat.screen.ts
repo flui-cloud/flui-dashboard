@@ -172,6 +172,15 @@ const FOLLOWED_PX = 60;
         }
         @if (chat.error(); as said) {
           <p class="fa-note" role="alert">{{ said }}</p>
+          @if (about(); as t) {
+            <a
+              class="fa-btn fa-btn--soft"
+              style="align-self: flex-start"
+              [routerLink]="t.link"
+              data-testid="instead"
+              >{{ t.act }}</a
+            >
+          }
         }
         @if (!chat.loading() && !chat.sending() && !chat.pendingActions().length) {
           <app-assistant-claude-code [messages]="chat.displayMessages()" />
@@ -195,15 +204,19 @@ const FOLLOWED_PX = 60;
             {{ now.headline().first }} <span class="fa-muted">{{ now.headline().rest }}</span>
           </h1>
           @if (trouble(); as t) {
-            @if (models.ready()) {
-              <button type="button" class="fa-btn" (click)="say(t.question)" data-testid="what">
-                {{ now.headline().act }}
-              </button>
-            } @else {
-              <a class="fa-btn" [routerLink]="t.link" data-testid="look">{{
-                t.app?.slowness ? 'See the chart' : 'Take a look'
-              }}</a>
-            }
+            <div class="fa-home__acts">
+              <a class="fa-btn" [routerLink]="t.link" data-testid="look">{{ t.act }}</a>
+              @if (models.ready()) {
+                <button
+                  type="button"
+                  class="fa-btn fa-btn--soft"
+                  (click)="say(t.question)"
+                  data-testid="what"
+                >
+                  Ask Flui
+                </button>
+              }
+            </div>
           }
         }
       </div>
@@ -281,6 +294,14 @@ export class ChatScreen implements OnDestroy {
       !!this.chat.error(),
   );
   protected readonly trouble = computed(() => this.now.troubles()[0] ?? null);
+  /** What the last question was about, for when no model answers it. */
+  protected readonly about = computed(() => {
+    const said = this.chat
+      .messages()
+      .filter((m) => m.role === 'user')
+      .at(-1)?.content;
+    return this.now.troubles().find((t) => t.question === said) ?? null;
+  });
   protected readonly kept = computed(() =>
     this.chat.conversations().filter((c) => c.lastUsedAt || c.messages.length || c.waiting),
   );

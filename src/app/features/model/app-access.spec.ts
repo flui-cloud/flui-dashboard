@@ -43,7 +43,7 @@ describe('app access summary', () => {
     const access = accessOf({
       access: { tabs: ['overview', 'logs'], readOnly: false, showcase: false },
     });
-    expect(allowsTab(access, 'diagnoses')).toBe(true);
+    expect(allowsTab(access, 'problems')).toBe(true);
     expect(allowsTab(access, 'debug-pods')).toBe(true);
   });
 

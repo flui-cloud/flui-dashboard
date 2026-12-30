@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { IntroHelp } from '../../features/introductions/intro-help';
 import { IntroStage } from '../../features/introductions/intro-stage';
 import { FlIcon } from '../../ui/primitives/icon';
-import { WARNS, appLink } from '../model/condition';
+import { appLink, warns } from '../model/condition';
 import { NowStore } from '../model/now.store';
 import { PhoneBar } from '../ui/bar';
 import { PHONE_ICONS } from '../ui/icons';
@@ -70,7 +70,11 @@ const FIRST = ['down', 'slow', 'unwell', 'moving', 'well', 'stopped'];
               >
                 <span class="fa-line__text">
                   <span class="fa-line__name fa-line__name--strong">{{ app.name }}</span>
-                  @if (app.project) {
+                  @if (app.problem) {
+                    <span class="fa-line__note" [class]="app.warns ? 'fa-warn' : 'fa-bad'">{{
+                      app.word
+                    }}</span>
+                  } @else if (app.project) {
                     <span class="fa-line__note">{{ app.project }}</span>
                   }
                 </span>
@@ -85,11 +89,19 @@ const FIRST = ['down', 'slow', 'unwell', 'moving', 'well', 'stopped'];
                     <fl-icon class="fa-turning" name="lucideLoaderCircle" [size]="20" />
                   }
                   @default {
-                    <span
-                      class="fa-line__value fa-line__value--strong"
-                      [class]="app.warns ? 'fa-warn' : 'fa-bad'"
-                      >{{ app.word }}</span
-                    >
+                    @if (app.problem) {
+                      <fl-icon
+                        [class]="app.warns ? 'fa-warn' : 'fa-bad'"
+                        name="lucideTriangleAlert"
+                        [size]="20"
+                      />
+                    } @else {
+                      <span
+                        class="fa-line__value fa-line__value--strong"
+                        [class]="app.warns ? 'fa-warn' : 'fa-bad'"
+                        >{{ app.word }}</span
+                      >
+                    }
                   }
                 }
               </a>
@@ -136,7 +148,7 @@ export class AppsScreen {
         ...app,
         link: appLink(app.id),
         project: app.projectId ? projects.get(app.projectId) : undefined,
-        warns: WARNS.has(app.condition),
+        warns: warns(app),
       }))
       .filter((a) => !words || `${a.name} ${a.project ?? ''}`.toLowerCase().includes(words))
       .sort(

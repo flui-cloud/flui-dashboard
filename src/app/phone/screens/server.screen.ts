@@ -6,10 +6,11 @@ import { ApplicationMetricsService } from '../../core/api/api/applicationMetrics
 import { ClusterMetricsLogsService } from '../../core/api/api/clusterMetricsLogs.service';
 import { ServerMetricsHistoryDto } from '../../core/api/model/serverMetricsHistoryDto';
 import { poll } from '../../core/state/poll';
+import { ProblemPage } from '../../features/service/problem-page';
 import { ToastService } from '../../shared/services/toast.service';
 import { FlIcon } from '../../ui/primitives/icon';
 import { ChatStarter } from '../../features/service/chat-starter';
-import { appLink } from '../model/condition';
+import { appLink, serverLink } from '../model/condition';
 import { NowStore } from '../model/now.store';
 import { sayPercent } from '../model/usual';
 import { sayGigabytes } from '../model/words';
@@ -31,7 +32,7 @@ const MEASURES = [
 @Component({
   selector: 'app-server-screen',
   imports: [PhoneWaiting, RouterLink, FlIcon, PhoneBar, PhoneReading],
-  providers: [PHONE_ICONS],
+  providers: [PHONE_ICONS, ProblemPage],
   host: { class: 'fa-screen' },
   template: `
     <app-bar [title]="name()" back="/monitor" />
@@ -51,8 +52,28 @@ const MEASURES = [
       } @else {
         <app-waiting like="reading" />
       }
-      @if (users().length) {
+      @if (users().length || page.state() === 'here') {
         <ul class="fa-list" style="padding: 14px 24px 12px">
+          @if (page.state() === 'here') {
+            <li>
+              <a class="fa-line" [routerLink]="problems()" data-testid="problems">
+                <span class="fa-line__text">
+                  <span>Problems</span>
+                  @if (page.open()[0]; as first) {
+                    <span
+                      class="fa-line__note"
+                      [class]="first.severity === 'critical' ? 'fa-bad' : 'fa-warn'"
+                      >{{ first.short }}</span
+                    >
+                  }
+                </span>
+                @if (!page.open().length) {
+                  <span class="fa-line__value">None</span>
+                }
+                <fl-icon name="lucideChevronRight" [size]="18" />
+              </a>
+            </li>
+          }
           @for (app of users(); track app.id) {
             <li>
               <a class="fa-line" [routerLink]="app.link" data-testid="user">
@@ -82,6 +103,7 @@ export class ServerScreen {
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
   protected readonly chat = inject(ChatStarter);
+  protected readonly page = inject(ProblemPage);
   private readonly params = toSignal(
     inject(ActivatedRoute).paramMap.pipe(
       map((p) => ({ cluster: p.get('cluster') ?? '', name: p.get('name') ?? '' })),
@@ -92,6 +114,9 @@ export class ServerScreen {
   protected readonly day = DAY_MS;
   protected readonly name = computed(() => this.params().name);
   protected readonly cluster = computed(() => this.params().cluster);
+  protected readonly problems = computed(
+    () => `${serverLink({ clusterId: this.cluster(), node: this.name() })}/problems`,
+  );
   protected readonly ready = signal(false);
   protected readonly unread = signal(false);
   private readonly reporting = signal<readonly ServerMetricsHistoryDto[]>([]);
@@ -149,6 +174,7 @@ export class ServerScreen {
   protected async load(): Promise<void> {
     const end = Date.now();
     const cluster = this.cluster();
+    void this.page.load({ kind: 'server', cluster, name: this.name() }, false);
     const [history, apps] = await Promise.allSettled([
       firstValueFrom(
         this.history.serverMetricsControllerGetClusterMetricsHistory(
@@ -174,7 +200,11 @@ export class ServerScreen {
   }
 
   protected ask(): void {
-    if (!this.chat.start(`How is the server ${this.name()} doing?`)) {
+    const problem = this.page.open()[0];
+    const question = problem
+      ? `${problem.title}. What should I do?`
+      : `How is the server ${this.name()} doing?`;
+    if (!this.chat.start(question)) {
       this.toast.showInfo('Flui is still answering. Ask again in a moment.');
       return;
     }

@@ -9,6 +9,7 @@ export interface ClusterSection {
 export const CLUSTER_SECTIONS: readonly ClusterSection[] = [
   { label: 'Overview', route: 'overview' },
   { label: 'Monitoring', route: 'monitoring' },
+  { label: 'Problems', route: 'problems', reads: '/problems' },
   { label: 'Nodes', route: 'nodes' },
   {
     label: 'High availability',
@@ -35,6 +36,7 @@ export const CLUSTER_SECTIONS: readonly ClusterSection[] = [
 
 const GROUP_OF: Record<string, string> = {
   monitoring: 'Operate',
+  problems: 'Operate',
   nodes: 'Operate',
   availability: 'Operate',
   scaling: 'Capacity',

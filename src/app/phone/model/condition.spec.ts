@@ -1,5 +1,6 @@
 import { AppGroupView } from '../../features/model/application.models';
 import { NodeNow } from '../../features/model/installation-now.models';
+import { Problem } from '../../features/model/problem.models';
 import { NeedsYouItem } from '../../features/service/fleet.service';
 import { Slowness, appNow, headlineOf, serverLink, troublesOf } from './condition';
 
@@ -22,6 +23,20 @@ const node = (name: string, memoryPercent: number): NodeNow =>
 
 const need = (over: Partial<NeedsYouItem>): NeedsYouItem =>
   ({ id: 'n', kind: 'x', level: 'warning', title: 'Set up GitHub.', ...over }) as NeedsYouItem;
+
+const problem = (over: Partial<Problem>): Problem =>
+  ({
+    id: 'p1',
+    subjectKind: 'application',
+    subjectId: 'web-1',
+    subjectName: 'web',
+    cause: 'no_room',
+    title: 'web is waiting for a server with room',
+    short: 'Waiting for a server with room',
+    severity: 'critical',
+    endedAt: null,
+    ...over,
+  }) as Problem;
 
 describe('how everything is', () => {
   it('calls slow only an application that otherwise runs', () => {
@@ -57,8 +72,68 @@ describe('how everything is', () => {
       first: 'Your apps are fine.',
       rest: 'None is running now.',
     });
-    expect(headlineOf([down], 3).act).toBe('See what happened');
-    expect(headlineOf(other, 3).act).toBe('Take a look');
+    expect(down.act).toBe('See the problem');
+    expect(late.act).toBe('See the chart');
+    expect(other[0].act).toBe('Take a look');
+  });
+
+  it('says why, when Flui knows', () => {
+    const app = appNow(group('web', 'degraded'), new Map(), [problem({})]);
+    expect(app.word).toBe('Waiting for a server with room');
+    const [trouble] = troublesOf([app], [], []);
+    expect(trouble.says).toBe('web is waiting for a server with room.');
+    expect(trouble.question).toBe('web is waiting for a server with room. What should I do?');
+    expect(trouble.link).toBe('/apps/applications/web-1/problems');
+  });
+
+  it('does not blame what an app survives, nor what is over, nor another app', () => {
+    for (const other of [
+      problem({ cause: 'memory_high', severity: 'warning' }),
+      problem({ endedAt: '2026-12-29T10:00:00Z' }),
+      problem({ subjectId: 'api-1' }),
+    ]) {
+      const app = appNow(group('web', 'degraded'), new Map(), [other]);
+      expect(app.word).toBe('Struggling');
+      expect(app.problem).toBeNull();
+    }
+  });
+
+  it('calls a running app unwell only for something grave', () => {
+    const grave = problem({ cause: 'errors', short: 'Answers with errors' });
+    expect(appNow(group('web', 'running'), new Map(), [grave]).condition).toBe('unwell');
+    const light = problem({ cause: 'errors', severity: 'warning' });
+    expect(appNow(group('web', 'running'), new Map(), [light]).condition).toBe('well');
+    expect(appNow(group('web', 'stopped'), new Map(), [grave]).problem).toBeNull();
+  });
+
+  it('gives an app that was just created a moment', () => {
+    const at = Date.parse('2026-12-29T10:00:00Z');
+    const made = { ...group('web', 'degraded'), createdAt: '2026-12-29T09:59:00Z' };
+    const early = appNow(made, new Map(), [], at);
+    expect([early.condition, early.word]).toEqual(['moving', 'Starting']);
+    expect(troublesOf([early], [], [])).toEqual([]);
+    expect(appNow(made, new Map(), [], at + 600_000).condition).toBe('unwell');
+    expect(appNow(made, new Map(), [problem({})], at).condition).toBe('unwell');
+  });
+
+  it('knows the wait for room also without a diagnosis', () => {
+    const [trouble] = troublesOf([now('web', 'waiting_for_room')], [], []);
+    expect(trouble.says).toBe('web is waiting for a server with room.');
+  });
+
+  it('says once what is wrong with a server', () => {
+    const full = problem({
+      subjectKind: 'server',
+      subjectId: null,
+      subjectName: 'worker-1',
+      clusterId: 'c1',
+      cause: 'server_memory',
+      title: 'worker-1 is almost out of memory',
+    });
+    const troubles = troublesOf([], [node('worker-1', 97)], [], [full]);
+    expect(troubles.map((t) => [t.says, t.link])).toEqual([
+      ['worker-1 is almost out of memory.', '/monitor/servers/c1/worker-1/problems'],
+    ]);
   });
 
   it('keeps the name of a server whole in its address', () => {

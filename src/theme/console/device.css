@@ -5,6 +5,9 @@
   gap: var(--fl-space-3);
   padding: 12px var(--fl-space-4);
 }
+.fl-device[data-asked] {
+  background: var(--fl-accent-soft);
+}
 .fl-device__icon {
   display: grid;
   place-items: center;

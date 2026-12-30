@@ -17,6 +17,9 @@ describe('what the search knows of the person', () => {
   it('offers no phone to a visitor, and the account once', () => {
     expect(personalEntries([], true).map((e) => e.link)).toEqual(['/account']);
     const listed = [{ link: '/account' } as PaletteEntry];
-    expect(personalEntries(listed, false).map((e) => e.link)).toEqual([PHONE_LINK]);
+    expect(personalEntries(listed, false).map((e) => e.link)).toEqual([
+      PHONE_LINK,
+      '/account/emails',
+    ]);
   });
 });
