@@ -19,13 +19,14 @@ import { sayDay } from '../model/words';
 import { PhoneBar } from '../ui/bar';
 import { PHONE_ICONS } from '../ui/icons';
 import { PhoneReading, Reading } from '../ui/reading';
+import { PhoneWaiting } from '../ui/waiting';
 
 const LOOK_AGAIN_MS = 60_000;
 const GOING = new Set(['running', 'degraded']);
 
 @Component({
   selector: 'app-app-screen',
-  imports: [RouterLink, FlIcon, PhoneBar, PhoneReading],
+  imports: [PhoneWaiting, RouterLink, FlIcon, PhoneBar, PhoneReading],
   providers: [PHONE_ICONS, AppMeasures],
   host: { class: 'fa-screen' },
   template: `
@@ -44,7 +45,7 @@ const GOING = new Set(['running', 'degraded']);
             }
           </div>
           @if (going() && !measures.ready()) {
-            <span class="fa-wait" style="height: 230px; margin: 0 24px"></span>
+            <span class="fa-wait fa-wait--chart" role="status" aria-label="Loading"></span>
           }
         }
         <ul class="fa-list" style="padding: 14px 24px 12px">
@@ -90,8 +91,7 @@ const GOING = new Set(['running', 'degraded']);
           <button type="button" class="fa-btn" (click)="load()">Try again</button>
         </div>
       } @else {
-        <span class="fa-wait" style="width: 160px; height: 60px; margin: 16px 24px"></span>
-        <span class="fa-wait" style="height: 230px; margin: 12px 24px"></span>
+        <app-waiting like="reading" />
       }
     </div>
     @if (app(); as app) {

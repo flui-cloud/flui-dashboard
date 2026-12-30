@@ -12,10 +12,11 @@ import { sayDuration, timesUsual } from '../model/usual';
 import { PhoneBar } from '../ui/bar';
 import { PhoneChart } from '../ui/chart';
 import { PHONE_ICONS } from '../ui/icons';
+import { PhoneWaiting } from '../ui/waiting';
 
 @Component({
   selector: 'app-monitor-screen',
-  imports: [RouterLink, FlIcon, PhoneBar, PhoneChart],
+  imports: [PhoneWaiting, RouterLink, FlIcon, PhoneBar, PhoneChart],
   providers: [PHONE_ICONS],
   host: { class: 'fa-screen fa-screen--ground' },
   template: `
@@ -30,9 +31,7 @@ import { PHONE_ICONS } from '../ui/icons';
           <button type="button" class="fa-btn" (click)="now.load()">Try again</button>
         </div>
       } @else if (!now.ready()) {
-        <span class="fa-wait" style="height: 236px; border-radius: 28px"></span>
-        <span class="fa-wait" style="height: 68px; border-radius: 24px"></span>
-        <span class="fa-wait" style="height: 196px; border-radius: 28px"></span>
+        <app-waiting like="cards" />
       } @else {
         @if (now.known() === 'partly') {
           <p class="fa-note" role="status" data-testid="partly">

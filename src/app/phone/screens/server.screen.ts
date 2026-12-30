@@ -16,6 +16,7 @@ import { sayGigabytes } from '../model/words';
 import { PhoneBar } from '../ui/bar';
 import { PHONE_ICONS } from '../ui/icons';
 import { PhoneReading, Reading } from '../ui/reading';
+import { PhoneWaiting } from '../ui/waiting';
 
 const DAY_MS = 24 * 60 * 60_000;
 const LOOK_AGAIN_MS = 60_000;
@@ -29,7 +30,7 @@ const MEASURES = [
 
 @Component({
   selector: 'app-server-screen',
-  imports: [RouterLink, FlIcon, PhoneBar, PhoneReading],
+  imports: [PhoneWaiting, RouterLink, FlIcon, PhoneBar, PhoneReading],
   providers: [PHONE_ICONS],
   host: { class: 'fa-screen' },
   template: `
@@ -48,8 +49,7 @@ const MEASURES = [
           <button type="button" class="fa-btn fa-btn--soft" (click)="load()">Try again</button>
         </div>
       } @else {
-        <span class="fa-wait" style="width: 160px; height: 60px; margin: 16px 24px"></span>
-        <span class="fa-wait" style="height: 230px; margin: 12px 24px"></span>
+        <app-waiting like="reading" />
       }
       @if (users().length) {
         <ul class="fa-list" style="padding: 14px 24px 12px">

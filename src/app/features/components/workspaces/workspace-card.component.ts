@@ -11,7 +11,7 @@ import { WORKSPACE_ICONS } from './workspace-icons';
   selector: 'app-workspace-card',
   imports: [RouterLink, FlButton, FlIcon],
   providers: [WORKSPACE_ICONS],
-  host: { class: 'fl-card', 'data-testid': 'workspace' },
+  host: { class: 'fl-card', '[class.fl-card--own]': 'own()', 'data-testid': 'workspace' },
   template: `
     <div class="fl-card__top">
       <span class="fl-disc fl-disc--{{ state().tone }}">
@@ -56,15 +56,7 @@ import { WORKSPACE_ICONS } from './workspace-icons';
     }
 
     @if (!workspace().blocked && workspace().status !== 'deleting') {
-      <div class="flex gap-2">
-        <a
-          flButton="primary"
-          class="fl-btn--touch flex-1"
-          [routerLink]="['/workspaces', workspace().id, 'terminal']"
-          data-testid="open"
-        >
-          <fl-icon name="lucideSquareTerminal" />Open
-        </a>
+      <div class="fl-card__acts">
         @if (workspace().status === 'running') {
           <button
             flButton
@@ -73,12 +65,21 @@ import { WORKSPACE_ICONS } from './workspace-icons';
             [iconOnly]="true"
             [disabled]="busy()"
             [attr.aria-label]="'Turn off ' + workspace().name"
+            title="Turn off"
             (click)="off.emit()"
             data-testid="off"
           >
             <fl-icon name="lucidePower" [size]="18" />
           </button>
         }
+        <a
+          flButton="primary"
+          class="fl-btn--touch"
+          [routerLink]="['/workspaces', workspace().id, 'terminal']"
+          data-testid="open"
+        >
+          <fl-icon name="lucideSquareTerminal" />Open
+        </a>
       </div>
     }
   `,

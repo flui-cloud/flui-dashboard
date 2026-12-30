@@ -8,12 +8,13 @@ import { WARNS, appLink } from '../model/condition';
 import { NowStore } from '../model/now.store';
 import { PhoneBar } from '../ui/bar';
 import { PHONE_ICONS } from '../ui/icons';
+import { PhoneWaiting } from '../ui/waiting';
 
 const FIRST = ['down', 'slow', 'unwell', 'moving', 'well', 'stopped'];
 
 @Component({
   selector: 'app-apps-screen',
-  imports: [NgTemplateOutlet, RouterLink, FlIcon, IntroHelp, IntroStage, PhoneBar],
+  imports: [PhoneWaiting, NgTemplateOutlet, RouterLink, FlIcon, IntroHelp, IntroStage, PhoneBar],
   providers: [PHONE_ICONS],
   host: { class: 'fa-screen' },
   template: `
@@ -56,9 +57,7 @@ const FIRST = ['down', 'slow', 'unwell', 'moving', 'well', 'stopped'];
           <button type="button" class="fa-btn" (click)="now.load()">Try again</button>
         </div>
       } @else if (!now.ready()) {
-        @for (n of [1, 2, 3, 4]; track n) {
-          <span class="fa-wait" style="height: 44px; margin: 14px 0"></span>
-        }
+        <app-waiting [rows]="6" [tall]="true" />
       } @else if (shown().length) {
         <ul class="fa-list">
           @for (app of shown(); track app.id) {

@@ -105,7 +105,9 @@ const STATUS_FILTERS = [
       <app-intro-stage section="clusters" [action]="first" [tools]="again" />
     } @else {
       <div class="fl-page">
-        <fl-page-header [title]="'Clusters (' + allClusters().length + ')'">
+        <fl-page-header
+          [title]="allClusters().length ? 'Clusters (' + allClusters().length + ')' : 'Clusters'"
+        >
           <app-intro-help headerStatus section="clusters" [action]="first" />
           <span headerMeta>Kubernetes clusters across your providers</span>
           <ng-container headerActions>

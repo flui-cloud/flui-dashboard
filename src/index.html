@@ -15,27 +15,41 @@
     <style>
       .opening {
         position: fixed;
-        inset: 40% 0 auto;
+        inset: 0;
         margin: 0;
-        text-align: center;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
         font:
           500 15px/1.5 'IBM Plex Sans',
           system-ui,
           sans-serif;
         color: #5b6472;
         opacity: 0;
-        animation: opening 0s 1.5s forwards;
+        animation: opening 0.2s 0.4s forwards;
       }
       @keyframes opening {
         to {
           opacity: 1;
         }
       }
+      .opening img {
+        animation: opening-mark 0.9s ease-in-out infinite alternate;
+      }
+      @keyframes opening-mark {
+        to {
+          opacity: 0.45;
+        }
+      }
     </style>
   </head>
   <body>
     <app-root>
-      <p class="opening" role="status">Opening Flui</p>
+      <p class="opening" role="status">
+        <img src="icons/flui-mark.svg" alt="" width="72" height="72" />Opening Flui
+      </p>
     </app-root>
   </body>
 </html>
