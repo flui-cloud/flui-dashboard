@@ -1,7 +1,6 @@
 import { Clipboard } from '@angular/cdk/clipboard';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
-import { Component, OnInit, computed, inject, input, model, output, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { provideIcons } from '@ng-icons/core';
 import { lucideCheck, lucideCopy, lucideX } from '@ng-icons/lucide';
 import { firstValueFrom } from 'rxjs';
@@ -24,7 +23,7 @@ export function lockedOnceGivenBack(view: SshAccessView | null): string[] {
 
 @Component({
   selector: 'app-cluster-delete-dialog',
-  imports: [CdkTrapFocus, FormsModule, FlButton, FlIcon, FlSpinner, HeldInstancesList],
+  imports: [CdkTrapFocus, FlButton, FlIcon, FlSpinner, HeldInstancesList],
   providers: [provideIcons({ lucideX, lucideCopy, lucideCheck })],
   template: `
     <div
@@ -42,7 +41,9 @@ export function lockedOnceGivenBack(view: SshAccessView | null): string[] {
         (click)="$event.stopPropagation()"
       >
         <header class="fl-dialog__header">
-          <h2 class="fl-dialog__title" id="cluster-delete-title">Delete {{ name() }}</h2>
+          <h2 class="fl-dialog__title" id="cluster-delete-title">
+            {{ failed() ? 'Finish deleting' : 'Delete' }} {{ name() }}
+          </h2>
           <button
             type="button"
             class="fl-dialog__close"
@@ -54,7 +55,21 @@ export function lockedOnceGivenBack(view: SshAccessView | null): string[] {
           </button>
         </header>
         <div class="fl-dialog__body">
-          @if (ownServers()) {
+          @if (failed()) {
+            <p data-testid="delete-failed">
+              The last attempt stopped: {{ reason() || 'the provider gave no reason.' }}
+            </p>
+            <p>Trying again deletes what is left.</p>
+            <p class="text-fl-ink-muted" data-testid="remove-anyway-explained">
+              @if (ownServers()) {
+                If a server can no longer be reached, remove the cluster from Flui anyway and give
+                that server back by hand.
+              } @else {
+                If it keeps failing, remove the cluster from Flui anyway. Whatever stays at your
+                provider may still be billed: Flui tells you what to check.
+              }
+            </p>
+          } @else if (ownServers()) {
             <p data-testid="give-back-summary">
               This removes the cluster and everything on it, Workspaces and their files included.
               Your servers stay yours: Flui gives each one back, cleared of the cluster and of
@@ -91,16 +106,6 @@ export function lockedOnceGivenBack(view: SshAccessView | null): string[] {
               data.
             </p>
           }
-          <label class="fl-check">
-            <input type="checkbox" [(ngModel)]="force" [disabled]="deleting()" />
-            <span>
-              {{
-                ownServers()
-                  ? 'Delete even if a server cannot be given back'
-                  : 'Force delete, skipping the cleanup of provider resources'
-              }}
-            </span>
-          </label>
           @if (ownServers()) {
             <div class="text-fl-body-sm">
               <button
@@ -143,17 +148,29 @@ export function lockedOnceGivenBack(view: SshAccessView | null): string[] {
           <button flButton="ghost" type="button" [disabled]="deleting()" (click)="cancelled.emit()">
             Cancel
           </button>
+          @if (failed()) {
+            <button
+              flButton
+              type="button"
+              data-testid="remove-anyway"
+              [disabled]="deleting()"
+              (click)="confirmed.emit({ removeAnyway: true })"
+            >
+              Remove from Flui anyway
+            </button>
+          }
           <button
             flButton="danger"
             type="button"
+            data-testid="confirm-delete"
             [disabled]="deleting()"
-            (click)="confirmed.emit()"
+            (click)="confirmed.emit({ removeAnyway: false })"
           >
             @if (deleting()) {
               <fl-spinner label="Deleting" />
               Deleting…
             } @else {
-              Delete cluster
+              {{ failed() ? 'Try again' : 'Delete cluster' }}
             }
           </button>
         </footer>
@@ -171,9 +188,11 @@ export class ClusterDeleteDialog implements OnInit {
   readonly clusterId = input<string | null>(null);
   readonly ownServers = input(false);
   readonly deleting = input(false);
-  readonly force = model(false);
+  /** The last deletion stopped part way: only then can it be removed from Flui anyway. */
+  readonly failed = input(false);
+  readonly reason = input<string | undefined>();
   readonly cancelled = output<void>();
-  readonly confirmed = output<void>();
+  readonly confirmed = output<{ removeAnyway: boolean }>();
 
   private readonly access = signal<SshAccessView | null>(null);
   protected readonly locked = computed(() => lockedOnceGivenBack(this.access()));

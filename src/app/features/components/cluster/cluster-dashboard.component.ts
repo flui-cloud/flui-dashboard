@@ -185,6 +185,29 @@ const LOOK_ONLY_TABS = new Set([
           </fl-alert>
         }
 
+        @if (clusterData.status === ClusterStatus.DELETION_FAILED) {
+          <fl-alert
+            tone="error"
+            title="Deleting this cluster did not finish"
+            data-testid="cluster-deletion-failed"
+          >
+            What is left of it may still be billed.
+            {{ clusterData.statusReason || 'The provider gave no reason.' }}
+            @if (!readOnly() && perms.can('cluster:destroy')) {
+              <button
+                alertActions
+                flButton
+                size="sm"
+                type="button"
+                data-testid="finish-deleting"
+                (click)="confirmDelete()"
+              >
+                Finish deleting
+              </button>
+            }
+          </fl-alert>
+        }
+
         <div class="fl-resource">
           <fl-resource-nav label="Cluster sections" [groups]="sections()" />
           <div class="min-w-0" [appLookOnly]="lookOnly()">
@@ -200,9 +223,10 @@ const LOOK_ONLY_TABS = new Set([
         [clusterId]="cluster()?.id ?? null"
         [ownServers]="ownServers()"
         [deleting]="isDeleting()"
-        [(force)]="forceDelete"
+        [failed]="cluster()?.status === ClusterStatus.DELETION_FAILED"
+        [reason]="cluster()?.statusReason"
         (cancelled)="cancelDelete()"
-        (confirmed)="executeDelete()"
+        (confirmed)="executeDelete($event.removeAnyway)"
       />
     }
   `,
@@ -283,7 +307,6 @@ export class ClusterDashboardComponent implements OnInit, OnDestroy {
   powerAlert = signal<{ type: 'error' | 'success' | 'warning'; message: string } | null>(null);
   showDeleteModal = signal(false);
   isDeleting = signal(false);
-  protected readonly forceDelete = signal(false);
 
   // The Semantic Surface's tab scope reads this — the same source the routerLinkActive
   // bindings in the template read from, not a second notion of "which tab is open".
@@ -438,17 +461,15 @@ export class ClusterDashboardComponent implements OnInit, OnDestroy {
 
   cancelDelete() {
     this.showDeleteModal.set(false);
-    this.forceDelete.set(false);
   }
 
-  async executeDelete() {
+  async executeDelete(removeAnyway: boolean) {
     const c = this.cluster();
     if (!c?.id) return;
     this.isDeleting.set(true);
     try {
-      await this.clusterService.deleteCluster(c.id, this.forceDelete());
+      await this.clusterService.deleteCluster(c.id, removeAnyway);
       this.showDeleteModal.set(false);
-      this.forceDelete.set(false);
       setTimeout(() => this.router.navigate(['/cluster']), 1000);
     } catch (error) {
       console.error('Failed to delete cluster:', error);

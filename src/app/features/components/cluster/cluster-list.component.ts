@@ -51,6 +51,7 @@ const STATUS_FILTERS = [
   ClusterStatus.UPDATING,
   ClusterStatus.STOPPED,
   ClusterStatus.ERROR,
+  ClusterStatus.DELETION_FAILED,
 ].map((value) => ({ value, label: CLUSTER_STATUS[value]?.label ?? value }));
 
 @Component({
@@ -310,9 +311,10 @@ const STATUS_FILTERS = [
         [clusterId]="clusterToDelete()?.id ?? null"
         [ownServers]="clusterToDelete()?.provider === providerType.BYOS"
         [deleting]="isDeleting()"
-        [(force)]="forceDelete"
+        [failed]="clusterToDelete()?.status === ClusterStatus.DELETION_FAILED"
+        [reason]="clusterToDelete()?.statusReason"
         (cancelled)="cancelDelete()"
-        (confirmed)="executeDelete()"
+        (confirmed)="executeDelete($event.removeAnyway)"
       />
     }
   `,
@@ -357,7 +359,6 @@ export class ClusterListComponent implements OnInit, OnDestroy {
   showDeleteModal = signal<boolean>(false);
   clusterToDelete = signal<ClusterInfo | null>(null);
   protected readonly providerType = ProviderType;
-  protected readonly forceDelete = signal(false);
   isDeleting = signal<boolean>(false);
 
   allClusters = this.clusterService.clusters;
@@ -482,27 +483,24 @@ export class ClusterListComponent implements OnInit, OnDestroy {
 
   confirmDelete(cluster: ClusterInfo) {
     this.clusterToDelete.set(cluster);
-    this.forceDelete.set(false);
     this.showDeleteModal.set(true);
   }
 
   cancelDelete() {
     this.showDeleteModal.set(false);
     this.clusterToDelete.set(null);
-    this.forceDelete.set(false);
   }
 
-  async executeDelete() {
+  async executeDelete(removeAnyway: boolean) {
     const cluster = this.clusterToDelete();
     if (!cluster?.id) return;
 
     this.isDeleting.set(true);
 
     try {
-      await this.clusterService.deleteCluster(cluster.id, this.forceDelete());
+      await this.clusterService.deleteCluster(cluster.id, removeAnyway);
       this.showDeleteModal.set(false);
       this.clusterToDelete.set(null);
-      this.forceDelete.set(false);
     } catch (error) {
       console.error('Failed to delete cluster:', error);
     } finally {

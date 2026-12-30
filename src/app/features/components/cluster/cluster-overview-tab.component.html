@@ -1,11 +1,3 @@
-@if (cluster()?.status === 'deletion_failed') {
-  <fl-alert tone="error" title="Deletion failed" data-testid="cluster-deletion-failed">
-    This cluster still exists and its servers may still be billed.
-    {{ cluster()?.statusReason || 'The provider gave no reason.' }} Delete it again from the cluster
-    menu.
-  </fl-alert>
-}
-
 <app-autoscale-warning-banner
   [status]="autoscaleStatus()"
   (configure)="goToScaling()"

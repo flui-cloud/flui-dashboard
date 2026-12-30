@@ -908,7 +908,7 @@ export class ClusterService {
     }
   }
 
-  async deleteCluster(clusterId: string, force: boolean = false): Promise<{ operationId: string }> {
+  async deleteCluster(clusterId: string, removeAnyway = false): Promise<{ operationId: string }> {
     this.isLoading.set(true);
     this.error.set(null);
     let queuedOperation = '';
@@ -937,16 +937,13 @@ export class ClusterService {
           delete next[clusterId];
           return next;
         });
-        this.clustersList.update((clusters) =>
-          clusters.map((c) => (c.id === clusterId ? { ...c, status: ClusterStatus.ERROR } : c)),
-        );
-        this.error.set(dto.error || 'Cluster deletion failed');
+        this.markDeletionFailed(clusterId, queuedOperation, dto.error);
       },
     });
 
     try {
       const response = await firstValueFrom(
-        this.clustersApi.clustersControllerDeleteCluster(clusterId, force),
+        this.clustersApi.clustersControllerDeleteCluster(clusterId, removeAnyway || undefined),
       );
 
       this.clustersList.update((clusters) =>
@@ -1003,6 +1000,24 @@ export class ClusterService {
     }
   }
 
+  private markDeletionFailed(clusterId: string, operationId: string, reason?: string | null): void {
+    const failed = {
+      status: ClusterStatus.DELETION_FAILED,
+      statusReason: reason ?? undefined,
+    };
+    this.clustersList.update((clusters) =>
+      clusters.map((c) => (c.id === clusterId ? { ...c, ...failed } : c)),
+    );
+    this.clusterInfo.update((c) => (c?.id === clusterId ? { ...c, ...failed } : c));
+    if (this.announcedDeletions.has(operationId)) return;
+    this.announcedDeletions.add(operationId);
+    const name = this.clustersList().find((c) => c.id === clusterId)?.name ?? 'the cluster';
+    this.toast.showWarning({
+      message: `Deleting ${name} did not finish. ${reason ?? ''}`.trim(),
+      persistent: true,
+    });
+  }
+
   private async pollDeletion(operationId: string, clusterId: string): Promise<void> {
     if (!operationId) return;
 
@@ -1048,10 +1063,7 @@ export class ClusterService {
             delete next[clusterId];
             return next;
           });
-          this.clustersList.update((clusters) =>
-            clusters.map((c) => (c.id === clusterId ? { ...c, status: ClusterStatus.ERROR } : c)),
-          );
-          this.error.set(status.errorMessage || 'Cluster deletion failed');
+          this.markDeletionFailed(clusterId, operationId, status.errorMessage);
           this.infrastructureWs.unsubscribeFromResource(clusterId);
         } else {
           setTimeout(() => poll(), POLL_INTERVAL);
@@ -1390,12 +1402,16 @@ interface GivenBackServer {
   passwordRuleKept?: boolean;
 }
 
-/** What a finished deletion on the person's own servers has to tell them, or null for any other deletion. */
+/** What a finished deletion has to tell: which own servers came back, or what may have stayed at the provider. Null when there is nothing to say. */
 export function givenBackNotice(
   metadata: Record<string, unknown> | null | undefined,
 ): { message: string; attention: boolean } | null {
   const servers = metadata?.['givenBack'] as GivenBackServer[] | undefined;
   const message = metadata?.['message'];
+  const left = metadata?.['leftAtProvider'];
+  if (Array.isArray(left) && left.length > 0 && typeof message === 'string') {
+    return { message, attention: true };
+  }
   if (!Array.isArray(servers) || typeof message !== 'string') return null;
   const attention = servers.some(
     (s) => s.outcome === 'failed' || s.outcome === 'incomplete' || s.passwordRuleKept,

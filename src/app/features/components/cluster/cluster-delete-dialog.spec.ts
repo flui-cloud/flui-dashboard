@@ -43,7 +43,7 @@ describe('deleting a cluster', () => {
     const page = () => fixture.nativeElement as HTMLElement;
     const testid = (id: string) => page().querySelector(`[data-testid="${id}"]`);
 
-    const open = (ownServers: boolean) => {
+    const open = (ownServers: boolean, failed = false) => {
       TestBed.configureTestingModule({
         imports: [ClusterDeleteDialog],
         providers: [
@@ -56,6 +56,8 @@ describe('deleting a cluster', () => {
       fixture.componentRef.setInput('name', 'edge');
       fixture.componentRef.setInput('clusterId', 'c-1');
       fixture.componentRef.setInput('ownServers', ownServers);
+      fixture.componentRef.setInput('failed', failed);
+      fixture.componentRef.setInput('reason', failed ? 'edge-worker is locked.' : undefined);
       fixture.detectChanges();
       flush();
       fixture.detectChanges();
@@ -77,7 +79,7 @@ describe('deleting a cluster', () => {
       expect(testid('give-back-locked')?.textContent).toContain(
         'No key of yours opens edge-master',
       );
-      expect(page().textContent).toContain('Delete even if a server cannot be given back');
+      expect(testid('remove-anyway')).toBeNull();
       expect(get).toHaveBeenCalledWith('c-1');
     }));
 
@@ -107,6 +109,27 @@ describe('deleting a cluster', () => {
       expect(page().textContent).toContain('It cannot be undone.');
       expect(get).not.toHaveBeenCalled();
       expect(testid('cluster-instances')).toBeNull();
+    }));
+
+    it('never offers to leave things behind on a first deletion', fakeAsync(() => {
+      open(false);
+      const asked: { removeAnyway: boolean }[] = [];
+      fixture.componentInstance.confirmed.subscribe((c) => asked.push(c));
+      expect(page().querySelector('input[type="checkbox"]')).toBeNull();
+      expect(testid('remove-anyway')).toBeNull();
+      (testid('confirm-delete') as HTMLButtonElement).click();
+      expect(asked).toEqual([{ removeAnyway: false }]);
+    }));
+
+    it('after a deletion that failed, says why and offers to retry or to remove it anyway', fakeAsync(() => {
+      open(false, true);
+      const asked: { removeAnyway: boolean }[] = [];
+      fixture.componentInstance.confirmed.subscribe((c) => asked.push(c));
+      expect(testid('delete-failed')?.textContent).toContain('edge-worker is locked.');
+      expect(testid('confirm-delete')?.textContent).toContain('Try again');
+      (testid('confirm-delete') as HTMLButtonElement).click();
+      (testid('remove-anyway') as HTMLButtonElement).click();
+      expect(asked).toEqual([{ removeAnyway: false }, { removeAnyway: true }]);
     }));
 
     it('lists the temporary instances that are lost with it', fakeAsync(() => {

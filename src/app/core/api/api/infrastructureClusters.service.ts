@@ -858,18 +858,18 @@ export class InfrastructureClustersService extends BaseService {
 
     /**
      * Delete a cluster
-     * Initiates cluster deletion. All nodes will be deleted from the cloud provider. Validates Flui ownership before deletion unless force&#x3D;true.
+     * Deletes the servers, disks, keys and firewall of the cluster at the cloud provider, then the cluster. A server already gone from the provider counts as deleted; one Flui did not create is never deleted. When something cannot be deleted the cluster stays as &#x60;deletion_failed&#x60;, with the reason, and can be deleted again.
      * @endpoint delete /api/v1/infrastructure/clusters/{id}
      * @param id Cluster ID
-     * @param force Force deletion without ownership validation (use with caution)
+     * @param removeAnyway Remove the cluster from Flui even if something stays at the provider; the operation then lists it in &#x60;metadata.leftAtProvider&#x60;. Only for a cluster in &#x60;deletion_failed&#x60;: any other is refused.
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      * @param options additional options
      */
-    public clustersControllerDeleteCluster(id: string, force?: boolean, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<ClustersControllerDeleteCluster202Response>;
-    public clustersControllerDeleteCluster(id: string, force?: boolean, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<ClustersControllerDeleteCluster202Response>>;
-    public clustersControllerDeleteCluster(id: string, force?: boolean, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<ClustersControllerDeleteCluster202Response>>;
-    public clustersControllerDeleteCluster(id: string, force?: boolean, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+    public clustersControllerDeleteCluster(id: string, removeAnyway?: boolean, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<ClustersControllerDeleteCluster202Response>;
+    public clustersControllerDeleteCluster(id: string, removeAnyway?: boolean, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<ClustersControllerDeleteCluster202Response>>;
+    public clustersControllerDeleteCluster(id: string, removeAnyway?: boolean, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<ClustersControllerDeleteCluster202Response>>;
+    public clustersControllerDeleteCluster(id: string, removeAnyway?: boolean, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
         if (id === null || id === undefined) {
             throw new Error('Required parameter id was null or undefined when calling clustersControllerDeleteCluster.');
         }
@@ -878,8 +878,8 @@ export class InfrastructureClustersService extends BaseService {
 
         localVarQueryParameters = this.addToHttpParams(
             localVarQueryParameters,
-            'force',
-            <any>force,
+            'removeAnyway',
+            <any>removeAnyway,
             QueryParamStyle.Form,
             true,
         );

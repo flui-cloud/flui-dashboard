@@ -25,6 +25,16 @@ describe('the end of a deletion on the person’s own servers', () => {
     ).toBeTrue();
   });
 
+  it('asks for attention when something may have stayed at the provider', () => {
+    expect(
+      givenBackNotice({
+        message: 'Cluster removed from Flui. Not confirmed gone at hetzner: server shop-master.',
+        leftAtProvider: [{ kind: 'server', name: 'shop-master' }],
+      })?.attention,
+    ).toBeTrue();
+    expect(givenBackNotice({ message: 'Done', leftAtProvider: [] })).toBeNull();
+  });
+
   it('says nothing about any other deletion', () => {
     expect(givenBackNotice({ message: 'Cluster deleted successfully' })).toBeNull();
     expect(givenBackNotice(null)).toBeNull();

@@ -32,7 +32,6 @@ import {
   onOwnServer,
   syncState,
 } from './cluster-overview-view';
-import { FlAlert } from '../../../ui/patterns/alert';
 import { FlCopyId } from '../../../ui/patterns/copy-id';
 import { FlKeyValue, FlKvItem } from '../../../ui/patterns/key-value';
 import { FlPanel } from '../../../ui/patterns/panel';
@@ -54,7 +53,6 @@ import { FlStatus } from '../../../ui/primitives/status';
     AutoscaleWarningBannerComponent,
     AttachVNetDialogComponent,
     EnableBackupsModalComponent,
-    FlAlert,
     FlButton,
     FlCopyId,
     FlKeyValue,
