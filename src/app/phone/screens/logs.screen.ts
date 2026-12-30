@@ -12,6 +12,7 @@ import {
 import { FlIcon } from '../../ui/primitives/icon';
 import { PhoneBar } from '../ui/bar';
 import { PHONE_ICONS } from '../ui/icons';
+import { PhoneWaiting } from '../ui/waiting';
 
 const LOOK_AGAIN_MS = 10_000;
 const PAUSE_MS = 400;
@@ -24,7 +25,7 @@ const FURTHER: Partial<Record<LogTimeRangeValue, { to: LogTimeRangeValue; says: 
 /** What an application writes, the newest first. A line opens whole at a touch. */
 @Component({
   selector: 'app-logs-screen',
-  imports: [FlIcon, PhoneBar],
+  imports: [PhoneWaiting, FlIcon, PhoneBar],
   providers: [PHONE_ICONS],
   host: { class: 'fa-screen' },
   template: `
@@ -78,9 +79,7 @@ const FURTHER: Partial<Record<LogTimeRangeValue, { to: LogTimeRangeValue; says: 
         </button>
       } @empty {
         @if (logs.loading()) {
-          @for (n of [1, 2, 3, 4, 5]; track n) {
-            <span class="fa-wait" style="height: 44px; margin: 8px 24px"></span>
-          }
+          <app-waiting style="padding: 0 24px" [rows]="7" [tall]="true" />
         } @else {
           <div class="fa-empty">
             <span class="fa-disc fa-disc--large" [class.fa-disc--good]="!logs.error() && problems()"

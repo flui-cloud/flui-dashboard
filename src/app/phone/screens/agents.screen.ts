@@ -14,6 +14,7 @@ import { FlIcon } from '../../ui/primitives/icon';
 import { Task, tasksOf } from '../model/tasks';
 import { PhoneBar } from '../ui/bar';
 import { PHONE_ICONS } from '../ui/icons';
+import { PhoneWaiting } from '../ui/waiting';
 
 const LOOK_AGAIN_MS = 2_000;
 const QUIET_MS = 15_000;
@@ -21,7 +22,7 @@ const QUIET_MS = 15_000;
 /** What the person's coding agents are on. Looking here never turns a Workspace on. */
 @Component({
   selector: 'app-agents-screen',
-  imports: [RouterLink, FlIcon, IntroHelp, IntroStage, PhoneBar],
+  imports: [PhoneWaiting, RouterLink, FlIcon, IntroHelp, IntroStage, PhoneBar],
   providers: [PHONE_ICONS],
   host: { class: 'fa-screen' },
   template: `
@@ -95,9 +96,7 @@ const QUIET_MS = 15_000;
           <button type="button" class="fa-btn" (click)="load()">Try again</button>
         </div>
       } @else {
-        @for (n of [1, 2, 3]; track n) {
-          <span class="fa-wait" style="height: 52px; margin: 16px 0"></span>
-        }
+        <app-waiting [icon]="true" [tall]="true" />
       }
 
       @if (workspaces() || unread()) {

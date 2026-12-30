@@ -39,7 +39,28 @@
   display: block;
   height: 12px;
   border-radius: var(--fl-radius-sm);
-  background: var(--fl-track);
+  background: linear-gradient(
+      100deg,
+      transparent 30%,
+      color-mix(in srgb, var(--fl-surface) 80%, transparent) 50%,
+      transparent 70%
+    )
+    var(--fl-track);
+  background-size: 250% 100%;
+  animation: fl-sweep 1.6s linear infinite;
+}
+@keyframes fl-sweep {
+  from {
+    background-position: 125% 0;
+  }
+  to {
+    background-position: -125% 0;
+  }
+}
+/* An icon and a second line belong to the app on a phone. */
+.fl-skeleton__icon,
+.fl-skeleton--more {
+  display: none;
 }
 .fl-skeleton-rows {
   display: flex;
@@ -64,6 +85,10 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .fl-skeleton {
+    background: var(--fl-track);
+    animation: none;
+  }
   .fl-spinner {
     animation-duration: 2.4s;
   }

@@ -9,12 +9,13 @@ import { ConfirmService } from '../../ui/overlays/confirm';
 import { FlIcon } from '../../ui/primitives/icon';
 import { PhoneBar } from '../ui/bar';
 import { PHONE_ICONS } from '../ui/icons';
+import { PhoneWaiting } from '../ui/waiting';
 
 const MOST = 20;
 
 @Component({
   selector: 'app-copies-screen',
-  imports: [RouterLink, FlIcon, PhoneBar],
+  imports: [PhoneWaiting, RouterLink, FlIcon, PhoneBar],
   providers: [PHONE_ICONS],
   host: { class: 'fa-screen' },
   template: `
@@ -76,7 +77,7 @@ const MOST = 20;
         </div>
       } @else {
         <div class="fa-empty">
-          <span class="fa-wait" style="width: 120px; height: 120px"></span>
+          <app-waiting like="dial" />
         </div>
       }
     </div>

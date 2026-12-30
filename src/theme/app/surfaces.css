@@ -227,17 +227,6 @@
   color: var(--fa-muted);
   text-wrap: balance;
 }
-.fa-wait {
-  display: block;
-  border-radius: 14px;
-  background: var(--fa-line);
-  animation: fa-wait 1.4s ease-in-out infinite alternate;
-}
-@keyframes fa-wait {
-  to {
-    opacity: 0.45;
-  }
-}
 .fa-servers {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(68px, 1fr));
@@ -303,7 +292,6 @@
   color: var(--fa-muted);
 }
 @media (prefers-reduced-motion: reduce) {
-  .fa-wait,
   .fa-turning {
     animation: none;
   }

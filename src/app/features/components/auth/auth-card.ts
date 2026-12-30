@@ -8,7 +8,7 @@ import { Component, input } from '@angular/core';
       <section class="fl-panel" [attr.aria-label]="title()">
         <div class="fl-panel__body flex flex-col gap-5">
           <div class="flex flex-col items-center gap-3 text-center">
-            <img src="/icons/flui-mark.svg" alt="Flui" class="h-10 w-10" />
+            <img src="/icons/flui-mark.svg" alt="Flui" class="h-14 w-14" />
             <h1 class="m-0 text-fl-section-title">{{ title() }}</h1>
           </div>
           <ng-content />

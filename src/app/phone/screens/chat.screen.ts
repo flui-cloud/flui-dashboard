@@ -25,6 +25,7 @@ import { sayDay } from '../model/words';
 import { PhoneMe } from '../ui/bar';
 import { ChatAsk } from '../ui/chat-ask';
 import { PHONE_ICONS } from '../ui/icons';
+import { PhoneWaiting } from '../ui/waiting';
 
 const FOLLOWED_PX = 60;
 
@@ -32,6 +33,7 @@ const FOLLOWED_PX = 60;
 @Component({
   selector: 'app-chat-screen',
   imports: [
+    PhoneWaiting,
     RouterLink,
     FlIcon,
     AssistantClaudeCode,
@@ -153,7 +155,7 @@ const FOLLOWED_PX = 60;
     } @else if (talking()) {
       <div #scroller class="fa-body fa-chat" (scroll)="scrolled()">
         @if (chat.loading()) {
-          <span class="fa-wait" style="width: 70%; height: 48px"></span>
+          <app-waiting like="talk" />
         }
         @for (message of chat.displayMessages(); track $index) {
           <app-assistant-message
@@ -182,15 +184,13 @@ const FOLLOWED_PX = 60;
           <h1 class="fa-title">Flui did not answer.</h1>
           <button type="button" class="fa-btn" (click)="now.load()">Try again</button>
         } @else if (!now.sure()) {
-          <span class="fa-wait" style="width: 32px; height: 32px"></span>
-          <span class="fa-wait" style="width: 85%; height: 34px"></span>
-          <span class="fa-wait" style="width: 60%; height: 34px; margin-top: -12px"></span>
+          <app-waiting like="headline" />
         } @else if (!now.apps().length && !trouble()) {
-          <img src="icons/flui-mark.svg" alt="" width="44" height="44" />
+          <img src="icons/flui-mark.svg" alt="" width="60" height="60" />
           <h1 class="fa-title" data-testid="headline">Nothing runs here yet.</h1>
           <a class="fa-btn" routerLink="/apps/deploy/new">Deploy an app</a>
         } @else {
-          <img src="icons/flui-mark.svg" alt="" width="44" height="44" />
+          <img src="icons/flui-mark.svg" alt="" width="60" height="60" />
           <h1 class="fa-title" data-testid="headline">
             {{ now.headline().first }} <span class="fa-muted">{{ now.headline().rest }}</span>
           </h1>

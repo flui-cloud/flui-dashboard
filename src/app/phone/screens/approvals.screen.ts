@@ -30,6 +30,7 @@ import { ApprovalCard } from '../ui/approval-card';
 import { PhoneBar } from '../ui/bar';
 import { PHONE_ICONS } from '../ui/icons';
 import { NotifyOffer } from '../ui/notify-offer';
+import { PhoneWaiting } from '../ui/waiting';
 
 const FIRST_ALARMS = 5;
 
@@ -44,7 +45,7 @@ const LOOKS: Record<StatusTone, { icon: string; disc: string }> = {
 /** What waits for an answer, and below it what happened lately. Opening it answers nothing. */
 @Component({
   selector: 'app-approvals-screen',
-  imports: [RouterLink, FlIcon, ApprovalCard, NotifyOffer, PhoneBar],
+  imports: [PhoneWaiting, RouterLink, FlIcon, ApprovalCard, NotifyOffer, PhoneBar],
   providers: [PHONE_ICONS, AgentRequestsStore],
   host: { class: 'fa-screen fa-screen--ground' },
   template: `
@@ -205,7 +206,7 @@ const LOOKS: Record<StatusTone, { icon: string; disc: string }> = {
       }
 
       @if (requests.loading() && !requests.all().length) {
-        <span class="fa-wait" style="height: 260px; border-radius: 28px"></span>
+        <app-waiting like="card" />
       } @else if (nothing()) {
         <div class="fa-empty" [style.flex]="lately().length ? 'none' : null">
           <span class="fa-disc fa-disc--large fa-disc--good"

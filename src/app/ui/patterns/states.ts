@@ -67,7 +67,13 @@ function skeletonWidth(index: number): string {
   host: { class: 'fl-skeleton-rows', role: 'status', 'aria-label': 'Loading' },
   template: `
     @for (row of rowList(); track $index) {
-      <span class="fl-skeleton" [class]="row"></span>
+      <span class="fl-skeleton-row">
+        <span class="fl-skeleton__icon"></span>
+        <span class="fl-skeleton__text">
+          <span class="fl-skeleton" [class]="row"></span>
+          <span class="fl-skeleton fl-skeleton--more"></span>
+        </span>
+      </span>
     }
   `,
 })

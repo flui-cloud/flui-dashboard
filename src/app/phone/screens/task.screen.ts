@@ -12,13 +12,14 @@ import { WorkspaceHandoffService } from '../../features/service/workspace-handof
 import { FlIcon } from '../../ui/primitives/icon';
 import { PhoneBar } from '../ui/bar';
 import { PHONE_ICONS } from '../ui/icons';
+import { PhoneWaiting } from '../ui/waiting';
 
 const LOOK_AGAIN_MS = 2_000;
 
 /** Which agent, on what. Start sends it the words; in the terminal the person sends them. */
 @Component({
   selector: 'app-task-screen',
-  imports: [FlIcon, PhoneBar],
+  imports: [PhoneWaiting, FlIcon, PhoneBar],
   providers: [PHONE_ICONS],
   host: { class: 'fa-screen' },
   template: `
@@ -136,9 +137,7 @@ const LOOK_AGAIN_MS = 2_000;
             </label>
           }
         } @else {
-          @for (n of [1, 2, 3]; track n) {
-            <span class="fa-wait" style="height: 52px; margin: 16px 20px"></span>
-          }
+          <app-waiting style="padding: 0 20px" [icon]="true" />
         }
       }
     </div>

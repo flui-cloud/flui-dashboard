@@ -64,6 +64,7 @@ import { PhoneDialogService } from '../../../features/components/account/phone-d
 import { ConsoleNav } from '../../console/console-nav';
 import { monitorLink, phoneTabOf } from '../../console/phone-nav';
 import { PhoneTabs } from '../../../phone/phone-tabs';
+import { PhoneGoing } from '../../../phone/ui/going';
 import { PhoneBar } from '../../../phone/ui/bar';
 import { FreshnessService } from '../../../core/services/freshness.service';
 import { LayoutService } from '../../../core/services/layout.service';
@@ -89,6 +90,7 @@ import { TrialOverComponent } from './trial-over.component';
     FlSidenav,
     PhoneBar,
     PhoneTabs,
+    PhoneGoing,
     PlatformUpdateWatcherComponent,
     SandboxSectionNoticeComponent,
     QuickSshOverlayComponent,
@@ -224,6 +226,7 @@ import { TrialOverComponent } from './trial-over.component';
     <app-install-flui-dialog />
     <app-platform-update-watcher />
     @if (layout.phone()) {
+      <app-going />
       @if (frame().tabs) {
         <app-phone-tabs />
       }

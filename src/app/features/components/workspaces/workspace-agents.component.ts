@@ -36,7 +36,7 @@ import { WORKSPACE_ICONS } from './workspace-icons';
       </div>
     }
     @if (agents(); as list) {
-      <div class="fl-choices">
+      <div class="fl-choices fl-choices--agents">
         @for (agent of list; track agent.name) {
           <div class="fl-choice-pair">
             <button
