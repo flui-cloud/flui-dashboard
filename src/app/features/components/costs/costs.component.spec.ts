@@ -104,6 +104,31 @@ describe('the Costs page', () => {
     for (const amount of amounts) expect(amount).toMatch(/^(€[\d,]+\.\d{2}|—)$/);
   });
 
+  it('shows the totals of each currency apart and never adds them', async () => {
+    const dollars = [m('2026-08', false, 24), m('2026-09', true, 10, 24)];
+    const { text, amounts } = await render({
+      ...COSTS,
+      providers: [
+        COSTS.providers[0],
+        {
+          ...COSTS.providers[0],
+          provider: 'vultr',
+          currency: 'USD',
+          months: dollars,
+          clusters: [],
+        },
+      ],
+      others: [{ currency: 'USD', months: COSTS.months, totals: dollars }],
+    });
+    expect(text).toContain('All providers in EUR');
+    expect(text).toContain('All providers in USD');
+    expect(text).toContain('Also in USD');
+    expect(amounts).toContain('$24.00');
+    expect(amounts).toContain('€20.00');
+    expect(text).not.toContain('€24.00');
+    expect(text).not.toContain('€44.00');
+  });
+
   it('says nothing is recorded instead of drawing an empty table', async () => {
     const { text } = await render({ ...COSTS, providers: [] });
     expect(text).toContain('Nothing recorded yet');

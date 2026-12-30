@@ -48,7 +48,9 @@ export interface ServerTypeOption {
   bareMetal: boolean;
   managedFirewall: boolean;
   supportsHourlyBilling: boolean;
-  blockStoragePricePerGbMonthly: number | null; // €/GB/month, null if local storage
+  blockStoragePricePerGbMonthly: number | null; // per GB and month, null if local storage
+  /** Of every price of this size. */
+  currency: string;
   availableRegionIds?: string[];
 }
 
@@ -116,6 +118,32 @@ export class ProviderWizardService {
 
   // === Provider Methods ===
 
+  private definitionsRead: Promise<void> | null = null;
+
+  /** The currency the provider publishes its prices in. */
+  currencyOf(provider: string): string {
+    return this.providerDefinitions()[provider]?.capabilities?.pricing?.currency || 'EUR';
+  }
+
+  private readDefinitions(provider: string): Promise<void> | null {
+    if (this.providerDefinitions()[provider]) return null;
+    this.definitionsRead ??= firstValueFrom(
+      this.providerManagementService.managementControllerGetAvailableProviders(),
+    )
+      .then((definitions) => this.cacheDefinitions(definitions))
+      .catch(() => undefined)
+      .finally(() => (this.definitionsRead = null));
+    return this.definitionsRead;
+  }
+
+  private cacheDefinitions(definitions: ProviderDefinitionDto[]): void {
+    const defsMap: Record<string, ProviderDefinitionDto> = {};
+    for (const definition of definitions) {
+      if (definition.id) defsMap[definition.id] = definition;
+    }
+    this.providerDefinitions.set(defsMap);
+  }
+
   /**
    * Load available cloud providers with real region counts.
    * Provider definitions are cached; regions are pre-fetched in parallel for all enabled providers.
@@ -138,11 +166,7 @@ export class ProviderWizardService {
       ]);
 
       // Cache raw DTOs for topology/capability access
-      const defsMap: Record<string, ProviderDefinitionDto> = {};
-      providersDto.forEach((p) => {
-        if (p.id) defsMap[p.id] = p;
-      });
-      this.providerDefinitions.set(defsMap);
+      this.cacheDefinitions(providersDto);
 
       const mappedProviders: ProviderOption[] = providersDto.map((provider) => ({
         id: provider.id || '',
@@ -322,6 +346,7 @@ export class ProviderWizardService {
     this.serverTypesError.set(null);
 
     try {
+      await this.readDefinitions(provider);
       const nodeSizesDto = await firstValueFrom(
         this.providerManagementService.managementControllerGetProviderNodeSizes(
           provider as 'hetzner' | 'contabo',
@@ -332,7 +357,7 @@ export class ProviderWizardService {
         ),
       );
 
-      const mappedServerTypes = this.mapNodeSizesToServerTypes(nodeSizesDto, region);
+      const mappedServerTypes = this.mapNodeSizesToServerTypes(nodeSizesDto, provider, region);
 
       this.serverTypes.update((current) => ({
         ...current,
@@ -383,6 +408,7 @@ export class ProviderWizardService {
       // One request for every region instead of one PER region: the backend
       // already returns region-scoped prices/availability for the full
       // catalog, so region membership can be derived client-side.
+      await this.readDefinitions(provider);
       const nodeSizesDto = await firstValueFrom(
         this.providerManagementService.managementControllerGetProviderNodeSizes(
           provider as 'hetzner' | 'contabo',
@@ -406,6 +432,7 @@ export class ProviderWizardService {
         );
         updates[`${provider}:${region.id}`] = this.mapNodeSizesToServerTypes(
           availableInRegion,
+          provider,
           region.id,
         ).map((serverType) => ({
           ...serverType,
@@ -416,7 +443,7 @@ export class ProviderWizardService {
       this.serverTypes.update((current) => ({ ...current, ...updates }));
       this.catalogues.update((current) => ({
         ...current,
-        [provider]: this.mapNodeSizesToServerTypes(catalog, regions[0]?.id ?? '').map(
+        [provider]: this.mapNodeSizesToServerTypes(catalog, provider, regions[0]?.id ?? '').map(
           (serverType) => ({
             ...serverType,
             availableRegionIds: regionIdsByType[serverType.id] ?? [],
@@ -466,6 +493,7 @@ export class ProviderWizardService {
    */
   private mapNodeSizesToServerTypes(
     nodeSizes: NodeSizeOptionDto[],
+    provider: string,
     region: string,
   ): ServerTypeOption[] {
     return nodeSizes
@@ -492,6 +520,7 @@ export class ProviderWizardService {
           blockStoragePricePerGbMonthly: nodeSize.blockStoragePricePerGbMonthly
             ? Number.parseFloat(nodeSize.blockStoragePricePerGbMonthly)
             : null,
+          currency: this.currencyOf(provider),
         };
       })
       .sort((a, b) => a.pricePerHour - b.pricePerHour);

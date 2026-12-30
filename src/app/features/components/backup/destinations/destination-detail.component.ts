@@ -28,6 +28,7 @@ import {
   buildDestinationDetailSurface,
   presentedContent,
 } from './destination-detail-surface';
+import { formatMoney } from '../../../../shared/utils/money';
 
 const DELETE_ACTIONS: readonly MenuAction[] = [
   { id: 'delete', label: 'Delete destination', danger: true },
@@ -245,7 +246,7 @@ export class DestinationDetailComponent implements OnInit, OnDestroy {
 
   estimatedCost(d: BackupDestination): string {
     const v = costEstimateMonthlyEur(d.usageBytes, d.costPerGbMonthCents);
-    return v == null ? '—' : `€${v.toFixed(2)}`;
+    return formatMoney(v, 'EUR');
   }
 
   async onTest(): Promise<void> {

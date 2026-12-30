@@ -14,6 +14,10 @@ import { CostScenarioDto } from './costScenarioDto';
 
 export interface ScalingCostDto { 
     /**
+     * Of every amount here
+     */
+    currency?: string;
+    /**
      * False where no price could be read or none is published: no figure below is then invented
      */
     priced: boolean;

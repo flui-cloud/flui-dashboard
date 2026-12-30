@@ -180,11 +180,9 @@
                 {{ serverType.storageType === 'local' ? serverType.disk + ' GB' : 'Network' }}
               </td>
               <td>{{ serverType.managedFirewall ? 'Managed' : 'None' }}</td>
-              <td class="is-num fl-mono">
-                ~€{{ pricingService.formatMonthlyPrice(serverType.pricePerHour) }}
-              </td>
+              <td class="is-num fl-mono">~{{ monthly(serverType) }}</td>
               <td class="is-num fl-mono text-fl-ink-muted">
-                €{{ serverType.pricePerHour.toFixed(4) }}
+                {{ hourly(serverType) }}
               </td>
             </tr>
           }

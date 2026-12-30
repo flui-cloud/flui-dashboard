@@ -100,6 +100,7 @@ const PAGE = 50;
                 [points]="points()"
                 [decisions]="chartDecisions()"
                 [monthlyCap]="cap()"
+                [currency]="currency()"
                 (zoomed)="store.historyZoom.set($event)"
               />
               <app-fleet-load-chart [points]="points()" />
@@ -261,6 +262,10 @@ export class ScalingHistoryTabComponent {
     const outcome = this.filters.find((f) => f.key === this.filter())?.outcome;
     return firstValueFrom(this.api.decisions(g.id, PAGE, { outcome, before }));
   }
+
+  protected readonly currency = computed(
+    () => this.store.history().data?.currency ?? this.group()?.currency ?? 'EUR',
+  );
 
   protected readonly cap = computed<number | null>(
     () => this.group()?.limits.maxMonthlyCost ?? null,

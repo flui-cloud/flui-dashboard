@@ -13,6 +13,10 @@ import { CapacityMasterDto } from './capacityMasterDto';
 
 
 export interface ClusterCapacityPlanDto { 
+    /**
+     * Of every amount here
+     */
+    currency?: string;
     clusterId: string;
     provider: string;
     master?: CapacityMasterDto;

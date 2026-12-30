@@ -19,6 +19,8 @@ export interface CostCluster {
 
 export interface CostProvider {
   provider: string;
+  /** Absent from an installation older than the field: euros. */
+  currency?: string;
   priced: boolean;
   billedAs: string | null;
   pricingUrl?: string | null;
@@ -31,11 +33,18 @@ export interface CostProvider {
   note: string | null;
 }
 
+export interface CostCurrencyTotals {
+  currency: string;
+  months: string[];
+  totals: CostMonth[];
+}
+
 export interface Costs {
   currency: string;
   months: string[];
   totals: CostMonth[];
   providers: CostProvider[];
+  others?: CostCurrencyTotals[];
   recordedSince: string | null;
   notes: string[];
   calculatedAt: string;

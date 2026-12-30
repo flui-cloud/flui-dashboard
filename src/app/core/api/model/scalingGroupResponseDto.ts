@@ -19,6 +19,10 @@ import { ScalingCostDto } from './scalingCostDto';
 
 
 export interface ScalingGroupResponseDto { 
+    /**
+     * Of every amount here
+     */
+    currency?: string;
     id: string;
     name: string;
     clusterId: string;

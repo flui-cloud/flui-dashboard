@@ -71,6 +71,7 @@ export interface CostScenario {
  * The page shows it and never multiplies a price of its own.
  */
 export interface ScalingCost {
+  currency?: string;
   priced: boolean;
   says: string;
   unpricedShapes: string[];
@@ -92,6 +93,7 @@ export interface ScalingCostDraft {
 }
 
 export interface ScalingGroup {
+  currency?: string;
   id: string;
   name: string;
   clusterId: string;
@@ -228,6 +230,7 @@ export interface AlarmBlock {
 }
 
 export interface ScalingPreview {
+  currency?: string;
   pending: { app: string; cpu: string; memory: string } | null;
   opportunityHeldBecause: string | null;
   ladder: LadderRung[];

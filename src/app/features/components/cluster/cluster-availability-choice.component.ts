@@ -11,6 +11,7 @@ import {
   ProviderWizardService,
   ServerTypeOption,
 } from '../../../shared/services/provider-wizard.service';
+import { formatMoney } from '../../../shared/utils/money';
 
 export type AvailabilityLevel = 'standard' | 'three-locations';
 
@@ -169,7 +170,7 @@ interface PlanAnswer {
                     class="m-0 fl-num text-fl-body-sm text-fl-ink-muted"
                     data-testid="ha-plan-cost"
                   >
-                    ~€{{ cost }}/month for {{ p.servers.length }} servers
+                    ~{{ cost }}/month for {{ p.servers.length }} servers
                   </p>
                 }
               } @else {
@@ -298,7 +299,11 @@ export class ClusterAvailabilityChoiceComponent {
 
   readonly monthlyCost = computed(() => {
     const hourly = this.pricePerHour();
-    return hourly === null ? null : this.pricingService.formatMonthlyPrice(hourly);
+    if (hourly === null) return null;
+    return formatMoney(
+      this.pricingService.calculateMonthlyPrice(hourly),
+      this.sizesHere()[0]?.currency,
+    );
   });
 
   readonly choice = computed<AvailabilityChoice>(() => {

@@ -17,6 +17,7 @@ import { ScalingGrowthCardComponent } from './scaling-growth-card.component';
 import { ScalingDecisionsTableComponent } from './scaling-decisions-table.component';
 import { ScalingLimitsDialogComponent } from './scaling-limits-dialog.component';
 import { ScalingGroupFormComponent } from './scaling-group-form.component';
+import { formatMoney } from '../../../shared/utils/money';
 
 @Component({
   selector: 'cluster-scaling-tab',
@@ -115,6 +116,7 @@ import { ScalingGroupFormComponent } from './scaling-group-form.component';
 
       @if (editingGroup() && clusterId(); as cid) {
         <app-scaling-group-form
+          [currency]="row.currency"
           [clusterId]="cid"
           [existing]="group()"
           [currentNodes]="row.nodes"
@@ -251,8 +253,9 @@ export class ClusterScalingTabComponent {
   protected readonly spend = computed(() => {
     const row = this.row();
     if (!row) return { value: '—', unit: '', note: '' };
-    const value = row.monthlyEur == null ? '—' : `€${row.monthlyEur.toFixed(2)}`;
-    const cap = row.monthlyCap != null ? `ceiling €${row.monthlyCap.toFixed(0)}/mo · ` : '';
+    const value = row.monthlyEur == null ? '—' : formatMoney(row.monthlyEur, row.currency);
+    const cap =
+      row.monthlyCap != null ? `ceiling ${formatMoney(row.monthlyCap, row.currency, 0)}/mo · ` : '';
     const unpriced = row.unpricedNodes > 0 ? ` · ${row.unpricedNodes} unpriced` : '';
     return {
       value,

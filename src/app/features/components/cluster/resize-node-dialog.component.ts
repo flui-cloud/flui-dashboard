@@ -15,6 +15,7 @@ import { FlLoadingState } from '../../../ui/patterns/states';
 import { FlButton } from '../../../ui/primitives/button';
 import { FlIcon } from '../../../ui/primitives/icon';
 import { FlSpinner } from '../../../ui/primitives/spinner';
+import { formatMoney } from '../../../shared/utils/money';
 
 @Component({
   selector: 'app-resize-node-dialog',
@@ -217,7 +218,10 @@ export class ResizeNodeDialogComponent implements OnInit {
 
   label(c: ResizeCandidate): string {
     const sign = Number.parseFloat(c.monthlyDeltaEur) > 0 ? '+' : '';
-    const delta = c.monthlyDeltaEur === 'n/a' ? '' : `, ${sign}${c.monthlyDeltaEur} €/month`;
+    const delta =
+      c.monthlyDeltaEur === 'n/a'
+        ? ''
+        : `, ${sign}${formatMoney(c.monthlyDeltaEur, this.preview()?.currency)}/month`;
     return `${c.name}: ${c.cores} vCPU, ${c.memoryGb} GB, ${c.diskGb} GB disk${delta}`;
   }
 

@@ -10,8 +10,9 @@ import { FlButton } from '../../../ui/primitives/button';
 import { FlIcon } from '../../../ui/primitives/icon';
 import { FlStatus } from '../../../ui/primitives/status';
 import { FlTag } from '../../../ui/primitives/tag';
-import { ModeCopy, Reading, ScalingMode, age, eurMonth, modeOf } from './overview-format';
+import { ModeCopy, Reading, ScalingMode, age, modeOf, perMonth } from './overview-format';
 import { OverviewReadingComponent } from './overview-reading.component';
+import { formatMoney } from '../../../shared/utils/money';
 
 interface OverviewRow {
   id: string;
@@ -254,9 +255,10 @@ export class OverviewClusterTableComponent {
     }
 
     const cap = row.monthlyCap;
-    const against = cap === null ? 'no spending ceiling' : `ceiling €${cap.toFixed(2)}`;
+    const against =
+      cap === null ? 'no spending ceiling' : `ceiling ${formatMoney(cap, row.currency)}`;
     return {
-      value: eurMonth(row.monthlyEur),
+      value: perMonth(row.monthlyEur, row.currency),
       sub: row.unpricedNodes ? `at least · ${against}` : against,
       attention: cap !== null && row.monthlyEur > cap,
     };

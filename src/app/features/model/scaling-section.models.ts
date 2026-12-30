@@ -82,6 +82,7 @@ export interface ScalingModeLabel {
 }
 
 export interface ClusterScalingRow {
+  currency?: string;
   clusterId: string;
   clusterName: string;
   capability: ProviderScalingCapability;
@@ -171,6 +172,7 @@ export interface ShapeSpec {
 }
 
 export interface ShapeCatalogue {
+  currency?: string;
   provider: string;
   reading: CatalogueReadingState;
   ageSeconds: number | null;
@@ -197,6 +199,7 @@ export interface FleetHistoryPoint {
 }
 
 export interface FleetHistory {
+  currency?: string;
   from: Date;
   to: Date;
   stepSeconds: number;

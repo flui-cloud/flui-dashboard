@@ -1,3 +1,4 @@
+import { formatMoney } from '../../../shared/utils/money';
 import { ScalingDecision } from '../../model/scaling-group.models';
 
 export const HOURS_PER_MONTH = 730;
@@ -70,13 +71,13 @@ export function nodeScale(totals: number[]): Scale {
   };
 }
 
-export function spendScale(values: number[], cap: number | null): Scale {
+export function spendScale(values: number[], cap: number | null, currency?: string): Scale {
   const peak = Math.max(...values, cap ?? 0, 1);
   const step = niceStep(peak / 5);
   const yMax = Math.ceil(peak / step) * step;
   const ticks: AxisTick[] = [];
   for (let v = 0; v <= yMax + step / 100; v += step) {
-    ticks.push({ v, label: `€${Math.round(v)}` });
+    ticks.push({ v, label: formatMoney(Math.round(v), currency, 0) });
   }
   return { yMax, ticks };
 }

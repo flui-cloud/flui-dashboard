@@ -103,7 +103,8 @@ type Reading =
                     data-testid="group-cost-use-suggested"
                     (click)="useCeiling.emit(suggested)"
                   >
-                    Set the spending ceiling to {{ money(suggested) }}, the worst case
+                    Set the spending ceiling to {{ money(suggested, cost()?.currency) }}, the worst
+                    case
                   </button>
                 }
               </div>

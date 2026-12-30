@@ -221,7 +221,7 @@ export class ScalingGroupTabComponent {
    * cycle when it comes from a browser, so the sentence is the consent.
    */
   protected consequence(draft: GroupDraft) {
-    return consequenceOf(bodyOf(draft.group()));
+    return consequenceOf(bodyOf(draft.group()), undefined, draft.group().currency);
   }
 
   /** The limits on screen, priced by the API; nothing while one is out of range. */

@@ -7,7 +7,7 @@ import { PurchaseLogComponent } from './purchase-log.component';
 import { ScalingNowGiveBackComponent } from './now-give-back.component';
 import { ClusterScalingRow, SectionGroup } from '../../model/scaling-section.models';
 import { ScalingGroupStore } from './scaling-group.store';
-import { ago, eurMonth } from './now-format';
+import { ago, perMonth } from './now-format';
 import { SectionFailureComponent, SectionSkeletonComponent } from './section-states.component';
 import { FlAlert } from '../../../ui/patterns/alert';
 import { FlMetricStrip } from '../../../ui/patterns/metric-strip';
@@ -15,6 +15,7 @@ import { FlPanel } from '../../../ui/patterns/panel';
 import { FlButton } from '../../../ui/primitives/button';
 import { FlIcon } from '../../../ui/primitives/icon';
 import { FlStatus, StatusTone } from '../../../ui/primitives/status';
+import { formatMoney } from '../../../shared/utils/money';
 
 interface StatCard {
   id: string;
@@ -306,8 +307,8 @@ export class ScalingNowSummaryComponent {
     if (cap !== null) {
       against =
         row.monthlyEur > cap
-          ? `over its spending ceiling of €${cap.toFixed(2)}`
-          : `spending ceiling €${cap.toFixed(2)}`;
+          ? `over its spending ceiling of ${formatMoney(cap, row.currency)}`
+          : `spending ceiling ${formatMoney(cap, row.currency)}`;
     }
 
     const unpriced = row.unpricedNodes;
@@ -317,7 +318,7 @@ export class ScalingNowSummaryComponent {
     return {
       id: 'spend',
       label: 'Spend',
-      value: eurMonth(row.monthlyEur),
+      value: perMonth(row.monthlyEur, row.currency),
       caption: `${floor}${against}`,
       warn: cap !== null && row.monthlyEur > cap,
     };

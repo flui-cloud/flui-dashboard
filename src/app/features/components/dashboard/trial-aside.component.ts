@@ -11,6 +11,7 @@ import { FlButton } from '../../../ui/primitives/button';
 import { SpaceEstimate } from '../space/guest-costs.component';
 import { cheapestOf } from '../space/guest-space';
 import { atTheEnd } from './trial-home';
+import { formatMoney } from '../../../shared/utils/money';
 
 function day(iso: string | null): string {
   if (!iso) return '—';
@@ -55,7 +56,7 @@ function day(iso: string | null): string {
         @if (cheapest(); as c) {
           <div class="flex flex-col gap-1" data-testid="trial-cheapest">
             <span class="text-fl-caption text-fl-ink-muted">The same, with Flui, from</span>
-            <span class="text-fl-metric text-fl-ink">€{{ c.monthlyNet!.toFixed(2) }}</span>
+            <span class="text-fl-metric text-fl-ink">{{ money(c.monthlyNet) }}</span>
             <span class="text-fl-caption text-fl-ink-muted"
               >a month on {{ providerName(c.provider) }} {{ c.serverType }}, excluding VAT</span
             >
@@ -74,6 +75,7 @@ function day(iso: string | null): string {
   `,
 })
 export class TrialAsideComponent {
+  protected readonly money = formatMoney;
   protected readonly sandbox = inject(SandboxService);
   protected readonly installUrl = INSTALL_FLUI_URL;
   protected readonly day = day;

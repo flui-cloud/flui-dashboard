@@ -16,7 +16,7 @@ export interface CostsHeadline {
   forecastGross: number | null;
 }
 
-export function headline(costs: Costs): CostsHeadline {
+export function headline(costs: Pick<Costs, 'totals'>): CostsHeadline {
   const index = costs.totals.findIndex((m) => m.current);
   const current = index >= 0 ? costs.totals[index] : null;
   const previous = index > 0 ? costs.totals[index - 1] : null;

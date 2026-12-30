@@ -51,6 +51,7 @@
                 state.selectedServerType()?.blockStoragePricePerGbMonthly ?? null
               "
               [costPerNodeHour]="state.totalCostPerNodePerHour()"
+              [currency]="state.currency()"
               [sharedStorage]="state.sharedStorageEnabled()"
               [sharedStorageSizeGb]="state.sharedStorageVolumeSizeGb()"
               [draft]="state.availabilityDraft()"
@@ -165,6 +166,7 @@
               [sourceCidrs]="firewall.getTotalCustomCIDRs()"
               [monthlyCost]="getEstimatedMonthlyCost()"
               [pricingUrl]="state.pricingUrl()"
+              [currency]="state.currency()"
               (edit)="steps.editStep($event)"
             />
           }

@@ -83,6 +83,7 @@ interface WireStandingOrder {
 }
 
 interface WireGroup {
+  currency?: string;
   id: string;
   name: string;
   clusterId: string;
@@ -130,6 +131,7 @@ interface WireActuation {
 }
 
 interface WireRow {
+  currency?: string;
   clusterId: string;
   clusterName: string;
   capability: WireCapability;
@@ -161,6 +163,7 @@ interface WireRung {
 }
 
 interface WirePreview {
+  currency?: string;
   groupId: string;
   pending: { app: string; cpu: string; memory: string } | null;
   opportunityHeldBecause: string | null;
@@ -204,6 +207,7 @@ interface WireOrderedShape {
 }
 
 interface WireCatalogue {
+  currency?: string;
   groupId: string;
   provider: string;
   reading: CatalogueReadingState;
@@ -239,6 +243,7 @@ interface WireNode {
 }
 
 interface WireHistory {
+  currency?: string;
   clusterId: string;
   from: string;
   to: string;
@@ -493,6 +498,7 @@ function toGroup(wire: WireGroup): SectionGroup {
     standingOrders: wire.standingOrders.map(toStandingOrder),
     requirement: wire.requirement,
     acts: wire.acts,
+    currency: wire.currency,
     cost: wire.cost ?? null,
     purchaseHeld: wire.purchaseHeld
       ? {
@@ -530,6 +536,7 @@ function toRow(wire: WireRow): ClusterScalingRow {
     bounds: wire.bounds ? toBounds(wire.bounds) : null,
     nodes: wire.nodes,
     monthlyEur: wire.monthlyEur,
+    currency: wire.currency,
     unpricedNodes: wire.unpricedNodes,
     monthlyCap: wire.monthlyCap,
     pendingPods: wire.pendingPods,
@@ -565,6 +572,7 @@ function toPreview(wire: WirePreview): ScalingPreview {
     blocked: wire.blocked ?? null,
     room: wire.room ?? null,
     giveBack: wire.giveBack ?? null,
+    currency: wire.currency,
   };
 }
 
@@ -589,6 +597,7 @@ function toDecision(wire: WireDecision): ScalingDecision {
 function toCatalogue(wire: WireCatalogue): ShapeCatalogue {
   return {
     provider: wire.provider,
+    currency: wire.currency,
     reading: wire.reading,
     ageSeconds: wire.ageSeconds,
     stale: wire.stale,
@@ -620,6 +629,7 @@ function toHistory(wire: WireHistory): FleetHistory {
     from: new Date(wire.from),
     to: new Date(wire.to),
     stepSeconds: wire.stepSeconds,
+    currency: wire.currency,
     points: wire.points.map(toHistoryPoint),
     orphanedIntervals: wire.orphanedIntervals,
     orphanedOpenIntervals: wire.orphanedOpenIntervals,

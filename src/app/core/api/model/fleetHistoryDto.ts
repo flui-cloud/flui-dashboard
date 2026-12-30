@@ -11,6 +11,10 @@ import { FleetHistoryPointDto } from './fleetHistoryPointDto';
 
 
 export interface FleetHistoryDto { 
+    /**
+     * Of every amount here
+     */
+    currency?: string;
     clusterId: string;
     from: string;
     to: string;

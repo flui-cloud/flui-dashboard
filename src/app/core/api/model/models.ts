@@ -287,6 +287,7 @@ export * from './copyPlanToConfirmDto';
 export * from './copyPlanVariableDto';
 export * from './copyVersionRequestDto';
 export * from './costClusterDto';
+export * from './costCurrencyTotalsDto';
 export * from './costMonthDto';
 export * from './costProviderDto';
 export * from './costScenarioDto';

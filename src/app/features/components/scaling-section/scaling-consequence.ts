@@ -1,3 +1,4 @@
+import { formatMoney } from '../../../shared/utils/money';
 import { WriteScalingGroup } from '../../model/scaling-group.models';
 
 export interface ConsequenceReading {
@@ -16,7 +17,11 @@ export interface ConsequenceReading {
  * said in nodes; the spending ceiling is the safety net under them, required
  * before Flui may buy.
  */
-export function consequenceOf(draft: WriteScalingGroup, currentNodes?: number): ConsequenceReading {
+export function consequenceOf(
+  draft: WriteScalingGroup,
+  currentNodes?: number,
+  currency?: string,
+): ConsequenceReading {
   const buys = draft.provision === 'automatic';
   const cap = draft.limits?.maxMonthlyCost ?? null;
 
@@ -40,7 +45,7 @@ export function consequenceOf(draft: WriteScalingGroup, currentNodes?: number): 
   const ceiling =
     cap == null
       ? 'No spending ceiling is set, so no node will be added until one is.'
-      : `Under that, it never lets the fleet pass the spending ceiling of €${cap.toFixed(2)} a month.`;
+      : `Under that, it never lets the fleet pass the spending ceiling of ${formatMoney(cap, currency)} a month.`;
   return {
     sentence: `Flui may grow this cluster ${growth} without asking you again. ${ceiling}`,
     clauses: [

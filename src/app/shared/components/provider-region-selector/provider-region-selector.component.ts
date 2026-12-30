@@ -23,6 +23,7 @@ import { FlAlert } from '../../../ui/patterns/alert';
 import { FlEmptyState, FlLoadingState } from '../../../ui/patterns/states';
 import { FlTable } from '../../../ui/patterns/table';
 import { FlButton } from '../../../ui/primitives/button';
+import { formatMoney } from '../../utils/money';
 
 @Component({
   selector: 'app-provider-region-selector',
@@ -131,6 +132,17 @@ export class ProviderRegionSelectorComponent implements OnInit {
 
   protected readonly architectureWarning = architectureWarning;
   protected readonly architectureLabel = architectureLabel;
+
+  monthly(serverType: ServerTypeOption): string {
+    return formatMoney(
+      this.pricingService.calculateMonthlyPrice(serverType.pricePerHour),
+      serverType.currency,
+    );
+  }
+
+  hourly(serverType: ServerTypeOption): string {
+    return formatMoney(serverType.pricePerHour, serverType.currency, 4);
+  }
 
   isSelectable(serverType: ServerTypeOption): boolean {
     return serverType.managedFirewall;

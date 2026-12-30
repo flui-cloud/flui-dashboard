@@ -17,6 +17,7 @@ import {
   ServerTypeOption,
 } from '../../services/provider-wizard.service';
 import { PricingService } from '../../services/pricing.service';
+import { formatMoney } from '../../utils/money';
 import { architectureLabel, architectureWarning } from '../architecture-badge.component';
 import { FlAlert } from '../../../ui/patterns/alert';
 import { FlEmptyState, FlLoadingState } from '../../../ui/patterns/states';
@@ -134,6 +135,22 @@ export class RegionServerSelectorComponent {
     }
     return result;
   });
+
+  /** Every size of one provider is priced in the same currency. */
+  readonly currency = computed(() => {
+    const provider = this.selectedProvider();
+    const catalog = this.wizardService.serverTypesData();
+    const sizes = this.regions().flatMap((region) => catalog[`${provider}:${region.id}`] ?? []);
+    return sizes[0]?.currency ?? 'EUR';
+  });
+
+  monthly(pricePerHour: number, currency: string): string {
+    return formatMoney(this.pricingService.calculateMonthlyPrice(pricePerHour), currency);
+  }
+
+  hourly(pricePerHour: number, currency: string): string {
+    return formatMoney(pricePerHour, currency, 4);
+  }
 
   readonly selectedArchitectureWarning = computed(() =>
     architectureWarning(

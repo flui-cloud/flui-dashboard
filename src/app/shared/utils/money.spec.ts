@@ -1,4 +1,4 @@
-import { formatMoney, formatMonthly } from './money';
+import { currencySign, formatMoney, formatMonthly, sumByCurrency } from './money';
 
 describe('formatMoney', () => {
   it('writes two decimals and the currency whatever precision arrives', () => {
@@ -14,6 +14,27 @@ describe('formatMoney', () => {
     expect(formatMoney(undefined)).toBe('—');
     expect(formatMoney('not a number')).toBe('—');
     expect(formatMonthly(null)).toBe('—');
+  });
+
+  it('writes an hourly price with four decimals when asked', () => {
+    expect(formatMoney(0.0329, 'USD', 4)).toBe('$0.0329');
+    expect(formatMoney(0.0074, 'EUR', 4)).toBe('€0.0074');
+    expect(formatMoney(12, 'USD')).toBe('$12.00');
+  });
+
+  it('keeps one sum for each currency, euros first', () => {
+    const sums = sumByCurrency([
+      { currency: 'USD', amount: 24 },
+      { amount: 5 },
+      { currency: 'EUR', amount: 3 },
+      { currency: 'USD', amount: 1 },
+    ]);
+    expect(sums).toEqual([
+      { currency: 'EUR', amount: 8 },
+      { currency: 'USD', amount: 25 },
+    ]);
+    expect(currencySign('USD')).toBe('$');
+    expect(currencySign()).toBe('€');
   });
 
   it('quotes a monthly price per month', () => {

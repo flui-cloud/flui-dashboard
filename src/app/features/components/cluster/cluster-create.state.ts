@@ -79,6 +79,8 @@ export class ClusterCreateState {
     return serverTypes.find((st) => st.id === this.selectedServerTypeId()) ?? null;
   });
 
+  readonly currency = computed(() => this.selectedServerType()?.currency ?? 'EUR');
+
   readonly needsDiskConfig = computed(() => this.selectedServerType()?.storageType === 'network');
 
   readonly storageCostPerHour = computed(() => {

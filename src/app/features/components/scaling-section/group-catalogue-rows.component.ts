@@ -8,6 +8,7 @@ import { ScalingGroupStore } from './scaling-group.store';
 import { GroupDraft } from './group-draft';
 import { SettingsListEditorComponent } from './settings-list-editor.component';
 import { ShapeSpec } from '../../model/scaling-section.models';
+import { currencySign, formatMoney } from '../../../shared/utils/money';
 
 /**
  * What this group may buy and how it chooses: regions and shapes where the
@@ -157,7 +158,7 @@ import { ShapeSpec } from '../../model/scaling-section.models';
       </app-explain>
       @if (d().hasCatalogue()) {
         <div class="fl-input fl-input--lg max-w-xs">
-          <span class="text-fl-body-sm">€</span>
+          <span class="text-fl-body-sm">{{ sign() }}</span>
           <input
             type="number"
             min="0"
@@ -223,10 +224,16 @@ export class GroupCatalogueRowsComponent {
     if (committed + cheapest <= cap) return null;
 
     const running = committed
-      ? `The fleet already costs €${committed.toFixed(2)} a month and the `
+      ? `The fleet already costs ${this.money(committed)} a month and the `
       : 'The ';
-    return `${running}cheapest machine this group may add costs €${cheapest.toFixed(2)}, so nothing can be added under a spending ceiling of €${cap.toFixed(2)}.`;
+    return `${running}cheapest machine this group may add costs ${this.money(cheapest)}, so nothing can be added under a spending ceiling of ${this.money(cap)}.`;
   });
+
+  protected readonly sign = computed(() => currencySign(this.draft().group().currency));
+
+  private money(value: number): string {
+    return formatMoney(value, this.draft().group().currency);
+  }
 
   constructor() {
     effect(() => void this.catalogue.load(this.draft().provider()));
@@ -255,7 +262,7 @@ export class GroupCatalogueRowsComponent {
         .machineChoices(this.draft().provider(), this.draft().group().regions)
         ?.map((choice) => {
           const spec = this.listed().get(choice.value);
-          return spec ? { ...choice, note: specNote(spec) } : choice;
+          return spec ? { ...choice, note: specNote(spec, this.g().currency) } : choice;
         }) ?? null,
   );
 
@@ -271,7 +278,7 @@ export class GroupCatalogueRowsComponent {
 
   protected readonly labels = computed(() => {
     const out = { ...this.catalogue.labels(this.draft().provider()) };
-    for (const [shape, spec] of this.listed()) out[shape] = specNote(spec);
+    for (const [shape, spec] of this.listed()) out[shape] = specNote(spec, this.g().currency);
     return out;
   });
 
@@ -284,7 +291,7 @@ export class GroupCatalogueRowsComponent {
   protected readonly provider = computed(() => this.draft().provider());
 }
 
-function specNote(spec: ShapeSpec): string {
-  const monthly = spec.monthlyEur === null ? '' : ` · €${spec.monthlyEur.toFixed(2)}/mo`;
+function specNote(spec: ShapeSpec, currency?: string): string {
+  const monthly = spec.monthlyEur === null ? '' : ` · ${formatMoney(spec.monthlyEur, currency)}/mo`;
   return `${spec.cores} vCPU · ${Math.round(spec.memoryMi / 1024)} GB${monthly}`;
 }

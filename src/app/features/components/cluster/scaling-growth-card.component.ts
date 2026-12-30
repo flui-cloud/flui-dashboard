@@ -4,6 +4,7 @@ import { FlPanel } from '../../../ui/patterns/panel';
 import { FlUsageBar } from '../../../ui/patterns/usage-bar';
 import { FlButton } from '../../../ui/primitives/button';
 import { FlStatus } from '../../../ui/primitives/status';
+import { formatMoney } from '../../../shared/utils/money';
 
 @Component({
   selector: 'app-scaling-growth-card',
@@ -110,7 +111,7 @@ export class ScalingGrowthCardComponent {
     if (row?.monthlyEur == null || !row.monthlyCap) return null;
     return {
       percent: (row.monthlyEur / row.monthlyCap) * 100,
-      aside: `€${row.monthlyEur.toFixed(2)} of €${row.monthlyCap.toFixed(0)} a month`,
+      aside: `${formatMoney(row.monthlyEur, row.currency)} of ${formatMoney(row.monthlyCap, row.currency, 0)} a month`,
     };
   });
 
@@ -139,7 +140,8 @@ export class ScalingGrowthCardComponent {
     }
 
     const ceiling = row.bounds ? `up to ${row.bounds.max} nodes` : 'within its limits';
-    const cap = row.monthlyCap != null ? ` and €${row.monthlyCap.toFixed(0)} a month` : '';
+    const cap =
+      row.monthlyCap != null ? ` and ${formatMoney(row.monthlyCap, row.currency, 0)} a month` : '';
     return `Flui adds a node when an app has nowhere to run, ${ceiling}${cap}, without asking you, and removes one when the work fits without it. Each node added is a server billed by the provider.`;
   });
 }

@@ -9,6 +9,7 @@ import { ScalingGroupStore } from './scaling-group.store';
 import { FlAlert } from '../../../ui/patterns/alert';
 import { FlButton } from '../../../ui/primitives/button';
 import { FlSpinner } from '../../../ui/primitives/spinner';
+import { formatMoney } from '../../../shared/utils/money';
 
 @Component({
   selector: 'app-scaling-now-blocked',
@@ -127,7 +128,7 @@ export class ScalingNowBlockedComponent {
     const g = this.group();
     switch (exit.kind) {
       case 'raise-cap':
-        return `Set the spending ceiling from ${g.limits.maxMonthlyCost === null ? 'none' : '€' + g.limits.maxMonthlyCost.toFixed(2)} to €${exit.toEur}?`;
+        return `Set the spending ceiling from ${g.limits.maxMonthlyCost === null ? 'none' : formatMoney(g.limits.maxMonthlyCost, g.currency)} to ${formatMoney(exit.toEur, g.currency)}?`;
       case 'raise-max-nodes':
         return `Set max nodes from ${g.bounds.max} to ${exit.toNodes}?`;
       case 'add-shape':

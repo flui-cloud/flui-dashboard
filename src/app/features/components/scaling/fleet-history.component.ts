@@ -1,6 +1,6 @@
 import { Component, computed, input, output, signal } from '@angular/core';
 import { provideIcons } from '@ng-icons/core';
-import { lucideEuro, lucideServer } from '@ng-icons/lucide';
+import { lucideServer, lucideWallet } from '@ng-icons/lucide';
 import { FlIcon } from '../../../ui/primitives';
 import { MarkerTone, SHAPE_CLASSES, outcomeMark } from './fleet-history-marks';
 import { ExplainComponent } from '../../../shared/components/explain.component';
@@ -24,6 +24,7 @@ import {
   yAt,
   draggedStretch,
 } from './fleet-history.geometry';
+import { formatMoney } from '../../../shared/utils/money';
 
 type HistoryMode = 'nodes' | 'spend';
 
@@ -52,7 +53,7 @@ interface DecisionMarker {
 @Component({
   selector: 'app-fleet-history',
   imports: [FlIcon, ExplainComponent, FleetHistoryDetailComponent],
-  providers: [provideIcons({ lucideEuro, lucideServer })],
+  providers: [provideIcons({ lucideServer, lucideWallet })],
   styleUrl: './fleet-chart.css',
   host: { class: 'block' },
   template: `
@@ -278,7 +279,7 @@ export class FleetHistoryComponent {
     icon: string;
   }> = [
     { id: 'nodes', label: 'Nodes', icon: 'lucideServer' },
-    { id: 'spend', label: 'Spend', icon: 'lucideEuro' },
+    { id: 'spend', label: 'Spend', icon: 'lucideWallet' },
   ];
 
   protected readonly mode = signal<HistoryMode>('nodes');
@@ -303,6 +304,7 @@ export class FleetHistoryComponent {
   readonly points = input<FleetPoint[]>([]);
   readonly decisions = input<ScalingDecision[]>([]);
   readonly monthlyCap = input<number | null>(null);
+  readonly currency = input('EUR');
 
   private readonly ordered = computed(() =>
     [...this.decisions()].sort((a, b) => Date.parse(a.at) - Date.parse(b.at)),
@@ -324,7 +326,7 @@ export class FleetHistoryComponent {
   private readonly scale = computed(() =>
     this.mode() === 'nodes'
       ? nodeScale(this.points().map((p) => stackTotal(p.byShape)))
-      : spendScale(this.spend(), this.cap()),
+      : spendScale(this.spend(), this.cap(), this.currency()),
   );
 
   private readonly plot: PlotBox = {
@@ -391,7 +393,7 @@ export class FleetHistoryComponent {
     if (this.mode() !== 'spend' || cap === null || cap > this.scale().yMax) {
       return null;
     }
-    return { y: this.y(cap), label: `€${cap}/mo cap` };
+    return { y: this.y(cap), label: `${formatMoney(cap, this.currency(), 0)}/mo cap` };
   });
 
   protected readonly markers = computed<DecisionMarker[]>(() =>

@@ -1,5 +1,6 @@
 import { ProviderScalingCapability, ScalingModeLabel } from '../../model/scaling-section.models';
 import { StatusTone } from '../../../ui/primitives/status';
+import { formatMoney } from '../../../shared/utils/money';
 
 export type ScalingMode = 'flui-buys' | 'flui-decides' | 'you-buy' | 'you-attach';
 
@@ -61,8 +62,8 @@ function baseModeOf(
   return MODES['flui-buys'];
 }
 
-export function eurMonth(value: number | null): string {
-  return value === null ? '—' : `€${value.toFixed(2)}/mo`;
+export function perMonth(value: number | null, currency?: string): string {
+  return value === null ? '—' : `${formatMoney(value, currency)}/mo`;
 }
 
 export function age(iso: string, now: number): string {

@@ -12,6 +12,7 @@ import { FlAlert } from '../../../ui/patterns/alert';
 import { FlButton } from '../../../ui/primitives/button';
 import { FlIcon } from '../../../ui/primitives/icon';
 import { FlSpinner } from '../../../ui/primitives/spinner';
+import { formatMoney } from '../../../shared/utils/money';
 
 /**
  * A fleet above its target whose spare node cannot be emptied: the bill is a
@@ -126,7 +127,9 @@ export class ScalingNowGiveBackComponent {
   protected readonly headline = computed(() => {
     const a = this.alarm();
     const cost =
-      a.monthlyEur === null ? '' : ` costs about €${a.monthlyEur.toFixed(2)} a month and`;
+      a.monthlyEur === null
+        ? ''
+        : ` costs about ${formatMoney(a.monthlyEur, this.group().currency)} a month and`;
     const target = `${a.target} ${a.target === 1 ? 'node' : 'nodes'}`;
     return `${this.nodeName()}${cost} is above the target of ${target}`;
   });

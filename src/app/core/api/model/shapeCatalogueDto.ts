@@ -11,6 +11,10 @@ import { OrderedShapeDto } from './orderedShapeDto';
 
 
 export interface ShapeCatalogueDto { 
+    /**
+     * Of every amount here
+     */
+    currency?: string;
     groupId: string;
     provider: string;
     /**

@@ -13,6 +13,7 @@ import { FlAlert } from '../../../ui/patterns/alert';
 import { FlField } from '../../../ui/patterns/field';
 import { FlButton } from '../../../ui/primitives/button';
 import { FlIcon } from '../../../ui/primitives/icon';
+import { currencySign } from '../../../shared/utils/money';
 
 @Component({
   selector: 'app-scaling-group-form',
@@ -90,7 +91,7 @@ import { FlIcon } from '../../../ui/primitives/icon';
 
               @if (provision() === 'automatic') {
                 <fl-field
-                  label="Spending ceiling (€ a month)"
+                  [label]="ceilingLabel()"
                   for="cap"
                   hint="Required while Flui adds nodes. The safety net under the node limits: Flui never passes it, and raises an alarm instead."
                 >
@@ -161,6 +162,8 @@ export class ScalingGroupFormComponent {
   readonly existing = input<SectionGroup | null>(null);
   /** Seeds the node limits when this cluster has no group yet. */
   readonly currentNodes = input<number>(1);
+  /** The one the cluster's provider publishes; an existing group carries it too. */
+  readonly currency = input<string | undefined>(undefined);
   readonly saved = output<SectionGroup>();
   readonly closed = output<void>();
 
@@ -241,7 +244,15 @@ export class ScalingGroupFormComponent {
     () => this.provision() === 'automatic' && !isPositiveAmount(this.cap()),
   );
 
-  readonly consequence = computed(() => consequenceOf(this.body(), this.currentNodes()));
+  private readonly money = computed(() => this.existing()?.currency ?? this.currency());
+
+  readonly ceilingLabel = computed(
+    () => `Spending ceiling (${currencySign(this.money())} a month)`,
+  );
+
+  readonly consequence = computed(() =>
+    consequenceOf(this.body(), this.currentNodes(), this.money()),
+  );
 
   readonly problem = computed(() => {
     const saved = this.failure();

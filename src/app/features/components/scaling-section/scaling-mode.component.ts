@@ -8,6 +8,7 @@ import { ScalingApiService } from '../../service/scaling-api.service';
 import { FlButton } from '../../../ui/primitives/button';
 import { FlStatus } from '../../../ui/primitives/status';
 import { groupModeStatus } from './scaling-tabs-format';
+import { currencySign, formatMoney } from '../../../shared/utils/money';
 
 let nextCapId = 0;
 
@@ -52,7 +53,7 @@ let nextCapId = 0;
             <div class="fl-field">
               <label class="fl-field__label" [for]="capId">Spending ceiling</label>
               <div class="fl-input w-32">
-                <span class="text-fl-body-sm">€</span>
+                <span class="text-fl-body-sm">{{ sign() }}</span>
                 <input
                   [id]="capId"
                   type="number"
@@ -110,6 +111,8 @@ export class ScalingModeComponent {
 
   protected readonly label = computed(() => this.mode().label);
 
+  protected readonly sign = computed(() => currencySign(this.group().currency));
+
   /** An automatic group only buys under a spending ceiling, the safety net, so one without it is asked for it here. */
   protected readonly needsCap = computed(() => {
     const cap = Number(this.group().limits.maxMonthlyCost);
@@ -140,10 +143,11 @@ export class ScalingModeComponent {
     const nodes = `${g.bounds.max} ${g.bounds.max === 1 ? 'node' : 'nodes'}`;
     const cap = this.ceiling();
     const worst = g.cost?.scenarios.find((s) => s.kind === 'worst-case')?.highEur ?? null;
-    const ifFull = worst === null ? '' : ` At ${nodes} all month: €${worst.toFixed(2)}.`;
+    const ifFull =
+      worst === null ? '' : ` At ${nodes} all month: ${formatMoney(worst, g.currency)}.`;
     return cap === null
       ? `Flui adds nodes on its own, up to ${nodes}, only under a spending ceiling.${ifFull}`
-      : `Flui will add nodes on its own, up to ${nodes}, never past a spending ceiling of €${cap.toFixed(2)} a month.${ifFull}`;
+      : `Flui will add nodes on its own, up to ${nodes}, never past a spending ceiling of ${formatMoney(cap, g.currency)} a month.${ifFull}`;
   });
 
   protected asAmount(value: string): number | null {

@@ -1,5 +1,6 @@
 import { AvailabilityOutlook } from '../../model/scaling-group.models';
 import { StatusTone } from '../../../ui/primitives/status';
+import { formatMoney } from '../../../shared/utils/money';
 
 export const HOURS_PER_MONTH = 730;
 
@@ -21,12 +22,12 @@ export const STATE_TONE: Record<CatalogueState, StatusTone> = {
   available: 'success',
 };
 
-export function eurHour(value: number | null): string {
-  return value === null ? '—' : `€${value.toFixed(4)}/h`;
+export function perHour(value: number | null, currency?: string): string {
+  return value === null ? '—' : `${formatMoney(value, currency, 4)}/h`;
 }
 
-export function eurMonth(value: number | null): string {
-  return value === null ? '—' : `€${value.toFixed(2)}/mo`;
+export function perMonth(value: number | null, currency?: string): string {
+  return value === null ? '—' : `${formatMoney(value, currency)}/mo`;
 }
 
 export function readingAge(seconds: number | null): string {

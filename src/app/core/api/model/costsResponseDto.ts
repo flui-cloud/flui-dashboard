@@ -8,6 +8,7 @@
  * Do not edit the class manually.
  */
 import { CostMonthDto } from './costMonthDto';
+import { CostCurrencyTotalsDto } from './costCurrencyTotalsDto';
 import { CostProviderDto } from './costProviderDto';
 
 
@@ -19,6 +20,10 @@ export interface CostsResponseDto {
      */
     totals: Array<CostMonthDto>;
     providers: Array<CostProviderDto>;
+    /**
+     * The totals of each further currency; no amount is ever converted
+     */
+    others: Array<CostCurrencyTotalsDto>;
     /**
      * The first machine or volume Flui recorded; nothing before it is known
      */

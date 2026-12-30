@@ -23,6 +23,7 @@ function size(id: string, architecture: 'x86' | 'arm', pricePerHour: number): Se
     managedFirewall: true,
     supportsHourlyBilling: true,
     blockStoragePricePerGbMonthly: null,
+    currency: 'EUR',
   };
 }
 
@@ -101,6 +102,15 @@ describe('the node size picker', () => {
   it('says nothing about architecture when an x86 size is selected', () => {
     render([size('cx23', 'x86', 0.005), size('cax21', 'arm', 0.006)], 'cx23');
     expect(fixture.nativeElement.querySelector('[data-testid="architecture-warning"]')).toBeNull();
+  });
+
+  it('writes the prices of a dollar provider in dollars', () => {
+    render([{ ...size('vc2', 'x86', 0.0329), currency: 'USD' }]);
+    const text = fixture.nativeElement.textContent as string;
+    expect(text).toContain('from $24.02/mo');
+    expect(text).toContain('~$24.02');
+    expect(text).toContain('$0.0329');
+    expect(text).not.toContain('€');
   });
 
   it('prices a region from every size, arm included', () => {

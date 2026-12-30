@@ -17,6 +17,7 @@ import { ScalingApiService } from '../../service/scaling-api.service';
 import { RemovalPreviewNoteComponent } from '../scaling-section/removal-preview-note.component';
 import { FlButton } from '../../../ui/primitives/button';
 import { FlIcon } from '../../../ui/primitives/icon';
+import { formatMoney } from '../../../shared/utils/money';
 
 const MAX_FLEET_NODES = 20;
 
@@ -210,7 +211,7 @@ export class ScalingFleetTileComponent {
       if (this.step().kind !== 'idle') return;
       const chosen = preview.chosen;
       if (more && chosen?.shape && chosen.region) {
-        const price = chosen.hourlyEur === null ? '' : ` at €${formatHourly(chosen.hourlyEur)}/h`;
+        const price = hourlyPrice(chosen.hourlyEur, preview.currency);
         this.step.set({ kind: 'buy', shape: chosen.shape, region: chosen.region, price });
       } else if (!more && preview.giveBack && !preview.giveBack.onItsOwn) {
         this.step.set({ kind: 'give-back', node: preview.giveBack.node });
@@ -338,7 +339,7 @@ export class ScalingFleetTileComponent {
     const preview = await firstValueFrom(this.api.preview(groupId));
     const chosen = preview.chosen;
     if (more && chosen?.shape && chosen.region) {
-      const price = chosen.hourlyEur === null ? '' : ` at €${formatHourly(chosen.hourlyEur)}/h`;
+      const price = hourlyPrice(chosen.hourlyEur, preview.currency);
       this.step.set({ kind: 'buy', shape: chosen.shape, region: chosen.region, price });
       return;
     }
@@ -405,6 +406,6 @@ export class ScalingFleetTileComponent {
   }
 }
 
-function formatHourly(eur: number): string {
-  return Number(eur.toFixed(4)).toString();
+function hourlyPrice(amount: number | null, currency?: string): string {
+  return amount === null ? '' : ` at ${formatMoney(amount, currency, 4)}/h`;
 }

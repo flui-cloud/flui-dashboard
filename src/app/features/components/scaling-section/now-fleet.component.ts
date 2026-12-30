@@ -5,7 +5,7 @@ import { FleetNode } from '../../model/scaling-group.models';
 import { SectionGroup } from '../../model/scaling-section.models';
 import { ScalingGroupStore } from './scaling-group.store';
 import { ArchitectureBadgeComponent } from '../../../shared/components/architecture-badge.component';
-import { eurHour } from './now-format';
+import { perHour } from './now-format';
 import { SectionFailureComponent, SectionSkeletonComponent } from './section-states.component';
 import { FlAlert } from '../../../ui/patterns/alert';
 import { FlPanel } from '../../../ui/patterns/panel';
@@ -215,7 +215,10 @@ export class ScalingNowFleetComponent {
 
       return {
         node,
-        price: node.hourlyEur === null ? "operator's own" : eurHour(node.hourlyEur),
+        price:
+          node.hourlyEur === null
+            ? "operator's own"
+            : perHour(node.hourlyEur, this.group().currency),
         flags,
       };
     });

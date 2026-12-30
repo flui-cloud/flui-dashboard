@@ -32,7 +32,7 @@
           <span class="fl-radiocard__title">{{ region.name }}</span>
           @if (cheapestByRegion()[region.id] !== undefined) {
             <span class="fl-radiocard__desc fl-num">
-              from €{{ pricingService.formatMonthlyPrice(cheapestByRegion()[region.id]) }}/mo
+              from {{ monthly(cheapestByRegion()[region.id], currency()) }}/mo
             </span>
           } @else {
             <span class="fl-radiocard__desc">Unavailable</span>
@@ -153,10 +153,10 @@
                 {{ serverType.storageType === 'local' ? serverType.disk + ' GB' : 'Network' }}
               </td>
               <td class="is-num fl-mono">
-                ~€{{ pricingService.formatMonthlyPrice(serverType.pricePerHour) }}
+                ~{{ monthly(serverType.pricePerHour, serverType.currency) }}
               </td>
               <td class="is-num fl-mono text-fl-ink-muted">
-                €{{ serverType.pricePerHour.toFixed(4) }}
+                {{ hourly(serverType.pricePerHour, serverType.currency) }}
               </td>
               <td class="text-fl-ink-muted">
                 <span class="fl-cell-clip" [attr.title]="otherRegionNames(serverType).join(', ')">{{

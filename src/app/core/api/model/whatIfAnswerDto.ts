@@ -12,6 +12,10 @@ import { MachineRoomDto } from './machineRoomDto';
 
 export interface WhatIfAnswerDto { 
     /**
+     * Of every amount here
+     */
+    currency?: string;
+    /**
      * `fits`: room on a node already there. `buys`: an automatic group would buy `shape` in `region`. `proposes`: a manual group would name that machine and buy nothing. `nothing-hosts`: no machine the group may buy can take it, so the app would wait. `unknown`: the cluster could not be asked.
      */
     verdict: WhatIfAnswerDto.VerdictEnum;

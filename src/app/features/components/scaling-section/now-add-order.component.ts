@@ -19,11 +19,15 @@ import { FlButton } from '../../../ui/primitives/button';
 import { FlIcon } from '../../../ui/primitives/icon';
 import { FlSpinner } from '../../../ui/primitives/spinner';
 import { FlStatus } from '../../../ui/primitives/status';
+import { formatMoney } from '../../../shared/utils/money';
 
 const ANY = 'any';
 
-function specLabel(spec: { cores: number; memoryMi: number; monthlyEur: number | null }): string {
-  const price = spec.monthlyEur === null ? '' : ` · €${spec.monthlyEur.toFixed(2)}/mo`;
+function specLabel(
+  spec: { cores: number; memoryMi: number; monthlyEur: number | null },
+  currency?: string,
+): string {
+  const price = spec.monthlyEur === null ? '' : ` · ${formatMoney(spec.monthlyEur, currency)}/mo`;
   return `${spec.cores} vCPU · ${Math.round(spec.memoryMi / 1024)} GB${price}`;
 }
 
@@ -231,7 +235,7 @@ export class ScalingNowAddOrderComponent {
     return this.group().shapes.map((value) => {
       const entry = listed.get(value);
       const spec = entry?.facts;
-      const label = spec ? specLabel(spec) : labels[value];
+      const label = spec ? specLabel(spec, this.group().currency) : labels[value];
       const up = this.upIn(value);
       const where = up === null ? '' : ` — available in ${up.length} of ${total} regions`;
       const architecture = entry?.architecture ?? architectures[value];

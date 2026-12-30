@@ -30,9 +30,9 @@
         <fl-kv-item key="Architecture">{{ arch }}</fl-kv-item>
       }
       <fl-kv-item key="Price per node">
-        <span class="fl-mono fl-num">€{{ size.pricePerHour }}/h</span>
+        <span class="fl-mono fl-num">{{ money(size.pricePerHour, 4) }}/h</span>
         @if (serverMonthly() !== null) {
-          <span class="fl-num text-fl-ink-muted"> ~€{{ serverMonthly() }}/mo</span>
+          <span class="fl-num text-fl-ink-muted"> ~{{ money(serverMonthly(), 0) }}/mo</span>
         }
       </fl-kv-item>
       <fl-kv-item key="Nodes"
@@ -142,7 +142,7 @@
 <app-deploy-review-group title="Cost">
   <fl-key-value class="fl-kv--compact">
     <fl-kv-item key="Estimated monthly cost">
-      <span class="fl-mono fl-num">€{{ monthlyCost() }}/month</span>
+      <span class="fl-mono fl-num">{{ money(monthlyCost()) }}/month</span>
       <span class="text-fl-ink-muted"> for {{ nodes() }} node{{ nodes() > 1 ? 's' : '' }}</span>
     </fl-kv-item>
   </fl-key-value>

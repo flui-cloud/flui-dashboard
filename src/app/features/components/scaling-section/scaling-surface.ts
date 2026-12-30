@@ -9,6 +9,7 @@ import type {
 import type { ClusterScalingRow } from '../../model/scaling-section.models';
 import { clusterEntityRef } from '../cluster/cluster-surface';
 import { modeOf } from './overview-format';
+import { sumByCurrency } from '../../../shared/utils/money';
 
 /* Semantic Surface — the Scaling page (root, `/scaling`).
  *
@@ -65,21 +66,25 @@ function situationObservations(rows: ClusterScalingRow[]): Observation[] {
   const needing = rows.filter((r) => r.needsPerson !== null).length;
   const alarms = rows.filter((r) => r.openAlarm !== null).length;
   const priced = rows.filter((r) => r.monthlyEur !== null);
-  const tracked = priced.length
-    ? priced.reduce((sum, r) => sum + (r.monthlyEur as number), 0)
-    : null;
+  const tracked = sumByCurrency(
+    priced.map((r) => ({ currency: r.currency, amount: r.monthlyEur as number })),
+  );
 
   return [
     valueObservation('flui.scaling.needs_person_count', needing, undefined, 'derived'),
     valueObservation('flui.scaling.open_alarms_count', alarms, undefined, 'derived'),
-    tracked === null
-      ? textObservation('flui.scaling.billed_monthly', 'no bill', 'derived')
-      : valueObservation(
-          'flui.scaling.billed_monthly',
-          Math.round(tracked * 100) / 100,
-          'EUR',
-          'derived',
-        ),
+    ...(tracked.length
+      ? tracked.map((sum, index) =>
+          valueObservation(
+            index === 0
+              ? 'flui.scaling.billed_monthly'
+              : `flui.scaling.billed_monthly_${sum.currency.toLowerCase()}`,
+            Math.round(sum.amount * 100) / 100,
+            sum.currency,
+            'derived',
+          ),
+        )
+      : [textObservation('flui.scaling.billed_monthly', 'no bill', 'derived')]),
   ];
 }
 
@@ -100,7 +105,10 @@ function rowObservations(row: ClusterScalingRow): Observation[] {
     );
   }
   if (row.monthlyEur !== null) {
-    observations.push(valueObservation('flui.scaling.monthly_eur', row.monthlyEur, 'EUR', 'api'));
+    const currency = row.currency ?? 'EUR';
+    observations.push(
+      valueObservation('flui.scaling.monthly_eur', row.monthlyEur, currency, 'api'),
+    );
   } else {
     observations.push(
       textObservation(

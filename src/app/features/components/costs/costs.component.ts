@@ -3,6 +3,7 @@ import { DatePipe } from '@angular/common';
 import { provideIcons } from '@ng-icons/core';
 import { lucideRefreshCw } from '@ng-icons/lucide';
 import { CostsService } from '../../service/costs.service';
+import { CostMonth } from '../../model/costs.models';
 import { formatMoney } from '../../../shared/utils/money';
 import { FlPageHeader } from '../../../ui/patterns/page-header';
 import { FlPanel } from '../../../ui/patterns/panel';
@@ -112,6 +113,15 @@ import { CostsProviderPanel } from './costs-provider-panel';
               />
             </fl-metric-strip>
           }
+          @for (other of others(); track other.currency) {
+            <p class="text-fl-caption text-fl-ink-muted" data-testid="costs-other">
+              Also in {{ other.currency }}, excl. VAT:
+              {{ money(other.spent, other.currency) }} spent this month ·
+              {{ money(other.forecast, other.currency) }} expected ·
+              {{ other.lastMonthLabel ?? 'last month' }}
+              {{ money(other.lastMonth, other.currency) }}
+            </p>
+          }
 
           <fl-panel title="By month" [flush]="true">
             <div class="fl-table-wrap">
@@ -131,9 +141,11 @@ import { CostsProviderPanel } from './costs-provider-panel';
                       <td class="font-medium">{{ title(p.provider) }}</td>
                       @if (p.priced) {
                         @for (key of c.months; track key; let i = $index) {
-                          <td class="is-num">{{ money(cell(p.months[i]).spent) }}</td>
+                          <td class="is-num">{{ money(cell(p.months[i]).spent, p.currency) }}</td>
                         }
-                        <td class="is-num">{{ money(currentForecast(p.months)) }}</td>
+                        <td class="is-num">
+                          {{ money(currentForecast(p.months), p.currency) }}
+                        </td>
                       } @else {
                         <td
                           class="text-right text-fl-ink-muted"
@@ -144,13 +156,19 @@ import { CostsProviderPanel } from './costs-provider-panel';
                       }
                     </tr>
                   }
-                  <tr class="font-semibold">
-                    <td>All providers</td>
-                    @for (key of c.months; track key; let i = $index) {
-                      <td class="is-num">{{ money(cell(c.totals[i]).spent) }}</td>
-                    }
-                    <td class="is-num">{{ money(currentForecast(c.totals)) }}</td>
-                  </tr>
+                  @for (sum of sums(); track sum.currency) {
+                    <tr class="font-semibold" data-testid="costs-sum">
+                      <td>All providers{{ sums().length > 1 ? ' in ' + sum.currency : '' }}</td>
+                      @for (key of c.months; track key) {
+                        <td class="is-num">
+                          {{ money(cell(monthOf(sum.totals, key)).spent, sum.currency) }}
+                        </td>
+                      }
+                      <td class="is-num">
+                        {{ money(currentForecast(sum.totals), sum.currency) }}
+                      </td>
+                    </tr>
+                  }
                 </tbody>
               </table>
             </div>
@@ -161,7 +179,7 @@ import { CostsProviderPanel } from './costs-provider-panel';
           </fl-panel>
 
           @for (p of c.providers; track p.provider) {
-            <app-costs-provider-panel [provider]="p" [currency]="c.currency" />
+            <app-costs-provider-panel [provider]="p" [currency]="p.currency ?? c.currency" />
           }
 
           <div class="flex flex-col gap-1 text-fl-caption text-fl-ink-muted">
@@ -187,6 +205,16 @@ export class CostsComponent implements OnInit {
     const c = this.costs.costs();
     return c ? headline(c) : null;
   });
+  readonly sums = computed(() => {
+    const c = this.costs.costs();
+    return c ? [{ currency: c.currency, totals: c.totals }, ...(c.others ?? [])] : [];
+  });
+  readonly others = computed(() =>
+    (this.costs.costs()?.others ?? []).map((other) => ({
+      currency: other.currency,
+      ...headline(other),
+    })),
+  );
   readonly label = monthLabel;
   readonly cell = monthCell;
   readonly title = providerTitle;
@@ -206,8 +234,12 @@ export class CostsComponent implements OnInit {
     void this.costs.load(this.months());
   }
 
-  money(value: number | null | undefined): string {
-    return formatMoney(value, this.costs.costs()?.currency ?? 'EUR');
+  money(value: number | null | undefined, currency?: string): string {
+    return formatMoney(value, currency ?? this.costs.costs()?.currency ?? 'EUR');
+  }
+
+  monthOf(totals: CostMonth[], key: string): CostMonth | undefined {
+    return totals.find((month) => month.month === key);
   }
 
   currentForecast(months: { current: boolean; forecastNet: number | null }[]): number | null {

@@ -18,6 +18,7 @@ import { FlButton } from '../../../ui/primitives/button';
 import { FlIcon } from '../../../ui/primitives/icon';
 import { FlSpinner } from '../../../ui/primitives/spinner';
 import { FlStatus } from '../../../ui/primitives/status';
+import { formatMoney } from '../../../shared/utils/money';
 
 const EMPTY_PREVIEW: ScalingPreview = {
   pending: null,
@@ -291,7 +292,8 @@ export class ScalingNowLadderComponent {
     const chosen = preview?.chosen;
     if (!g.capability.canProvision || g.provision !== 'manual') return null;
     if (!chosen?.shape || !chosen.region || g.purchase?.state === 'buying') return null;
-    const price = chosen.hourlyEur === null ? '' : ` at €${chosen.hourlyEur}/h`;
+    const price =
+      chosen.hourlyEur === null ? '' : ` at ${formatMoney(chosen.hourlyEur, g.currency, 4)}/h`;
     return { shape: chosen.shape, region: chosen.region, price };
   });
 

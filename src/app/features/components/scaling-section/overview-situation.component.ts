@@ -2,7 +2,8 @@ import { Component, computed, input } from '@angular/core';
 import { ClusterScalingRow } from '../../model/scaling-section.models';
 import { FlAlert } from '../../../ui/patterns/alert';
 import { FlMetric, FlMetricStrip, MetricTone } from '../../../ui/patterns/metric-strip';
-import { eurMonth, oldestAlarm } from './overview-format';
+import { oldestAlarm, perMonth } from './overview-format';
+import { sumByCurrency } from '../../../shared/utils/money';
 
 interface Card {
   id: string;
@@ -64,13 +65,13 @@ export class OverviewSituationComponent {
     const alarms = all.filter((r) => r.openAlarm !== null).length;
     const oldest = this.oldest();
     const priced = all.filter((r) => r.monthlyEur !== null);
-    const tracked = priced.length
-      ? priced.reduce((sum, r) => sum + (r.monthlyEur as number), 0)
-      : null;
+    const tracked = sumByCurrency(
+      priced.map((r) => ({ currency: r.currency, amount: r.monthlyEur as number })),
+    );
     const overCap = all.filter(
       (r) => r.monthlyCap !== null && r.monthlyEur !== null && r.monthlyEur > r.monthlyCap,
     ).length;
-    const untracked = tracked === null ? 'No cluster carries one' : undefined;
+    const untracked = !tracked.length ? 'No cluster carries one' : undefined;
 
     return [
       {
@@ -92,7 +93,9 @@ export class OverviewSituationComponent {
       {
         id: 'spend',
         label: 'Billed to Flui',
-        value: tracked === null ? 'No bill' : eurMonth(tracked),
+        value: tracked.length
+          ? tracked.map((sum) => perMonth(sum.amount, sum.currency)).join(' · ')
+          : 'No bill',
         caption: overCap ? `${overCap} over cap` : untracked,
         attention: overCap > 0,
         tone: overCap > 0 ? 'warning' : 'default',

@@ -1,3 +1,4 @@
+import { formatMoney } from '../../shared/utils/money';
 import type { StorageBackendProvider } from './backup.models';
 import type { NeedsDecisionItem } from './backup-protection.models';
 
@@ -91,7 +92,7 @@ export type QuickSetupProfile = 'single';
 
 export function centsToEur(cents: number | null | undefined): string {
   if (cents == null || !Number.isFinite(cents)) return '—';
-  return `€${(cents / 100).toFixed(2)}`;
+  return formatMoney(cents / 100, 'EUR');
 }
 
 /**

@@ -15,6 +15,10 @@ import { ClusterScalingGroupRefDto } from './clusterScalingGroupRefDto';
 
 
 export interface ClusterScalingRowDto { 
+    /**
+     * Of every amount here
+     */
+    currency?: string;
     clusterId: string;
     clusterName: string;
     capability: ProviderScalingCapabilityDto;

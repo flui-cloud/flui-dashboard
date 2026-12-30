@@ -25,6 +25,7 @@ import {
   readingAge,
   refusesWholeCatalogue,
 } from './scaling-tabs-format';
+import { formatMoney } from '../../../shared/utils/money';
 
 type Allowance = 'preferred' | 'not-listed' | 'refused-by-limit';
 
@@ -335,7 +336,7 @@ export class ScalingMarketTabComponent {
         allowance: this.allowance(onList, refused),
         rank: onList ? index + 1 : null,
         awaited: awaited.has(shape),
-        spec: specLine(entry?.facts),
+        spec: specLine(entry?.facts, this.store.catalogue().data?.currency),
         architecture,
       };
     });
@@ -375,10 +376,10 @@ export class ScalingMarketTabComponent {
 }
 
 /** The price the spend ceiling counts, beside what the machine holds. */
-function specLine(spec: ShapeSpec | null | undefined): string | null {
+function specLine(spec: ShapeSpec | null | undefined, currency?: string): string | null {
   if (!spec) return null;
   const parts = [`${spec.cores} vCPU`, `${Math.round(spec.memoryMi / 1024)} GB`];
-  if (spec.hourlyEur !== null) parts.push(`€${spec.hourlyEur.toFixed(4)}/h`);
-  if (spec.monthlyEur !== null) parts.push(`€${spec.monthlyEur.toFixed(2)}/mo`);
+  if (spec.hourlyEur !== null) parts.push(`${formatMoney(spec.hourlyEur, currency, 4)}/h`);
+  if (spec.monthlyEur !== null) parts.push(`${formatMoney(spec.monthlyEur, currency)}/mo`);
   return parts.join(' · ');
 }

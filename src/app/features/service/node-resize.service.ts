@@ -16,6 +16,8 @@ export interface ResizeCandidate {
 }
 
 export interface NodeResizePreview {
+  /** Of every price here; absent from an older installation: euros. */
+  currency?: string;
   node: {
     id: string;
     name: string;

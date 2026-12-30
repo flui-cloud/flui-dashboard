@@ -15,6 +15,10 @@ import { FleetRoomDto } from './fleetRoomDto';
 
 
 export interface ScalingPreviewDto { 
+    /**
+     * Of every amount here
+     */
+    currency?: string;
     groupId: string;
     /**
      * The largest request the scheduler could not place. Null when nothing is waiting, and null too when the cluster could not be asked — the second case is stated in `opportunityHeldBecause`.

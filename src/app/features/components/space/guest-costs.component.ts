@@ -11,6 +11,7 @@ import { FlEmptyState, FlLoadingState } from '../../../ui/patterns/states';
 import { FlTable } from '../../../ui/patterns/table';
 import { FlButton } from '../../../ui/primitives/button';
 import { cheapestOf } from './guest-space';
+import { formatMoney } from '../../../shared/utils/money';
 
 export interface SpaceEstimate {
   needs: {
@@ -40,7 +41,7 @@ const PROVIDERS: Record<string, string> = {
   contabo: 'Contabo',
 };
 
-const euro = (n: number): string => `€${n.toFixed(2)}`;
+const euro = (n: number): string => formatMoney(n, 'EUR');
 
 /** What a demo guest's applications would cost on a Flui of their own. */
 @Component({

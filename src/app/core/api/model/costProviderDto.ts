@@ -14,6 +14,10 @@ import { CostClusterDto } from './costClusterDto';
 export interface CostProviderDto { 
     provider: string;
     /**
+     * Of every amount of this provider
+     */
+    currency: string;
+    /**
      * Flui can read the prices of this provider
      */
     priced: boolean;

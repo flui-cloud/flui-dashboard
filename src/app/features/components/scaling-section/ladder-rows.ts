@@ -1,7 +1,8 @@
 import { AvailabilityOutlook, LadderRung, ScalingPreview } from '../../model/scaling-group.models';
 import { SectionGroup } from '../../model/scaling-section.models';
 import { StatusTone } from '../../../ui/primitives/status';
-import { eurHour, heldFor } from './now-format';
+import { heldFor, perHour } from './now-format';
+import { formatMoney } from '../../../shared/utils/money';
 
 export interface LadderRow {
   rung: LadderRung;
@@ -27,7 +28,7 @@ export function ladderRows(ctx: LadderContext): LadderRow[] {
   return ctx.preview.ladder.map((rung) => ({
     rung,
     chosen: rung.step === chosenStep,
-    offer: offer(rung),
+    offer: offer(rung, ctx.preview.currency ?? ctx.group.currency),
     verdict: verdict(ctx, rung),
     why: why(ctx, rung),
     tone: tone(ctx, rung, rung.step === chosenStep),
@@ -51,10 +52,10 @@ function withheld(ctx: LadderContext): boolean {
   return ctx.group.capability.canProvision && !ctx.group.acts.acts;
 }
 
-function offer(rung: LadderRung): string {
+function offer(rung: LadderRung, currency?: string): string {
   if (!rung.shape) return '';
   const where = rung.region ? ` · ${rung.region}` : '';
-  return `${rung.shape}${where} · ${eurHour(rung.hourlyEur)}`;
+  return `${rung.shape}${where} · ${perHour(rung.hourlyEur, currency)}`;
 }
 
 function verdict(ctx: LadderContext, rung: LadderRung): string {
@@ -100,7 +101,7 @@ function why(ctx: LadderContext, rung: LadderRung): string {
       const cap = ctx.group.limits.maxMonthlyCost;
       return cap === null
         ? 'Over the spending ceiling.'
-        : `Would take the fleet past the spending ceiling of €${cap.toFixed(2)}/month.`;
+        : `Would take the fleet past the spending ceiling of ${formatMoney(cap, ctx.group.currency)}/month.`;
     }
     case 'refused-by-limit':
       return "The group's own rules exclude it.";

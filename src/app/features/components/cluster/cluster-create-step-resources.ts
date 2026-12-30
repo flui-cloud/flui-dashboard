@@ -7,6 +7,7 @@ import {
   AvailabilityDraft,
   ClusterAvailabilityChoiceComponent,
 } from './cluster-availability-choice.component';
+import { formatMoney } from '../../../shared/utils/money';
 
 const NODE_COUNTS = [1, 2, 3, 5];
 
@@ -62,14 +63,12 @@ const NODE_COUNTS = [1, 2, 3, 5];
         <fl-key-value class="fl-kv--compact">
           <fl-kv-item key="Storage per node">
             <span class="fl-mono fl-num"
-              >€{{ ((storagePricePerGbMonthly() ?? 0) * diskSizeGb()).toFixed(2) }}/mo</span
+              >{{ money((storagePricePerGbMonthly() ?? 0) * diskSizeGb()) }}/mo</span
             >
           </fl-kv-item>
           <fl-kv-item key="Total per node">
-            <span class="fl-mono fl-num">€{{ costPerNodeHour().toFixed(4) }}/h</span>
-            <span class="fl-num text-fl-ink-muted">
-              ~€{{ (costPerNodeHour() * 730).toFixed(2) }}/mo</span
-            >
+            <span class="fl-mono fl-num">{{ money(costPerNodeHour(), 4) }}/h</span>
+            <span class="fl-num text-fl-ink-muted"> ~{{ money(costPerNodeHour() * 730) }}/mo</span>
           </fl-kv-item>
         </fl-key-value>
       </fieldset>
@@ -169,6 +168,7 @@ export class ClusterCreateStepResources {
   readonly diskSizeGb = input(20);
   readonly storagePricePerGbMonthly = input<number | null>(null);
   readonly costPerNodeHour = input(0);
+  readonly currency = input('EUR');
   readonly sharedStorage = input(true);
   readonly sharedStorageSizeGb = input(20);
   readonly draft = input.required<AvailabilityDraft>();
@@ -184,4 +184,8 @@ export class ClusterCreateStepResources {
   readonly nodesChange = output<number>();
 
   protected readonly nodeCounts = NODE_COUNTS;
+
+  protected money(value: number, decimals = 2): string {
+    return formatMoney(value, this.currency(), decimals);
+  }
 }
