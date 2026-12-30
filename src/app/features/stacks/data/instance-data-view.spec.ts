@@ -39,6 +39,9 @@ describe('what ran on the data of an instance', () => {
     expect(view({ what: 'definitions' })).toEqual(
       jasmine.objectContaining({ label: 'What is set up in it', tells: true }),
     );
+    expect(view({ what: 'copy' })).toEqual(
+      jasmine.objectContaining({ label: 'Copy the data of the original', tells: true }),
+    );
     expect(view({ what: 'verify', name: 'migrate' }).label).toBe('Check of migrate');
   });
 

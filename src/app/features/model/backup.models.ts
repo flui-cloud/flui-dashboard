@@ -79,6 +79,12 @@ export interface BackupPolicyDestination {
   lastReplicationStatus: ReplicationStatus;
 }
 
+/** What somebody has to know of a backup before they need it. */
+export interface BackupWarning {
+  message: string;
+  detail: string;
+}
+
 export interface BackupPolicy {
   id: string;
   userId: string;

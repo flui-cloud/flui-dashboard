@@ -54,7 +54,7 @@ export function dataSteps({ steps }: StackInstanceDataDto): DataStepView[] {
         : `Since ${moment(step.startedAt)}`,
       reason: step.reason,
       log: step.log?.trim() ? step.log : null,
-      tells: step.what === 'definitions',
+      tells: step.what === 'definitions' || step.what === 'copy',
     };
   });
 }

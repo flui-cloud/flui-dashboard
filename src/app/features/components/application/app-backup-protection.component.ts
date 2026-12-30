@@ -7,7 +7,9 @@ import { BackupService } from '../../service/backup.service';
 import { AssistantOperationProgressComponent } from '../assistant/assistant-operation-progress.component';
 import type { AppCoverageRow } from '../../service/fleet.service';
 import { FlPanel } from '../../../ui/patterns/panel';
+import type { BackupWarning } from '../../model/backup.models';
 import { FlAlert } from '../../../ui/patterns/alert';
+import { FlDetails } from '../../../ui/patterns/details';
 import { FlField } from '../../../ui/patterns/field';
 import { FlStatus } from '../../../ui/primitives/status';
 import { FlButton } from '../../../ui/primitives/button';
@@ -28,6 +30,7 @@ export interface Protection {
   policies: ProtectionPolicy[];
   beforeDeploy?: BeforeDeploy | null;
   coverage?: AppCoverageRow | null;
+  warning?: BackupWarning | null;
 }
 
 type BeforeDeployChoice = 'off' | 'on' | 'required';
@@ -46,6 +49,7 @@ type BeforeDeployChoice = 'off' | 'on' | 'required';
     BackupPolicyFacts,
     BackupProtectForm,
     FlAlert,
+    FlDetails,
     FlField,
     FlStatus,
     FlButton,
@@ -83,6 +87,12 @@ type BeforeDeployChoice = 'off' | 'on' | 'required';
                   <p class="text-fl-body-sm text-fl-ink-muted">{{ st.detail }}</p>
                 }
               </div>
+            }
+
+            @if (p.warning; as w) {
+              <fl-alert tone="warning" [title]="w.message" data-testid="backup-warning">
+                <fl-details [items]="[w.detail]" />
+              </fl-alert>
             }
 
             @for (pol of p.policies; track pol.policyId; let first = $first) {
