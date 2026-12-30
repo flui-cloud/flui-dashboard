@@ -1,3 +1,4 @@
+import { signInsLink } from './log.models';
 import { ProblemDto } from '../../core/api/model/problemDto';
 import { CrashDiagnosis } from './crash-diagnosis.models';
 import { formatCpuFromMc } from './k8s-quantities';
@@ -51,6 +52,9 @@ export function wayOut(
   if (problem.subjectKind === 'installation') return ofInstallation(problem);
   if (clusterId && problem.place === 'scaling') {
     return { label: 'Open Scaling', link: `/cluster/${clusterId}/scaling` };
+  }
+  if (problem.cause === 'server_attempts' && clusterId) {
+    return { label: 'See who tried', link: signInsLink(clusterId, problem.subjectName) };
   }
   if (problem.cause === 'server_access' || problem.cause === 'server_attempts') {
     return { label: 'Open Security', link: '/management/security' };

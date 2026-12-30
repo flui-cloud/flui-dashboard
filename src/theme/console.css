@@ -27,6 +27,8 @@
 @import './console/tabbar.css';
 @import './console/operators.css';
 @import './console/device.css';
+@import './console/logs.css';
+@import './console/notifications.css';
 @import './console/workspaces.css';
 @import './console/agent-chat.css';
 @import './console/introduction.css';

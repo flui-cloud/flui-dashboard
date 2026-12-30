@@ -29,6 +29,7 @@ describe('phone navigation', () => {
     const all = sections(guestNav(CONSOLE_NAV));
     expect(monitorItems(all).map((t) => t.link)).toEqual([
       '/apps/applications',
+      '/logs',
       '/space',
       '/space/live',
     ]);
@@ -57,6 +58,8 @@ describe('phone navigation', () => {
       ['/apps/stack-instances/42', 'monitor'],
       ['/cluster/42/nodes', 'monitor'],
       ['/scaling', 'monitor'],
+      ['/logs?level=error', 'monitor'],
+      ['/logs/sign-ins/c1/main-worker-1', 'monitor'],
       ['/apps/data', 'all'],
       ['/more', 'all'],
       ['/account', null],

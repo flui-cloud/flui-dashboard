@@ -63,6 +63,14 @@ export const clusterRoutes: Routes = [
           ),
       },
       {
+        path: 'logs',
+        data: { maskModeCaptureExempt: true },
+        loadComponent: () =>
+          import('./features/components/logs/cluster-logs-tab.component').then(
+            (m) => m.ClusterLogsTabComponent,
+          ),
+      },
+      {
         path: 'problems',
         data: { problemsOf: 'cluster' },
         loadComponent: () =>

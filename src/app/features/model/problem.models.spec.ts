@@ -23,7 +23,12 @@ describe('a problem', () => {
   it('leads to the place where something can be done', () => {
     expect(wayOut(problem({}))?.link).toBe('/apps/applications/a1/logs');
     const attempts = { subjectKind: 'server', cause: 'server_attempts', place: 'server' } as const;
-    expect(wayOut(problem(attempts), 'c1')?.link).toBe('/management/security');
+    expect(wayOut(problem({ ...attempts, subjectName: 'web 1' }), 'c1')?.link).toBe(
+      '/logs/sign-ins/c1/web%201',
+    );
+    expect(wayOut(problem({ ...attempts, cause: 'server_access' }), 'c1')?.link).toBe(
+      '/management/security',
+    );
     expect(wayOut(problem({ place: 'versions' }))?.link).toBe('/apps/applications/a1/revisions');
     expect(wayOut(problem({ place: 'scaling' }), 'c1')?.link).toBe('/cluster/c1/scaling');
     expect(wayOut(problem({ place: 'scaling' }))).toBeNull();

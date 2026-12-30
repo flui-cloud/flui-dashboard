@@ -1,7 +1,16 @@
 import { NavItem, NavSection } from '../../ui/frame/sidenav';
 
 /** What Monitor gathers: the pages that say how things are going right now. */
-const MONITOR = ['applications', 'clusters', 'compute', 'scaling', 'live', 'space', 'space-live'];
+const MONITOR = [
+  'applications',
+  'clusters',
+  'compute',
+  'scaling',
+  'live',
+  'logs',
+  'space',
+  'space-live',
+];
 
 /** What the bar below already leads to. */
 const IN_THE_BAR = new Set(['inbox', 'workspaces', 'applications']);

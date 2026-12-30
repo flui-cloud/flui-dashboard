@@ -37,7 +37,6 @@ export class PushService {
   readonly problem = this._problem.asReadonly();
   /** Before it, `status` cannot tell off from on. */
   readonly known = computed(() => this.state() !== null);
-  readonly everything = computed(() => this.state()?.everything ?? false);
   /** Notices say what they are about, on the locked screen too. */
   readonly names = computed(() => this.state()?.names ?? true);
   readonly status = computed<PushStatus>(() => {
@@ -72,7 +71,7 @@ export class PushService {
   }
 
   /** Only from a press: a browser asks its question at no other time. What is left out stays. */
-  async turnOn(everything?: boolean, names?: boolean): Promise<void> {
+  async turnOn(names?: boolean): Promise<void> {
     await this.trying('Notifications could not be turned on. Try again.', async () => {
       this.permission.set(await Notification.requestPermission());
       if (this.permission() !== 'granted') return;
@@ -80,10 +79,7 @@ export class PushService {
       const before = this.state()?.on
         ? this.state()
         : chosenHere(this.auth.currentUser()?.userId ?? '');
-      await this.register(
-        everything ?? before?.everything ?? false,
-        names ?? before?.names ?? true,
-      );
+      await this.register(before?.everything, names ?? before?.names ?? true);
     });
   }
 
@@ -122,7 +118,8 @@ export class PushService {
     else await this.register(told.everything, told.names ?? true);
   }
 
-  private async register(everything: boolean, names: boolean): Promise<void> {
+  /** `everything` counts only for who never chose it for all their devices. */
+  private async register(everything: boolean | undefined, names: boolean): Promise<void> {
     const state = this.state();
     const user = this.auth.currentUser()?.userId;
     const worker = await workerHere();
@@ -138,7 +135,7 @@ export class PushService {
       }),
     );
     rememberTold({ user, browser: state.browser, everything, names });
-    this.state.set({ ...state, on: true, everything, names });
+    this.state.set({ ...state, on: true, names });
   }
 
   private async trying(otherwise: string, work: () => Promise<void>): Promise<void> {

@@ -22,6 +22,8 @@ const screen = (
   data: { app: true, tabs, ...data },
 });
 
+const LINES = { maskModeCaptureExempt: true };
+
 const approvals = () => import('./screens/approvals.screen').then((m) => m.ApprovalsScreen);
 const chat = () => import('./screens/chat.screen').then((m) => m.ChatScreen);
 
@@ -84,6 +86,22 @@ export const phoneRoutes: Routes = [
       'Logs',
       () => import('./screens/logs.screen').then((m) => m.LogsScreen),
       false,
+      LINES,
+    ),
+  ),
+  screen(
+    'logs',
+    'Logs',
+    () => import('./screens/logs.screen').then((m) => m.LogsScreen),
+    false,
+    LINES,
+  ),
+  whole(
+    screen(
+      'logs/sign-ins/:cluster/:server',
+      'Sign-ins',
+      () => import('./screens/sign-ins.screen').then((m) => m.SignInsScreen),
+      false,
     ),
   ),
   screen('workspaces', 'Workspaces', () =>
@@ -106,9 +124,9 @@ export const phoneRoutes: Routes = [
     false,
   ),
   screen(
-    'account/emails',
-    'Emails',
-    () => import('./screens/emails.screen').then((m) => m.EmailsScreen),
+    'account/notifications',
+    'Notifications',
+    () => import('./screens/notifications.screen').then((m) => m.NotificationsScreen),
     false,
   ),
   screen('more', 'All', () => import('./screens/pages.screen').then((m) => m.PagesScreen)),

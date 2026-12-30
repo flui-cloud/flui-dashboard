@@ -4,7 +4,9 @@ import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter, map, take } from 'rxjs';
 import { provideIcons } from '@ng-icons/core';
 import {
+  lucideBell,
   lucideActivity,
+  lucideScrollText,
   lucideArrowLeftRight,
   lucideBot,
   lucideRadar,
@@ -109,7 +111,9 @@ import { TrialOverComponent } from './trial-over.component';
   providers: [
     ConsoleNav,
     provideIcons({
+      lucideBell,
       lucideActivity,
+      lucideScrollText,
       lucideArrowLeftRight,
       lucideBot,
       lucideRadar,

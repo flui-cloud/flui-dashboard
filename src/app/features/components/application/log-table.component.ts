@@ -3,7 +3,7 @@ import { Component, input, signal, computed } from '@angular/core';
 import { provideIcons } from '@ng-icons/core';
 import { lucideChevronDown, lucideChevronRight, lucideCopy, lucideCheck } from '@ng-icons/lucide';
 
-import type { AppLogEntryDto } from '../../service/application-logs.service';
+import type { AppLogEntryDto } from '../../../core/api/model/appLogEntryDto';
 import { FlTable } from '../../../ui/patterns/table';
 import { FlEmptyState, FlLoadingState } from '../../../ui/patterns/states';
 import { FlAlert } from '../../../ui/patterns/alert';
@@ -31,7 +31,7 @@ const ROW_BUTTON =
  * with expand-on-click detail rows and client-side pagination.
  *
  * Does NOT include any filtering, search, time-range or histogram UI.
- * Use AppLogsViewerComponent for the full-featured experience.
+ * Use LogViewerComponent for the full-featured experience.
  */
 @Component({
   selector: 'app-log-table',

@@ -67,6 +67,7 @@ api/infrastructureScaling.service.ts
 api/infrastructureServers.service.ts
 api/kafkaConsole.service.ts
 api/kvConsole.service.ts
+api/logs.service.ts
 api/mail.service.ts
 api/maintenanceWindows.service.ts
 api/mcp.service.ts
@@ -295,6 +296,8 @@ model/chatMessageDto.ts
 model/checkSystemHostnamesDto.ts
 model/chooseEmailDto.ts
 model/chosenDataDto.ts
+model/chooseNotificationTopicDto.ts
+model/chooseSolvedNewsDto.ts
 model/citedStringDto.ts
 model/cleanupBuildNamespaceDto.ts
 model/clearBuildCacheResponseDto.ts
@@ -612,13 +615,21 @@ model/leftoversDto.ts
 model/limitRangeDto.ts
 model/listedAddressDto.ts
 model/locationPriceDto.ts
+model/logBucketDto.ts
 model/logEntryDto.ts
+model/logEventDto.ts
+model/logEventsDto.ts
+model/logLineDto.ts
+model/logOverviewDto.ts
+model/logSourceCountDto.ts
+model/logSourceDto.ts
 model/logVolumeBucketDto.ts
 model/logVolumeLevelSeriesDto.ts
 model/loginDto.ts
 model/loginResponseDto.ts
 model/lostInstanceDto.ts
 model/lostRevisionDto.ts
+model/logsDto.ts
 model/machineRoomDto.ts
 model/mailAddressDto.ts
 model/mailConnectResultDto.ts
@@ -676,6 +687,8 @@ model/nodeSizeLocationDto.ts
 model/nodeSizeOptionDto.ts
 model/nodeSizePriceDto.ts
 model/objectStorageKeyStatusDto.ts
+model/notificationTopicDto.ts
+model/notificationTopicsDto.ts
 model/objectStoragePresetDto.ts
 model/objectStorageRegionOptionDto.ts
 model/observabilityEndpointsDto.ts
@@ -806,6 +819,7 @@ model/refreshCacheBreakdownResponseDto.ts
 model/refreshResponseDto.ts
 model/refreshTokenDto.ts
 model/refusedDestinationDto.ts
+model/refusedAddressDto.ts
 model/registerAdoptionCaDto.ts
 model/registerAdoptionCaResponseDto.ts
 model/registerByosNodeDto.ts
@@ -940,8 +954,11 @@ model/shapeCatalogueDto.ts
 model/shapeSpecDto.ts
 model/sharedDependencyOnCopy.ts
 model/showcaseItemDto.ts
+model/signInCountDto.ts
+model/signInDto.ts
 model/signInProviderStatusDto.ts
 model/signInProvidersDto.ts
+model/signInsDto.ts
 model/singleAppMetricsHistoryResponseDto.ts
 model/singleAppMetricsResponseDto.ts
 model/singleAppTrafficHistoryResponseDto.ts

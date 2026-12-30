@@ -96,7 +96,7 @@ describe('PushService', () => {
 
   it('registers this browser once the person said yes', async () => {
     const push = await start();
-    await push.turnOn(true);
+    await push.turnOn();
     expect(subscribe).toHaveBeenCalledOnceWith({
       userVisibleOnly: true,
       applicationServerKey: keyBytes,
@@ -105,30 +105,30 @@ describe('PushService', () => {
       endpoint: 'https://push.test/a',
       p256dh: 'p',
       auth: 'a',
-      everything: true,
+      everything: undefined,
       names: true,
     });
     expect(push.status()).toBe('on');
-    expect(toldHere()).toEqual({ user: 'ada', browser: 's1', everything: true, names: true });
+    expect(toldHere()).toEqual({ user: 'ada', browser: 's1', names: true });
   });
 
-  it('changes one choice without losing the other', async () => {
-    server = { ...server, on: true, everything: true, names: false };
+  it('hides names without changing what this browser hears', async () => {
+    server = { ...server, on: true, everything: true, names: true };
     const push = await start();
     await push.turnOn(false);
     expect(api.pushControllerTurnOn.calls.mostRecent().args[0]).toEqual(
-      jasmine.objectContaining({ everything: false, names: false }),
+      jasmine.objectContaining({ everything: true, names: false }),
     );
-    expect(toldHere()).toEqual(jasmine.objectContaining({ everything: false, names: false }));
+    expect(toldHere()).toEqual(jasmine.objectContaining({ everything: true, names: false }));
   });
 
   it('is as it was when it is turned on again, for the same person only', async () => {
     const push = await start();
-    await push.turnOn(true, false);
+    await push.turnOn(false);
     await push.turnOff();
     await push.turnOn();
     expect(api.pushControllerTurnOn.calls.mostRecent().args[0]).toEqual(
-      jasmine.objectContaining({ everything: true, names: false }),
+      jasmine.objectContaining({ names: false }),
     );
     await push.turnOff();
     user.set({ userId: 'bob' });
@@ -136,7 +136,7 @@ describe('PushService', () => {
     await settle();
     await push.turnOn();
     expect(api.pushControllerTurnOn.calls.mostRecent().args[0]).toEqual(
-      jasmine.objectContaining({ everything: false, names: true }),
+      jasmine.objectContaining({ everything: undefined, names: true }),
     );
   });
 

@@ -76,7 +76,7 @@ export class NotifyDialog implements OnInit {
     if (row.level) return SAYS[row.level];
     return row.about === 'application' && (this.rows()?.length ?? 0) > 1
       ? 'As for its project.'
-      : 'As chosen on each of your devices.';
+      : 'As for everything else.';
   }
 
   /** Shown at once; one after the other, so the last press is the one that stays. */

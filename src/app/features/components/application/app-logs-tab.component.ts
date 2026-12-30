@@ -1,51 +1,33 @@
-import { Component, OnInit, OnDestroy, inject } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { Component, effect, inject, untracked } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { spanFrom } from '../../model/log.models';
 import { ApplicationService } from '../../service/application.service';
-import { ApplicationLogsService } from '../../service/application-logs.service';
-import { AppLogsViewerComponent } from './app-logs-viewer.component';
+import { LogBook } from '../../service/log-book';
+import { LogViewerComponent } from '../logs/log-viewer.component';
 
-/**
- * Shell coordinator for the Logs tab.
- * Owns the lifecycle of ApplicationLogsService query state:
- * - calls init() when the tab mounts (starts the first load)
- * - calls clear() when the tab unmounts (resets state for next visit)
- *
- * All child components (viewer, histogram) inject ApplicationLogsService
- * directly to read data and fire mutations — no @Input/@Output piping needed.
- */
+/** What one application wrote. */
 @Component({
   selector: 'app-logs-tab',
-  standalone: true,
-  imports: [AppLogsViewerComponent],
-  host: { class: 'block' },
-  template: `<app-logs-viewer />`,
+  imports: [RouterLink, LogViewerComponent],
+  providers: [LogBook],
+  host: { class: 'fl-stack' },
+  template: `
+    <app-log-viewer named="part" [file]="apps.selectedApplication()?.slug ?? 'app'" />
+    <a class="fl-link self-start" routerLink="/logs">See it together with everything else</a>
+  `,
 })
-export class AppLogsTabComponent implements OnInit, OnDestroy {
-  private readonly appService = inject(ApplicationService);
-  private readonly logsService = inject(ApplicationLogsService);
-  private readonly route = inject(ActivatedRoute);
+export class AppLogsTabComponent {
+  protected readonly apps = inject(ApplicationService);
 
-  ngOnInit() {
-    const app = this.appService.selectedApplication();
-    if (!app) return;
-    this.logsService.init(
-      {
-        appId: app.id,
-      },
-      this.rangeFromQueryParams(),
-    );
-  }
-
-  private rangeFromQueryParams(): { start: string; end: string } | undefined {
-    const params = this.route.snapshot.queryParamMap;
-    const start = params.get('start');
-    const end = params.get('end');
-    if (!start || !end) return undefined;
-    if (Number.isNaN(Date.parse(start)) || Number.isNaN(Date.parse(end))) return undefined;
-    return { start, end };
-  }
-
-  ngOnDestroy() {
-    this.logsService.clear();
+  constructor() {
+    const book = inject(LogBook);
+    const asked = inject(ActivatedRoute).snapshot.queryParamMap;
+    let shown: string | undefined;
+    effect(() => {
+      const id = this.apps.selectedApplication()?.id;
+      if (!id || id === shown) return;
+      shown = id;
+      untracked(() => book.open({ applications: [id] }, { span: spanFrom(asked) }));
+    });
   }
 }

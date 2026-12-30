@@ -11,17 +11,20 @@ const ACCOUNT: PaletteEntry = {
   icon: 'lucideUser',
   keywords: [
     'profile name password authenticator two-factor 2fa mfa passkey fingerprint face pin',
-    'sessions browsers devices sign out notifications push alerts',
+    'sessions browsers devices sign out',
   ],
 };
 
-const EMAILS: PaletteEntry = {
-  id: 'emails',
-  label: 'Emails',
+const NOTIFICATIONS: PaletteEntry = {
+  id: 'notifications',
+  label: 'Notifications',
   group: 'You',
-  link: '/account/emails',
-  icon: 'lucideMail',
-  keywords: ['email notifications alerts warnings turn off stop mute unsubscribe report'],
+  link: '/account/notifications',
+  icon: 'lucideBell',
+  keywords: [
+    'emails push devices alerts warnings turn off stop mute unsubscribe report daily',
+    'webhook on call administrators solved recovered',
+  ],
 };
 
 const PHONE: PaletteEntry = {
@@ -42,5 +45,5 @@ export function personalEntries(
   visitor: boolean,
 ): readonly PaletteEntry[] {
   const account = listed.some((e) => e.link === ACCOUNT.link) ? [] : [ACCOUNT];
-  return visitor ? account : [PHONE, EMAILS, ...account];
+  return visitor ? account : [PHONE, NOTIFICATIONS, ...account];
 }

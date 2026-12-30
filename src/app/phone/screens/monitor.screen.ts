@@ -105,6 +105,16 @@ import { PhoneWaiting } from '../ui/waiting';
           </a>
         }
 
+        @if (logs()) {
+          <a class="fa-card fa-card--rows" routerLink="/logs" data-testid="logs">
+            <span class="fa-line">
+              <span class="fa-disc"><fl-icon name="lucideScrollText" [size]="16" /></span>
+              <span class="fa-line__text fa-line__name--strong">Logs</span>
+              <fl-icon name="lucideChevronRight" [size]="20" />
+            </span>
+          </a>
+        }
+
         @if (servers().length) {
           <section class="fa-card" aria-labelledby="fa-servers">
             <h2 id="fa-servers" class="fa-heading" style="margin: -4px 0 14px">Server memory</h2>
@@ -145,6 +155,10 @@ export class MonitorScreen {
     monitorItems(this.nav.sections()).some((i) => i.id === 'clusters')
       ? clustersNow(this.clusterList.clusters(), !!this.clusterList.listErrorMessage())
       : null,
+  );
+
+  protected readonly logs = computed(() =>
+    this.nav.sections().some((s) => s.items.some((i) => i.id === 'logs' && !i.locked)),
   );
 
   protected readonly unwell = computed(() =>

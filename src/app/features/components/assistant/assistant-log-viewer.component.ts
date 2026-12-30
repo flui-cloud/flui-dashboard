@@ -11,6 +11,9 @@ interface LogEntry {
   timestamp: string;
   level?: string;
   message: string;
+  /** Who wrote it, when the lines are of more than one. */
+  app?: string;
+  times?: number;
   pod?: string;
   container?: string;
   stream?: string;
@@ -158,10 +161,15 @@ const TIME_WINDOWS = ['15m', '1h', '6h', '24h'] as const;
                   </td>
                   <td>
                     <span class="fl-cell-clip text-fl-ink-muted">{{
-                      entry.pod ?? entry.container ?? ''
+                      entry.app ?? entry.pod ?? entry.container ?? ''
                     }}</span>
                   </td>
-                  <td class="is-wrap break-all">{{ entry.message }}</td>
+                  <td class="is-wrap break-all">
+                    {{ entry.message }}
+                    @if ((entry.times ?? 1) > 1) {
+                      <span class="text-fl-ink-muted">{{ entry.times }} times</span>
+                    }
+                  </td>
                 </tr>
               } @empty {
                 <tr>
@@ -298,7 +306,8 @@ export class AssistantLogViewerComponent {
   private formatSelectedLines(): string {
     return [...this.selectedLines()]
       .map((e) => {
-        const pod = e.pod ? ' (' + e.pod + ')' : '';
+        const who = e.app ?? e.pod;
+        const pod = who ? ' (' + who + ')' : '';
         return `${e.timestamp} [${e.level ?? '-'}]${pod} ${e.message}`;
       })
       .join('\n');

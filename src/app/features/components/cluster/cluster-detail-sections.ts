@@ -23,6 +23,7 @@ export const mayOpen = (
 export const CLUSTER_SECTIONS: readonly ClusterSection[] = [
   { label: 'Overview', route: 'overview' },
   { label: 'Monitoring', route: 'monitoring' },
+  { label: 'Logs', route: 'logs', reads: '/logs' },
   { label: 'Problems', route: 'problems', reads: '/problems' },
   { label: 'Nodes', route: 'nodes' },
   {
@@ -51,6 +52,7 @@ export const CLUSTER_SECTIONS: readonly ClusterSection[] = [
 
 const GROUP_OF: Record<string, string> = {
   monitoring: 'Operate',
+  logs: 'Operate',
   problems: 'Operate',
   nodes: 'Operate',
   availability: 'Operate',

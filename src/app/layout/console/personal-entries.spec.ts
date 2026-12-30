@@ -12,6 +12,7 @@ describe('what the search knows of the person', () => {
       expect(found(word)).withContext(word).toContain(PHONE_LINK);
     }
     expect(found('two-factor')).toEqual(['/account']);
+    expect(found('unsubscribe')).toEqual(['/account/notifications']);
   });
 
   it('offers no phone to a visitor, and the account once', () => {
@@ -19,7 +20,7 @@ describe('what the search knows of the person', () => {
     const listed = [{ link: '/account' } as PaletteEntry];
     expect(personalEntries(listed, false).map((e) => e.link)).toEqual([
       PHONE_LINK,
-      '/account/emails',
+      '/account/notifications',
     ]);
   });
 });

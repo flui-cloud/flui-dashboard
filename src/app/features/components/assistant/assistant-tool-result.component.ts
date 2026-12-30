@@ -58,7 +58,9 @@ export class AssistantToolResultComponent {
   protected readonly isSources = computed(
     () => this.step().name === 'log_sources' && this.hasResult(),
   );
-  protected readonly isLogs = computed(() => this.step().name === 'app_logs' && this.hasResult());
+  protected readonly isLogs = computed(
+    () => ['app_logs', 'log_search'].includes(this.step().name) && this.hasResult(),
+  );
   protected readonly isAppList = computed(
     () => this.step().name === 'app_list' && this.hasResult(),
   );

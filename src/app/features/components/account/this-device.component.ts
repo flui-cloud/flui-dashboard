@@ -13,13 +13,10 @@ import {
 import { AppInstallService } from '../../../core/services/app-install.service';
 import { LayoutService } from '../../../core/services/layout.service';
 import { PushService, PushStatus } from '../../../core/services/push.service';
-import { NotifyChoicesService } from '../../../core/services/notify-choices.service';
-import { FlSegmented } from '../../../ui/patterns/filter-bar';
 import { FlAlert } from '../../../ui/patterns/alert';
 import { FlPanel } from '../../../ui/patterns/panel';
 import { FlButton } from '../../../ui/primitives/button';
 import { FlIcon } from '../../../ui/primitives/icon';
-import { NotifyDialogService } from '../notify/notify-dialog.service';
 import { PhoneDialogService } from './phone-dialog.service';
 
 const LOOK: Record<PushStatus, { icon: string; note: string; tone: string }> = {
@@ -33,7 +30,7 @@ const LOOK: Record<PushStatus, { icon: string; note: string; tone: string }> = {
 /** The app on the home screen, and being told when something needs the person. */
 @Component({
   selector: 'app-this-device',
-  imports: [RouterLink, FlAlert, FlPanel, FlButton, FlIcon, FlSegmented],
+  imports: [RouterLink, FlAlert, FlPanel, FlButton, FlIcon],
   providers: [
     provideIcons({
       lucideBell,
@@ -101,36 +98,14 @@ const LOOK: Record<PushStatus, { icon: string; note: string; tone: string }> = {
           @if (push.status() === 'blocked' && help()) {
             <p class="fl-device__more">Allow notifications for Flui in the browser's settings.</p>
           }
-          @if (push.status() === 'on') {
-            <div class="fl-device__more fl-row">
-              <fl-segmented
-                label="What to be told"
-                [options]="choices"
-                [value]="push.everything() ? 'all' : 'important'"
-                (valueChange)="push.turnOn($event === 'all')"
-              />
-              <button
-                flButton="ghost"
-                type="button"
-                [disabled]="push.busy()"
-                (click)="push.test()"
-                data-testid="push-test"
-              >
-                Test
-              </button>
-              <button
-                flButton="ghost"
-                type="button"
-                [disabled]="push.busy()"
-                [attr.aria-pressed]="push.names()"
-                title="On the locked screen too"
-                (click)="push.turnOn(push.everything(), !push.names())"
-                data-testid="push-names"
-              >
-                {{ push.names() ? 'Hide names' : 'Show names' }}
-              </button>
-            </div>
-          }
+        </li>
+        <li class="fl-device" data-testid="told">
+          <span class="fl-device__icon"><fl-icon name="lucideMail" [size]="20" /></span>
+          <span class="fl-device__text">
+            What reaches you
+            <span class="fl-row-link__note block">On your devices and by email</span>
+          </span>
+          <a flButton routerLink="/account/notifications">Choose</a>
         </li>
         @if (!layout.narrow()) {
           <li class="fl-device" data-testid="on-your-phone">
@@ -175,32 +150,6 @@ const LOOK: Record<PushStatus, { icon: string; note: string; tone: string }> = {
         }
       </ul>
     </fl-panel>
-    <fl-panel title="Emails" [flush]="true">
-      <div class="fl-device" data-testid="emails">
-        <span class="fl-device__icon"><fl-icon name="lucideMail" [size]="20" /></span>
-        <span class="fl-device__text">What Flui emails you about</span>
-        <a flButton routerLink="/account/emails">Choose</a>
-      </div>
-    </fl-panel>
-    @if (chosen.chosen().length) {
-      <fl-panel title="Notifications by app and project" [flush]="true">
-        <ul class="fl-rows">
-          @for (one of chosen.chosen(); track one.id) {
-            <li class="fl-device" data-testid="notify-choice">
-              <span class="fl-device__text">
-                {{ one.name }}
-                <span class="fl-row-link__note block">{{
-                  one.about === 'project' ? 'Project' : 'App'
-                }}</span>
-              </span>
-              <button flButton type="button" (click)="notify.open(one.about, one.id)">
-                {{ levels[one.level] }}
-              </button>
-            </li>
-          }
-        </ul>
-      </fl-panel>
-    }
   `,
 })
 export class ThisDeviceComponent implements OnInit {
@@ -211,16 +160,8 @@ export class ThisDeviceComponent implements OnInit {
   protected readonly help = signal(false);
   protected readonly steps = signal(false);
   protected readonly look = computed(() => LOOK[this.push.status()]);
-  protected readonly chosen = inject(NotifyChoicesService);
-  protected readonly notify = inject(NotifyDialogService);
-  protected readonly levels = { all: 'All', important: 'Important', nothing: 'Nothing' };
-  protected readonly choices = [
-    { value: 'important', label: 'Important' },
-    { value: 'all', label: 'All' },
-  ];
 
   ngOnInit(): void {
     void this.push.look().catch(() => undefined);
-    void this.chosen.load().catch(() => undefined);
   }
 }

@@ -1,0 +1,541 @@
+.fl-logbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fl-space-2);
+}
+.fl-logbar__search {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.fl-logbar .fl-select-wrap {
+  flex: 0 1 auto;
+}
+.fl-logbar__dates.fl-popover {
+  width: min(360px, calc(100vw - 24px));
+}
+.fl-segmented--lg button {
+  height: calc(var(--fl-control-height) - 2px);
+}
+.fl-logbar__live {
+  min-width: 84px;
+  justify-content: center;
+}
+.fl-logbar__live[aria-pressed='true'] {
+  color: var(--fl-success);
+}
+.fl-logbar__live i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.fl-logchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 10px 0 12px;
+  border: 0;
+  border-radius: 15px;
+  background: var(--fl-accent-soft);
+  color: var(--fl-accent-strong);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.fl-logs {
+  min-width: 0;
+}
+.fl-logs.has-sources {
+  display: grid;
+  grid-template-columns: 212px minmax(0, 1fr);
+}
+.fl-logs__main {
+  position: relative;
+  min-width: 0;
+}
+.fl-logs__top {
+  display: block;
+  height: 1px;
+  margin-bottom: -1px;
+}
+.fl-logs__new {
+  position: sticky;
+  top: 10px;
+  z-index: 2;
+  display: block;
+  margin: 0 auto -32px;
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--fl-ink);
+  color: var(--fl-surface);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.fl-logs__end {
+  display: flex;
+  align-items: center;
+  gap: var(--fl-space-3);
+  padding: 12px 16px;
+  border-top: 1px solid var(--fl-border-subtle);
+  color: var(--fl-ink-muted);
+  font-size: 13px;
+}
+.fl-logsources {
+  padding: 12px 8px;
+  border-right: 1px solid var(--fl-border);
+}
+.fl-logsources h2 {
+  margin: 14px 8px 4px;
+  color: var(--fl-ink-muted);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+}
+.fl-logsources h2:first-child {
+  margin-top: 2px;
+}
+.fl-logsources__one {
+  display: flex;
+  align-items: center;
+  border-radius: var(--fl-radius-md);
+}
+.fl-logsources__one:hover {
+  background: var(--fl-surface-hover);
+}
+.fl-logsources label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  height: 30px;
+  padding: 0 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.fl-logsources input {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin: 0;
+}
+.fl-logsources__name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fl-logsources label .is-bad,
+.fl-logsources label .is-warn {
+  font-size: 12px;
+  font-weight: 600;
+}
+.fl-logsources__one > button {
+  width: 0;
+  height: 24px;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  border-radius: var(--fl-radius-sm);
+  background: transparent;
+  color: var(--fl-accent);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.fl-logsources__one:hover > button,
+.fl-logsources__one > button:focus-visible {
+  width: auto;
+  padding: 0 8px;
+}
+.fl-logsources__more {
+  display: block;
+  margin: 6px 8px 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.fl-logs .is-bad,
+.fl-logline__level[data-level='error'] {
+  color: var(--fl-danger);
+}
+.fl-logs .is-warn,
+.fl-logline__level[data-level='warning'] {
+  color: var(--fl-warning-text);
+}
+.fl-logchart {
+  display: block;
+  padding: 14px 16px 8px;
+  border-bottom: 1px solid var(--fl-border);
+}
+.fl-logchart__bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 58px;
+  border-bottom: 1px solid var(--fl-border-button);
+  touch-action: pan-y;
+}
+.fl-logchart__bars.is-choosing {
+  cursor: crosshair;
+}
+.fl-logchart__bars span {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 1px;
+  min-width: 0;
+  height: 100%;
+}
+.fl-logchart__bars span:hover {
+  background: var(--fl-surface-hover);
+}
+.fl-logchart__bars .is-out {
+  opacity: 0.35;
+}
+.fl-logchart__bars i {
+  display: block;
+  background: var(--fl-gray-300);
+}
+.fl-logchart__bars i.is-bad {
+  background: var(--fl-red-500);
+}
+.fl-logchart__bars i.is-warn {
+  background: var(--fl-amber-400);
+}
+.fl-logchart__marks {
+  position: relative;
+  height: 28px;
+}
+.fl-logchart__end {
+  position: absolute;
+  top: 6px;
+  left: 0;
+  color: var(--fl-ink-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+.fl-logchart__end.is-last {
+  right: 0;
+  left: auto;
+}
+.fl-logchart__mark {
+  position: absolute;
+  top: 3px;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 7px 0 4px;
+  transform: translateX(-11px);
+  border: 1px solid var(--fl-border-button);
+  border-radius: 11px;
+  background: var(--fl-surface);
+  color: var(--fl-ink-secondary);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.fl-logchart__mark.is-left {
+  flex-direction: row-reverse;
+  padding: 0 4px 0 7px;
+  transform: translateX(calc(-100% + 11px));
+}
+.fl-logchart__mark:not(:has(span)) {
+  padding: 0 4px;
+}
+.fl-loglines {
+  display: block;
+}
+.fl-loglines.is-old {
+  opacity: 0.6;
+}
+.fl-logline {
+  display: grid;
+  grid-template-columns: 96px 118px 60px minmax(0, 1fr) auto;
+  column-gap: 12px;
+  align-items: baseline;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 16px;
+  border: 0;
+  border-top: 1px solid var(--fl-border-subtle);
+  background: none;
+  color: var(--fl-ink);
+  font: inherit;
+  font-size: 13px;
+  line-height: 19px;
+  text-align: left;
+  cursor: pointer;
+}
+.is-alone .fl-logline {
+  grid-template-columns: 96px 60px minmax(0, 1fr) auto;
+}
+.fl-loglines > :first-child {
+  border-top: 0;
+}
+.fl-logline:hover {
+  background: var(--fl-surface-subtle);
+}
+.fl-logline__at {
+  color: var(--fl-ink-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.fl-logline__who {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--fl-ink-secondary);
+  white-space: nowrap;
+}
+.fl-logline__level {
+  color: var(--fl-ink-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.fl-logline__text {
+  display: -webkit-box;
+  overflow: hidden;
+  font-family: var(--fl-font-mono);
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.fl-logline__times {
+  padding: 0 8px;
+  border-radius: 10px;
+  background: var(--fl-track);
+  color: var(--fl-ink-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.fl-logline__more {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 4px 16px 16px 124px;
+  background: var(--fl-surface-subtle);
+}
+.fl-logline[aria-expanded='true'] {
+  background: var(--fl-surface-subtle);
+}
+.fl-logline__more pre {
+  max-height: 420px;
+  margin: 0;
+  overflow: auto;
+  padding: 12px 14px;
+  border: 1px solid var(--fl-border);
+  border-radius: var(--fl-radius-md);
+  background: var(--fl-surface);
+  color: var(--fl-ink);
+  font-family: var(--fl-font-mono);
+  font-size: 12.5px;
+  line-height: 19px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.fl-logevent {
+  display: grid;
+  grid-template-columns: 96px 18px minmax(0, 1fr) auto;
+  column-gap: 12px;
+  align-items: center;
+  padding: 9px 16px;
+  border-top: 1px solid var(--fl-border-subtle);
+  background: var(--fl-accent-row);
+  color: var(--fl-ink);
+  font-size: 13px;
+  line-height: 19px;
+}
+.fl-logevent .is-plain {
+  color: var(--fl-accent);
+}
+.fl-logevent__says {
+  overflow-wrap: anywhere;
+}
+.fl-logevent__says b {
+  margin-right: 5px;
+  font-weight: 600;
+}
+.fl-logevent__says span {
+  color: var(--fl-ink-muted);
+}
+.fl-lanes {
+  display: block;
+  padding: 4px 16px;
+  border-bottom: 1px solid var(--fl-border);
+}
+.fl-lane {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 9px 0;
+  border-top: 1px solid var(--fl-border-subtle);
+  color: var(--fl-accent);
+  font-size: 13px;
+  line-height: 18px;
+}
+.fl-lane:first-child {
+  border-top: 0;
+}
+.fl-lane b {
+  display: block;
+  color: var(--fl-ink);
+  font-weight: 600;
+}
+.fl-lane span span {
+  color: var(--fl-ink-muted);
+}
+.fl-lane svg {
+  display: block;
+  width: 100%;
+  height: 40px;
+}
+.fl-lane polygon {
+  fill: currentColor;
+  opacity: 0.12;
+}
+.fl-lane polyline {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+.fl-lane.is-high,
+.fl-lane.is-high span span {
+  color: var(--fl-warning-text);
+}
+/* The chart below stands on the same time as the lanes. */
+.fl-lanes ~ .fl-logchart {
+  padding-left: 156px;
+}
+.fl-verdict {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 20px;
+}
+.fl-verdict > div {
+  flex: 1;
+  min-width: 0;
+}
+.fl-verdict h2 {
+  margin: 0;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+}
+.fl-verdict p {
+  margin: 0;
+  color: var(--fl-ink-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+.fl-verdict__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--fl-green-50);
+  color: var(--fl-success);
+}
+.fl-verdict__icon[data-tone='warn'] {
+  background: var(--fl-warning-bg);
+  color: var(--fl-warning-text);
+}
+.fl-verdict__icon[data-tone='bad'] {
+  background: var(--fl-danger-bg);
+  color: var(--fl-danger);
+}
+.fl-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid var(--fl-border);
+}
+.fl-facts section {
+  padding: 14px 20px;
+}
+.fl-facts section + section {
+  border-left: 1px solid var(--fl-border);
+}
+@media (max-width: 900px) {
+  .fl-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fl-facts section + section {
+    border-left: 0;
+    border-top: 1px solid var(--fl-border);
+  }
+}
+.fl-facts h3 {
+  margin: 0 0 6px;
+  color: var(--fl-ink-muted);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+}
+.fl-facts p {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 24px;
+}
+.fl-facts p > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.fl-facts b {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.fl-verdict__week {
+  margin: 0;
+  padding: 12px 20px;
+  border-top: 1px solid var(--fl-border);
+  color: var(--fl-ink-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+@media (max-width: 1000px) {
+  .fl-logs.has-sources {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fl-logsources {
+    max-height: 200px;
+    overflow: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--fl-border);
+  }
+  .fl-logline__more {
+    padding-left: 16px;
+  }
+}
+@media (max-width: 720px) {
+  .fl-logline,
+  .is-alone .fl-logline {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+  }
+  .fl-logline__text {
+    grid-column: 1 / -1;
+  }
+}

@@ -10,6 +10,19 @@
 
 
 export interface ChooseEmailDto { 
-    on: boolean;
+    /**
+     * The same as how: now or never. Left out when how is given.
+     */
+    on?: boolean;
+    how?: ChooseEmailDto.HowEnum;
 }
+export namespace ChooseEmailDto {
+    export const HowEnum = {
+        Now: 'now',
+        Daily: 'daily',
+        Never: 'never'
+    } as const;
+    export type HowEnum = typeof HowEnum[keyof typeof HowEnum];
+}
+
 

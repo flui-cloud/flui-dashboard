@@ -212,6 +212,14 @@ export const CONSOLE_NAV: readonly NavGroup[] = [
         keywords: ['load', 'traffic', 'bandwidth', 'health', 'now'],
       },
       {
+        id: 'logs',
+        label: 'Logs',
+        link: '/logs',
+        icon: 'lucideScrollText',
+        reads: '/logs',
+        keywords: ['errors', 'warnings', 'lines', 'output', 'journal', 'sign-ins', 'ssh'],
+      },
+      {
         id: 'backups',
         label: 'Backups',
         link: '/management/backup',

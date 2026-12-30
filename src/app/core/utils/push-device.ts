@@ -3,7 +3,7 @@ export interface ToldHere {
   user: string;
   /** The sign-in it was registered with; another one has to register again. */
   browser: string;
-  everything: boolean;
+  everything?: boolean;
   /** Missing in what was kept before there was a choice: they were shown. */
   names?: boolean;
 }

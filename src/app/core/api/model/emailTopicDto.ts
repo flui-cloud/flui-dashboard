@@ -17,6 +17,10 @@ export interface EmailTopicDto {
      */
     on: boolean;
     /**
+     * now: as it happens. daily: one email a day with all of it. never: only the Inbox.
+     */
+    how: EmailTopicDto.HowEnum;
+    /**
      * Only ever a warning, so it is emailed only while administrators are emailed warnings.
      */
     onlyWarnings: boolean;
@@ -34,6 +38,12 @@ export namespace EmailTopicDto {
         WeeklyReport: 'weekly-report'
     } as const;
     export type TopicEnum = typeof TopicEnum[keyof typeof TopicEnum];
+    export const HowEnum = {
+        Now: 'now',
+        Daily: 'daily',
+        Never: 'never'
+    } as const;
+    export type HowEnum = typeof HowEnum[keyof typeof HowEnum];
 }
 
 

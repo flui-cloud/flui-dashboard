@@ -1,4 +1,12 @@
-import { Component, output, signal, computed } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  afterNextRender,
+  computed,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { FlButton } from '../../../ui/primitives/button';
 
@@ -7,8 +15,12 @@ export interface LogDateRange {
   end: string;
 }
 
-function todayLocal(): string {
+/** How long lines are kept. */
+const KEPT_DAYS = 7;
+
+function dayLocal(daysAgo = 0): string {
   const d = new Date();
+  d.setDate(d.getDate() - daysAgo);
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
@@ -24,7 +36,13 @@ function todayLocal(): string {
         <div class="flex gap-2">
           <label class="fl-input flex-1">
             <span class="fl-sr">Start date</span>
-            <input type="date" [ngModel]="startDate()" (ngModelChange)="startDate.set($event)" />
+            <input
+              #first
+              type="date"
+              [min]="oldest"
+              [ngModel]="startDate()"
+              (ngModelChange)="startDate.set($event)"
+            />
           </label>
           <label class="fl-input w-32">
             <span class="fl-sr">Start time</span>
@@ -43,7 +61,12 @@ function todayLocal(): string {
         <div class="flex gap-2">
           <label class="fl-input flex-1">
             <span class="fl-sr">End date</span>
-            <input type="date" [ngModel]="endDate()" (ngModelChange)="endDate.set($event)" />
+            <input
+              type="date"
+              [min]="oldest"
+              [ngModel]="endDate()"
+              (ngModelChange)="endDate.set($event)"
+            />
           </label>
           <label class="fl-input w-32">
             <span class="fl-sr">End time</span>
@@ -80,11 +103,18 @@ export class LogDateRangePickerComponent {
   readonly rangeSelected = output<LogDateRange>();
   readonly cancelled = output<void>();
 
-  readonly startDate = signal(todayLocal());
+  private readonly first = viewChild.required<ElementRef<HTMLInputElement>>('first');
+  protected readonly oldest = dayLocal(KEPT_DAYS);
+
+  readonly startDate = signal(dayLocal());
   readonly startTime = signal('00:00:00');
-  readonly endDate = signal(todayLocal());
+  readonly endDate = signal(dayLocal());
   readonly endTime = signal('23:59:59');
   readonly validationError = signal<string | null>(null);
+
+  constructor() {
+    afterNextRender(() => this.first().nativeElement.focus());
+  }
 
   readonly canApply = computed(() => !!this.startDate() && !!this.endDate());
 

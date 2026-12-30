@@ -27,7 +27,11 @@ import { ChangeAccountPasswordDto } from '../model/changeAccountPasswordDto';
 // @ts-ignore
 import { ChooseEmailDto } from '../model/chooseEmailDto';
 // @ts-ignore
+import { ChooseNotificationTopicDto } from '../model/chooseNotificationTopicDto';
+// @ts-ignore
 import { ChooseNotificationsDto } from '../model/chooseNotificationsDto';
+// @ts-ignore
+import { ChooseSolvedNewsDto } from '../model/chooseSolvedNewsDto';
 // @ts-ignore
 import { ConfirmWithPasswordDto } from '../model/confirmWithPasswordDto';
 // @ts-ignore
@@ -38,6 +42,8 @@ import { EndedSessionsDto } from '../model/endedSessionsDto';
 import { NotificationAboutDto } from '../model/notificationAboutDto';
 // @ts-ignore
 import { NotificationChoiceDto } from '../model/notificationChoiceDto';
+// @ts-ignore
+import { NotificationTopicsDto } from '../model/notificationTopicsDto';
 // @ts-ignore
 import { PasswordPolicyDto } from '../model/passwordPolicyDto';
 // @ts-ignore
@@ -1036,6 +1042,201 @@ export class AccountService extends BaseService {
         let localVarPath = `/api/v1/account/emails`;
         const { basePath, withCredentials } = this.configuration;
         return this.httpClient.request<EmailChoicesDto>('get', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * Hear about one kind of news on all your devices, or stop. The Inbox keeps it all.
+     * @endpoint put /api/v1/account/notifications/topics/{topic}
+     * @param topic 
+     * @param chooseNotificationTopicDto 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public notificationTopicsControllerChoose(topic: 'questions' | 'finished-work' | 'applications' | 'backups' | 'servers' | 'certificates' | 'sign-ins' | 'sign-in-attempts' | 'security-fixes' | 'installation' | 'weekly-report', chooseNotificationTopicDto: ChooseNotificationTopicDto, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: undefined, context?: HttpContext, transferCache?: boolean}): Observable<any>;
+    public notificationTopicsControllerChoose(topic: 'questions' | 'finished-work' | 'applications' | 'backups' | 'servers' | 'certificates' | 'sign-ins' | 'sign-in-attempts' | 'security-fixes' | 'installation' | 'weekly-report', chooseNotificationTopicDto: ChooseNotificationTopicDto, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: undefined, context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<any>>;
+    public notificationTopicsControllerChoose(topic: 'questions' | 'finished-work' | 'applications' | 'backups' | 'servers' | 'certificates' | 'sign-ins' | 'sign-in-attempts' | 'security-fixes' | 'installation' | 'weekly-report', chooseNotificationTopicDto: ChooseNotificationTopicDto, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: undefined, context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<any>>;
+    public notificationTopicsControllerChoose(topic: 'questions' | 'finished-work' | 'applications' | 'backups' | 'servers' | 'certificates' | 'sign-ins' | 'sign-in-attempts' | 'security-fixes' | 'installation' | 'weekly-report', chooseNotificationTopicDto: ChooseNotificationTopicDto, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: undefined, context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        if (topic === null || topic === undefined) {
+            throw new Error('Required parameter topic was null or undefined when calling notificationTopicsControllerChoose.');
+        }
+        if (chooseNotificationTopicDto === null || chooseNotificationTopicDto === undefined) {
+            throw new Error('Required parameter chooseNotificationTopicDto was null or undefined when calling notificationTopicsControllerChoose.');
+        }
+
+        let localVarHeaders = this.defaultHeaders;
+
+        // authentication (bearer) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('bearer', 'Authorization', localVarHeaders, 'Bearer ');
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Content-Type', httpContentTypeSelected);
+        }
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/account/notifications/topics/${this.configuration.encodeParam({name: "topic", value: topic, in: "path", style: "simple", explode: false, dataType: "'questions' | 'finished-work' | 'applications' | 'backups' | 'servers' | 'certificates' | 'sign-ins' | 'sign-in-attempts' | 'security-fixes' | 'installation' | 'weekly-report'", dataFormat: undefined})}`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<any>('put', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
+                body: chooseNotificationTopicDto,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * How you hear that a problem is over
+     * @endpoint put /api/v1/account/notifications/solved
+     * @param chooseSolvedNewsDto 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public notificationTopicsControllerChooseSolved(chooseSolvedNewsDto: ChooseSolvedNewsDto, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: undefined, context?: HttpContext, transferCache?: boolean}): Observable<any>;
+    public notificationTopicsControllerChooseSolved(chooseSolvedNewsDto: ChooseSolvedNewsDto, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: undefined, context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<any>>;
+    public notificationTopicsControllerChooseSolved(chooseSolvedNewsDto: ChooseSolvedNewsDto, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: undefined, context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<any>>;
+    public notificationTopicsControllerChooseSolved(chooseSolvedNewsDto: ChooseSolvedNewsDto, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: undefined, context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        if (chooseSolvedNewsDto === null || chooseSolvedNewsDto === undefined) {
+            throw new Error('Required parameter chooseSolvedNewsDto was null or undefined when calling notificationTopicsControllerChooseSolved.');
+        }
+
+        let localVarHeaders = this.defaultHeaders;
+
+        // authentication (bearer) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('bearer', 'Authorization', localVarHeaders, 'Bearer ');
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Content-Type', httpContentTypeSelected);
+        }
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/account/notifications/solved`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<any>('put', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
+                body: chooseSolvedNewsDto,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * What reaches you besides the Inbox, on your devices and by email
+     * @endpoint get /api/v1/account/notifications/topics
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public notificationTopicsControllerTold(observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<NotificationTopicsDto>;
+    public notificationTopicsControllerTold(observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<NotificationTopicsDto>>;
+    public notificationTopicsControllerTold(observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<NotificationTopicsDto>>;
+    public notificationTopicsControllerTold(observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+
+        let localVarHeaders = this.defaultHeaders;
+
+        // authentication (bearer) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('bearer', 'Authorization', localVarHeaders, 'Bearer ');
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/account/notifications/topics`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<NotificationTopicsDto>('get', `${basePath}${localVarPath}`,
             {
                 context: localVarHttpContext,
                 responseType: <any>responseType_,
