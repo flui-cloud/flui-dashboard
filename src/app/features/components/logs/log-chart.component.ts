@@ -36,6 +36,11 @@ const tall = (n: number, most: number) => (n ? Math.max(SEEN, (n / most) * TALLE
   providers: [provideIcons(EVENT_ICONS)],
   host: { class: 'fl-logchart' },
   template: `
+    @if (onlyWrong()) {
+      <p class="fl-logchart__note" data-testid="log-only-wrong">
+        The chart counts errors and warnings only
+      </p>
+    }
     <div
       class="fl-logchart__bars"
       role="img"
@@ -95,6 +100,8 @@ export class LogChartComponent {
   private readonly stepMs = computed(() => (this.overview()?.step ?? 60) * 1_000);
   private readonly start0 = computed(() => Date.parse(this.buckets()[0]?.at ?? ''));
   private readonly whole = computed(() => this.buckets().length * this.stepMs());
+
+  protected readonly onlyWrong = computed(() => this.overview()?.everyLine === false);
 
   protected readonly bars = computed(() => {
     const most = Math.max(1, ...this.buckets().map((b) => b.errors + b.warnings + b.others));

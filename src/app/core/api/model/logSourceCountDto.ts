@@ -16,7 +16,14 @@ export interface LogSourceCountDto {
     clusterId?: string | null;
     errors: number;
     warnings: number;
+    /**
+     * Plain lines. 0 when `everyLine` is false.
+     */
     others: number;
+    /**
+     * It wrote something in the range. When `everyLine` is false, whatever was searched for.
+     */
+    wrote: boolean;
 }
 export namespace LogSourceCountDto {
     export const KindEnum = {

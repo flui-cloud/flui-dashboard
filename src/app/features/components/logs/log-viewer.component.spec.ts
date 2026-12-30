@@ -21,6 +21,8 @@ const line = (second: number) => ({
 
 describe('LogViewerComponent', () => {
   const lines = jasmine.createSpy('lines');
+  let everyLine = true;
+  beforeEach(() => (everyLine = true));
 
   async function shown() {
     lines.and.returnValue(of({ lines: [line(2), line(1)], before: null }));
@@ -32,7 +34,7 @@ describe('LogViewerComponent', () => {
           provide: LogsService,
           useValue: {
             logsControllerLines: lines,
-            logsControllerOverview: () => of({ sources: [], buckets: [], step: 60 }),
+            logsControllerOverview: () => of({ sources: [], buckets: [], step: 60, everyLine }),
             logsControllerHappened: () => of({ events: [] }),
           },
         },
@@ -62,6 +64,14 @@ describe('LogViewerComponent', () => {
     book.setFloor('error');
     await settle(20);
     expect(hold.calls.mostRecent().args[0]).toBeFalse();
+  });
+
+  it('says when the chart leaves the plain lines out', async () => {
+    const said = (el: HTMLElement) => el.querySelector('[data-testid=log-only-wrong]');
+    expect(said((await shown()).el)).toBeNull();
+    TestBed.resetTestingModule();
+    everyLine = false;
+    expect(said((await shown()).el)).not.toBeNull();
   });
 
   it('keeps a space at the end while somebody types', async () => {

@@ -25,6 +25,10 @@ export interface LogOverviewDto {
      */
     step: number;
     /**
+     * Plain lines are counted too. False for more than a day: only errors and warnings are.
+     */
+    everyLine: boolean;
+    /**
      * Servers and Flui itself are included.
      */
     infrastructure: boolean;
