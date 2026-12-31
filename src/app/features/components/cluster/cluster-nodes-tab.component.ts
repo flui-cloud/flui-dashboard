@@ -104,7 +104,11 @@ import { ClusterNodeMaintenanceCardComponent } from './cluster-node-maintenance-
           <fl-empty-state
             icon="lucideServer"
             title="No nodes yet"
-            body="This cluster does not have any nodes yet."
+            [body]="
+              isCreating()
+                ? 'The servers are being created. Each one shows up here as soon as it exists.'
+                : 'This cluster does not have any nodes yet.'
+            "
             [compact]="true"
           />
         } @else {
@@ -241,6 +245,8 @@ export class ClusterNodesTabComponent implements OnInit {
     () => !this.isByos() && this.cluster()?.clusterType === ClusterType.WORKLOAD,
   );
 
+  protected isCreating = computed(() => this.cluster()?.status === ClusterStatus.CREATING);
+
   protected isByos = computed(() => this.clusterService.isByosCluster());
 
   protected nodeRows = computed<NodeRow[]>(() =>
@@ -290,8 +296,10 @@ export class ClusterNodesTabComponent implements OnInit {
   ngOnInit(): void {
     void (async () => {
       const cluster = this.cluster();
-      if (cluster?.id && cluster.status === ClusterStatus.ACTIVE) {
-        await this.clusterService.loadClusterNodes(cluster.id);
+      if (!cluster?.id) return;
+      const active = cluster.status === ClusterStatus.ACTIVE;
+      if (active || this.isCreating()) await this.clusterService.loadClusterNodes(cluster.id);
+      if (active) {
         void this.autoscaleService.getStatus(cluster.id).catch(() => undefined);
       }
     })();

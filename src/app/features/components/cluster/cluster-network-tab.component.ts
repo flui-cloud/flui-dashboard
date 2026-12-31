@@ -1,4 +1,4 @@
-import { Component, inject, signal, OnInit } from '@angular/core';
+import { Component, computed, inject, signal, OnInit } from '@angular/core';
 
 import { Router } from '@angular/router';
 import { provideIcons } from '@ng-icons/core';
@@ -7,6 +7,7 @@ import { lucideExternalLink, lucideNetwork, lucidePlus } from '@ng-icons/lucide'
 import { ClusterService } from '../../service/cluster.service';
 import { VNetService } from '../../service/vnet.service';
 import { VNetInfo, VNetStatus } from '../../model/vnet.models';
+import { onOwnNetwork } from './own-network';
 import { AttachVNetDialogComponent } from './attach-vnet-dialog.component';
 import { FlPanel } from '../../../ui/patterns/panel';
 import { FlTable } from '../../../ui/patterns/table';
@@ -47,8 +48,9 @@ const VNET_STATUS: Record<VNetStatus, { tone: StatusTone; label: string }> = {
   template: `
     @if (isByos() && clusterVNet()) {
       <fl-alert tone="info" title="Built by Flui on your servers">
-        Each of your servers gets an encrypted link to the others and to the control cluster, so they
-        talk privately whatever provider they are at. Nothing needs setting up at your provider.
+        Each of your servers gets an encrypted link to the others and to the control cluster, so
+        they talk privately whatever provider they are at. Nothing needs setting up at your
+        provider.
       </fl-alert>
     }
 
@@ -98,6 +100,12 @@ const VNET_STATUS: Record<VNetStatus, { tone: StatusTone; label: string }> = {
             {{ registerError() }}
           </fl-alert>
         }
+      } @else if (ownNetwork()) {
+        <fl-empty-state
+          icon="lucideNetwork"
+          title="Your own network"
+          body="The servers reach each other on the network you gave them. There is nothing to attach."
+        />
       } @else {
         <fl-empty-state
           icon="lucideNetwork"
@@ -139,7 +147,7 @@ const VNET_STATUS: Record<VNetStatus, { tone: StatusTone; label: string }> = {
                   <td>{{ subnet.networkZone || '—' }}</td>
                   <td class="fl-mono">{{ subnet.gateway || '—' }}</td>
                   @if (!isByos()) {
-                    <td class="is-num">{{ subnet.attachedServerIds.length }}</td>
+                    <td class="is-num">{{ serversIn(subnet.attachedServerIds) }}</td>
                   }
                 </tr>
               }
@@ -173,7 +181,15 @@ export class ClusterNetworkTabComponent implements OnInit {
   clusterId = (): string | null => this.clusterService.cluster()?.id ?? null;
   clusterProvider = (): string => this.clusterService.cluster()?.provider ?? '';
   isByos = (): boolean => this.clusterService.isByosCluster();
+  protected readonly ownNetwork = computed(() => onOwnNetwork(this.clusterService.cluster()));
   canAttach = (): boolean => !this.isByos() && !!this.clusterId() && !!this.clusterProvider();
+
+  // Servers born with the cluster are not written on the range, only those attached by hand.
+  serversIn(attached: string[]): number {
+    const oneRange = this.clusterVNet()?.subnets?.length === 1;
+    const nodes = oneRange ? (this.clusterService.cluster()?.nodeCount ?? 0) : 0;
+    return Math.max(attached.length, nodes);
+  }
 
   statusOf(vnet: VNetInfo): { tone: StatusTone; label: string } {
     return VNET_STATUS[vnet.status] ?? { tone: 'neutral', label: vnet.status ?? 'Unknown' };

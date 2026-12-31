@@ -58,7 +58,11 @@
       }
 
       @if (steps().length > 0) {
-        <app-deploy-progress-steps [steps]="steps()" [now]="now()" />
+        <app-deploy-progress-steps
+          [steps]="steps()"
+          [now]="now()"
+          [total]="trackerService.stepsTotal()"
+        />
       } @else {
         <fl-panel title="Steps"><fl-loading-state [rows]="4" /></fl-panel>
       }

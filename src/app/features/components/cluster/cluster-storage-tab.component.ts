@@ -5,11 +5,15 @@ import { lucideHardDrive, lucideRefreshCw } from '@ng-icons/lucide';
 import { ClusterService } from '../../service/cluster.service';
 import { ClusterStorageService } from '../../service/cluster-storage.service';
 import { ApplicationSnapshotsService } from '../../service/application-snapshots.service';
+import { ProvidersService } from '../../service/providers.service';
+import { ProviderType } from '../../model/cluster.models';
+import { providerLabel } from './cluster-overview-view';
 import { ClusterOrphanedVolumesComponent } from './cluster-orphaned-volumes.component';
 import { ClusterReplicatedVolumesCardComponent } from './cluster-replicated-volumes-card.component';
 import { ClusterNodeDisksCardComponent } from './cluster-node-disks-card.component';
 import { StorageSnapshotsPanel } from './storage-snapshots-panel';
 import { StorageClassesPanel } from './storage-classes-panel';
+import { SharedDiskGrowthComponent } from './shared-disk-growth.component';
 import { STORAGE_STATUS, StorageStatusView } from './storage-format';
 import { FlPanel } from '../../../ui/patterns/panel';
 import { FlTable } from '../../../ui/patterns/table';
@@ -30,6 +34,7 @@ import { FlStatus } from '../../../ui/primitives/status';
     ClusterNodeDisksCardComponent,
     StorageSnapshotsPanel,
     StorageClassesPanel,
+    SharedDiskGrowthComponent,
     FlPanel,
     FlTable,
     FlAlert,
@@ -88,12 +93,20 @@ import { FlStatus } from '../../../ui/primitives/status';
           @if (s.enabled) {
             <fl-key-value>
               @if (s.volume; as vol) {
-                <fl-kv-item key="Provider">{{ vol.provider }}</fl-kv-item>
+                <fl-kv-item key="Provider">{{ providerName(vol.provider) }}</fl-kv-item>
                 <fl-kv-item key="Volume ID">
                   <fl-copy-id [value]="vol.volumeId" label="volume ID" />
                 </fl-kv-item>
                 <fl-kv-item key="Size">
-                  {{ vol.sizeGb && vol.sizeGb > 0 ? vol.sizeGb + ' GB' : 'Unknown' }}
+                  @if (vol.sizeGb > 0) {
+                    <app-shared-disk-growth
+                      [clusterId]="s.clusterId"
+                      [sizeGb]="vol.sizeGb"
+                      (grown)="refresh()"
+                    />
+                  } @else {
+                    Unknown
+                  }
                 </fl-kv-item>
                 <fl-kv-item key="Mount path" [mono]="true">
                   {{ vol.mountPath || '/var/lib/flui/storage' }}
@@ -229,8 +242,11 @@ export class ClusterStorageTabComponent implements OnInit {
   private readonly clusterService = inject(ClusterService);
   private readonly storageService = inject(ClusterStorageService);
   private readonly snapshotsService = inject(ApplicationSnapshotsService);
+  private readonly providers = inject(ProvidersService);
 
   readonly storage = this.storageService.storage;
+  protected readonly providerName = (provider: string) =>
+    providerLabel(provider as ProviderType, (id) => this.providers.nameOf(id));
   readonly isLoading = this.storageService.loading;
   readonly errorMessage = this.storageService.error;
   readonly requestedPercent = this.storageService.requestedPercent;

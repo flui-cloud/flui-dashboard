@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { WritableSignal } from '@angular/core';
+import { of } from 'rxjs';
 import { InfrastructureOperationsService } from '../../core/api/api/infrastructureOperations.service';
 import { OperationStatus } from '../../features/model/cluster.models';
 import { OperationTrackerService } from './operation-tracker.service';
@@ -37,6 +38,23 @@ describe('OperationTrackerService progress', () => {
       providers: [{ provide: InfrastructureOperationsService, useValue: {} }],
     });
     service = TestBed.inject(OperationTrackerService);
+  });
+
+  it('times the steps from the server, also when the page opens halfway', async () => {
+    const at = { init: '2026-12-31T06:15:10.000Z', create_master: '2026-12-31T06:15:14.000Z' };
+    const api = TestBed.inject(InfrastructureOperationsService) as unknown as Record<
+      string,
+      () => unknown
+    >;
+    api['infrastructureOperationsControllerGetOperationStatus'] = () =>
+      of({ ...running({ stepStartedAt: at }), status: 'FAILED' });
+
+    await service.trackOperation('op-1').catch(() => undefined);
+
+    const [init, master] = service.steps();
+    expect(init.startedAt?.toISOString()).toBe(at.init);
+    expect(init.completedAt?.toISOString()).toBe(at.create_master);
+    expect(master.startedAt?.toISOString()).toBe(at.create_master);
   });
 
   it('estimates a step from the time it has taken', () => {

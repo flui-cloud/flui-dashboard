@@ -235,7 +235,7 @@
         <fl-status
           panelActions
           [tone]="c.vnetId ? 'success' : 'neutral'"
-          [label]="c.vnetId ? 'Attached' : 'Not attached'"
+          [label]="c.vnetId ? 'Attached' : ownNetwork() ? 'Your own' : 'Not attached'"
         />
         @if (c.vnetId) {
           <fl-key-value class="fl-kv--compact">
@@ -244,6 +244,10 @@
               <fl-copy-id [value]="c.vnetId" [display]="c.vnetId | maskId" label="VNet ID" />
             </fl-kv-item>
           </fl-key-value>
+        } @else if (ownNetwork()) {
+          <p class="m-0 text-fl-body-sm text-fl-ink-muted">
+            The servers reach each other on the network you gave them.
+          </p>
         } @else {
           <div class="flex flex-col items-start gap-3">
             <p class="m-0 text-fl-body-sm text-fl-ink-muted">

@@ -19,6 +19,11 @@ export interface OperationTrackingState {
   resourceName?: string;
 }
 
+function stepStart(status: OperationStatus, step?: string): Date | undefined {
+  const at = step ? status.metadata?.stepStartedAt?.[step] : undefined;
+  return at ? new Date(at) : undefined;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -127,16 +132,13 @@ export class OperationTrackerService {
         // Mark as seen to prevent duplicate creation
         this.stepMessages.add(stepId);
 
-        // Use status.startedAt if available, otherwise use current time
-        const timestamp = status.startedAt ? new Date(status.startedAt) : new Date();
-
         const completedStep: ClusterCreationStep = {
           id: stepId,
           title: stepDef.description || stepId,
           description: `Step ${i + 1} of ${status.totalSteps}`,
           status: 'completed',
-          startedAt: timestamp,
-          completedAt: timestamp,
+          startedAt: stepStart(status, stepId),
+          completedAt: stepStart(status, operationSteps[i + 1]?.step) ?? stepStart(status, stepId),
         };
 
         // Insert at correct position to maintain order
@@ -214,6 +216,7 @@ export class OperationTrackerService {
           status.totalSteps,
           status.currentStepProgress,
           status.progress,
+          stepStart(status, status.currentStep),
         );
 
         // Check completion
@@ -276,6 +279,7 @@ export class OperationTrackerService {
     totalSteps: number,
     currentStepProgress: number,
     overallProgress: number,
+    startedAt?: Date,
   ): void {
     if (!currentStepId || currentStepId.trim() === '') return;
 
@@ -315,7 +319,7 @@ export class OperationTrackerService {
         title: stepDescription || currentStepId,
         description: `Step ${currentStepIndex + 1} of ${totalSteps}`,
         status: 'running',
-        startedAt: new Date(),
+        startedAt: startedAt ?? new Date(),
       };
 
       this.creationSteps.update((currentSteps) => [...currentSteps, newStep]);

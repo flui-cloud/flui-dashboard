@@ -40,6 +40,7 @@ import { FlLoadingState } from '../../../ui/patterns/states';
 import { FlUsageBar } from '../../../ui/patterns/usage-bar';
 import { FlButton } from '../../../ui/primitives/button';
 import { FlStatus } from '../../../ui/primitives/status';
+import { onOwnNetwork } from './own-network';
 
 @Component({
   selector: 'cluster-overview-tab',
@@ -82,6 +83,7 @@ export class ClusterOverviewTabComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
 
   cluster = this.clusterService.cluster;
+  readonly ownNetwork = computed(() => onOwnNetwork(this.cluster()));
   autoscaleStatus = this.autoscaleService.status;
   showAttachDialog = signal<boolean>(false);
   showEnableBackups = signal<boolean>(false);

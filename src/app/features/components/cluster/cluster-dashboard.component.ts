@@ -38,6 +38,7 @@ import { Crumb } from '../../../ui/patterns/breadcrumb';
 import { FlAlert } from '../../../ui/patterns/alert';
 import { FlCopyId } from '../../../ui/patterns/copy-id';
 import { FlPanel } from '../../../ui/patterns/panel';
+import { ConfirmService } from '../../../ui/overlays/confirm';
 import { FlLoadingState } from '../../../ui/patterns/states';
 import { FlResourceNav } from '../../../ui/frame/resource-nav';
 import { FlActionsMenu, MenuAction } from '../../../ui/overlays/actions-menu';
@@ -86,7 +87,11 @@ const LOOK_ONLY_TABS = new Set([
       }
 
       @if (errorMessage() && !isLoading() && !refusedBySandbox()) {
-        <fl-alert tone="error" title="Could not load the cluster">{{ errorMessage() }}</fl-alert>
+        <fl-alert
+          tone="error"
+          [title]="cluster() ? 'That did not work' : 'Could not load the cluster'"
+          >{{ errorMessage() }}</fl-alert
+        >
       }
 
       @if (cluster(); as clusterData) {
@@ -185,6 +190,12 @@ const LOOK_ONLY_TABS = new Set([
           </fl-alert>
         }
 
+        @if (clusterData.status === ClusterStatus.ERROR && clusterData.statusReason) {
+          <fl-alert tone="error" title="This cluster was not created" data-testid="cluster-failed">
+            {{ clusterData.statusReason }}
+          </fl-alert>
+        }
+
         @if (clusterData.status === ClusterStatus.DELETION_FAILED) {
           <fl-alert
             tone="error"
@@ -234,6 +245,7 @@ const LOOK_ONLY_TABS = new Set([
 export class ClusterDashboardComponent implements OnInit, OnDestroy {
   private readonly clusterService = inject(ClusterService);
   private readonly autoscaleService = inject(ClusterAutoscaleService);
+  private readonly confirm = inject(ConfirmService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
@@ -416,6 +428,13 @@ export class ClusterDashboardComponent implements OnInit, OnDestroy {
   async stopCluster() {
     const c = this.cluster();
     if (!c?.id) return;
+    const ok = await this.confirm.confirm({
+      title: `Stop ${c.name}?`,
+      body: 'Every application on it stops answering until you start it again. Data is kept. Some providers still charge for stopped servers.',
+      confirmLabel: 'Stop cluster',
+      destructive: true,
+    });
+    if (!ok) return;
     try {
       this.powerAlert.set(null);
       await this.clusterService.stopCluster(c.id);
