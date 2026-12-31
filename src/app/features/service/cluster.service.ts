@@ -260,7 +260,7 @@ export class ClusterService {
         provider: config.provider as CreateClusterDto.ProviderEnum,
         region: config.region,
         nodeSize: config.nodeTypeId,
-        workerCount: 0,
+        workerCount: config.highAvailability ? 0 : Math.max(config.minNodes - 1, 0),
         ...(config.highAvailability
           ? {
               highAvailability: CreateClusterDto.HighAvailabilityEnum.ThreeLocations,
