@@ -133,6 +133,14 @@ export const infrastructureRoutes: Routes = [
     pathMatch: 'full',
   },
   {
+    path: 'network-speed',
+    loadComponent: () =>
+      import('./features/components/network-speed/network-speed-page.component').then(
+        (m) => m.NetworkSpeedPageComponent,
+      ),
+    title: 'Network speed - flui.cloud',
+  },
+  {
     path: 'vnet',
     children: [
       {

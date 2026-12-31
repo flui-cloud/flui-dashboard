@@ -164,6 +164,14 @@ export const CONSOLE_NAV: readonly NavGroup[] = [
         keywords: ['vnet', 'vpc', 'subnet'],
       },
       {
+        id: 'network-speed',
+        label: 'Network speed',
+        link: '/infrastructure/network-speed',
+        icon: 'lucideGauge',
+        reads: '/infrastructure/network-speed',
+        keywords: ['ping', 'latency', 'distance', 'reply time'],
+      },
+      {
         id: 'firewall',
         label: 'Firewall',
         link: '/infrastructure/firewall/clusters',
