@@ -21,7 +21,6 @@ const size = (id: string, pricePerHour: number, architecture: 'x86' | 'arm' = 'x
   bareMetal: false,
   managedFirewall: true,
   supportsHourlyBilling: true,
-  blockStoragePricePerGbMonthly: null,
 });
 
 const sizes = [size('cx23', 0.01), size('cpx22', 0.02), size('cax21', 0.015, 'arm')];
@@ -159,7 +158,7 @@ describe('ClusterAvailabilityChoiceComponent', () => {
         ready: true,
       }),
     );
-    expect(last().pricePerHour).toBeCloseTo(0.06, 5);
+    expect(last().pricePerMonth).toBeCloseTo(0.06 * 730, 5);
   }));
 
   it("says when Flui has the three zones only on the provider's word", fakeAsync(() => {

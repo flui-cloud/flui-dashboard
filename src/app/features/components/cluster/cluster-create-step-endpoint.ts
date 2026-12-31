@@ -26,8 +26,13 @@ export type EndpointHostnameMode = 'ip' | 'domain';
           <span class="fl-radiocard__text">
             <span class="fl-radiocard__title">Test addresses</span>
             <span class="fl-radiocard__desc">
-              Each app gets an instant address derived from the cluster IP, with a free Let's
-              Encrypt certificate. Good for tests and demos, no DNS setup.
+              @if (ownAddresses()) {
+                Each app gets an instant address derived from the cluster IP, no DNS setup. If only
+                your network reaches the servers, browsers show a certificate warning.
+              } @else {
+                Each app gets an instant address derived from the cluster IP, with a free Let's
+                Encrypt certificate. Good for tests and demos, no DNS setup.
+              }
             </span>
           </span>
         </label>
@@ -101,6 +106,7 @@ export type EndpointHostnameMode = 'ip' | 'domain';
 })
 export class ClusterCreateStepEndpoint {
   readonly mode = input<EndpointHostnameMode>('ip');
+  readonly ownAddresses = input(false);
   readonly zonesLoading = input(false);
   readonly zones = input<readonly DnsZoneResponseDto[]>([]);
   readonly selectedZoneId = input<string | null>(null);

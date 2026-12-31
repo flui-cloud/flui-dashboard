@@ -14,18 +14,20 @@
     title="Reached through the Flui network"
     data-testid="firewall-through-tunnel"
   >
-    Your control cluster runs on a different provider ({{ providers.nameOf(controlProvider() ?? '') }}) and reaches this
-    cluster through the Flui network, an encrypted tunnel: no port is opened for it on the public
-    network.
+    Your control cluster runs on a different provider ({{
+      providers.nameOf(controlProvider() ?? '')
+    }}) and reaches this cluster through the Flui network, an encrypted tunnel: no port is opened
+    for it on the public network.
   </fl-alert>
 }
 
 @if (managedRules().length > 0) {
   <div class="flex flex-col gap-3">
     <fl-alert tone="info" title="Required rules, managed by Flui">
-      Your control cluster runs on a different provider ({{ providers.nameOf(controlProvider() ?? '') }}), so it reaches
-      this cluster over the public network. Flui opens these ports for your control cluster's
-      address and keeps them in sync. They cannot be edited or removed.
+      Your control cluster runs on a different provider ({{
+        providers.nameOf(controlProvider() ?? '')
+      }}), so it reaches this cluster over the public network. Flui opens these ports for your
+      control cluster's address and keeps them in sync. They cannot be edited or removed.
     </fl-alert>
     <div class="fl-table-wrap rounded-fl-lg border border-fl-border">
       <table flTable density="dense">
@@ -60,7 +62,9 @@
 @if (enabled()) {
   <fl-alert tone="info" title="Workload cluster defaults">
     Pre-configured with the default rules for K3s.
-    @if (userIp()) {
+    @if (sshAlwaysOpen()) {
+      SSH on port 22 stays open to every address with this provider, and only signed keys get in.
+    } @else if (userIp()) {
       SSH on port 22 is open to your public IP.
     } @else {
       Your public IP could not be detected, so SSH on port 22 is open only to the control cluster.
@@ -150,77 +154,86 @@
           </fl-key-value>
         }
 
-        <fl-field
-          [label]="
-            row.outbound
-              ? 'Destination CIDRs'
-              : row.ssh
-                ? 'Source CIDRs (optional)'
-                : 'Source CIDRs'
-          "
-          [for]="'fw-ips-' + row.index"
-          [error]="row.error"
-          [hint]="
-            row.outbound
-              ? 'Where this cluster may send traffic. 0.0.0.0/0 allows every destination.'
-              : 'Who may reach this cluster. Comma-separated CIDR ranges, such as 192.168.1.0/24, 10.0.0.5/32.'
-          "
-        >
-          @if (row.outbound) {
-            <textarea
-              class="fl-textarea fl-mono"
-              rows="2"
-              formControlName="destinationIps"
-              placeholder="0.0.0.0/0"
-              [id]="'fw-ips-' + row.index"
-            ></textarea>
-          } @else {
-            <textarea
-              class="fl-textarea fl-mono"
-              rows="2"
-              formControlName="sourceIps"
-              placeholder="203.0.113.0/24, 198.51.100.42/32"
-              [id]="'fw-ips-' + row.index"
-            ></textarea>
-          }
-        </fl-field>
-
-        <div class="fl-row">
-          <button flButton="ghost" size="sm" type="button" (click)="resetIps.emit(row.index)">
-            Reset to defaults
-          </button>
-          @if (!row.outbound) {
-            <button
-              flButton="ghost"
-              size="sm"
-              type="button"
-              [disabled]="detecting()"
-              (click)="detectIp.emit(row.index)"
-            >
-              @if (detecting()) {
-                <fl-spinner label="Detecting" />
-              } @else {
-                <fl-icon name="lucideRefreshCw" />
-              }
-              Detect my IP
-            </button>
-            @if (userIp(); as ip) {
-              <span class="text-fl-body-sm text-fl-ink-muted">
-                Your detected IP: <span class="fl-mono">{{ ip }}</span>
-              </span>
-            }
-          }
-        </div>
-
-        @if (row.ssh) {
-          <p class="m-0 text-fl-body-sm text-fl-ink-muted">
-            Flui adds your control cluster's own address here: it manages this cluster over SSH, and
-            removing it would stall the install. Everything else is up to you.
+        @if (row.ssh && sshAlwaysOpen()) {
+          <p class="m-0 text-fl-body-sm text-fl-ink-muted" data-testid="ssh-always-open">
+            Open to every address, and only signed keys get in.
           </p>
-          @if (row.empty) {
-            <fl-alert tone="warning" title="Only the control cluster reaches these nodes over SSH">
-              Add your address to use flui ssh from this machine.
-            </fl-alert>
+        } @else {
+          <fl-field
+            [label]="
+              row.outbound
+                ? 'Destination CIDRs'
+                : row.ssh
+                  ? 'Source CIDRs (optional)'
+                  : 'Source CIDRs'
+            "
+            [for]="'fw-ips-' + row.index"
+            [error]="row.error"
+            [hint]="
+              row.outbound
+                ? 'Where this cluster may send traffic. 0.0.0.0/0 allows every destination.'
+                : 'Who may reach this cluster. Comma-separated CIDR ranges, such as 192.168.1.0/24, 10.0.0.5/32.'
+            "
+          >
+            @if (row.outbound) {
+              <textarea
+                class="fl-textarea fl-mono"
+                rows="2"
+                formControlName="destinationIps"
+                placeholder="0.0.0.0/0"
+                [id]="'fw-ips-' + row.index"
+              ></textarea>
+            } @else {
+              <textarea
+                class="fl-textarea fl-mono"
+                rows="2"
+                formControlName="sourceIps"
+                placeholder="203.0.113.0/24, 198.51.100.42/32"
+                [id]="'fw-ips-' + row.index"
+              ></textarea>
+            }
+          </fl-field>
+
+          <div class="fl-row">
+            <button flButton="ghost" size="sm" type="button" (click)="resetIps.emit(row.index)">
+              Reset to defaults
+            </button>
+            @if (!row.outbound) {
+              <button
+                flButton="ghost"
+                size="sm"
+                type="button"
+                [disabled]="detecting()"
+                (click)="detectIp.emit(row.index)"
+              >
+                @if (detecting()) {
+                  <fl-spinner label="Detecting" />
+                } @else {
+                  <fl-icon name="lucideRefreshCw" />
+                }
+                Detect my IP
+              </button>
+              @if (userIp(); as ip) {
+                <span class="text-fl-body-sm text-fl-ink-muted">
+                  Your detected IP: <span class="fl-mono">{{ ip }}</span>
+                </span>
+              }
+            }
+          </div>
+
+          @if (row.ssh) {
+            <p class="m-0 text-fl-body-sm text-fl-ink-muted">
+              Flui adds your control cluster's own address here: it manages this cluster over SSH,
+              and removing it would stall the install. Everything else is up to you.
+            </p>
+            @if (row.empty) {
+              <fl-alert
+                tone="warning"
+                title="Only the control cluster reaches these nodes over SSH"
+              >
+                Add your address to use flui ssh from this machine.
+              </fl-alert>
+            }
           }
         }
       </fieldset>

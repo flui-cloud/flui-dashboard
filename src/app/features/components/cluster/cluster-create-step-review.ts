@@ -8,6 +8,7 @@ import { FlAlert } from '../../../ui/patterns/alert';
 import { FlKeyValue, FlKvItem } from '../../../ui/patterns/key-value';
 import { DeployReviewGroup } from '../application/deploy-review-group';
 import { EnvironmentNetwork } from './cluster-create-step-network';
+import { ESTIMATE_NOTE } from '../../../shared/services/pricing.service';
 import { formatMoney } from '../../../shared/utils/money';
 
 export interface ReviewSshKey {
@@ -33,7 +34,9 @@ export class ClusterCreateStepReview {
   readonly providerName = input('');
   readonly regionName = input('');
   readonly serverType = input<NodeSizeOption | undefined>(undefined);
-  readonly serverMonthly = input<number | null>(null);
+  readonly nodeCostPerHour = input<number | null>(null);
+  readonly nodeCostPerMonth = input<number | null>(null);
+  readonly diskGb = input<number | null>(null);
   readonly nodes = input(1);
   readonly highlyAvailable = input(false);
   readonly availabilityZones = input('');
@@ -56,6 +59,8 @@ export class ClusterCreateStepReview {
   );
 
   protected readonly warning = computed(() => architectureWarning(this.serverType()?.architecture));
+
+  protected readonly estimateNote = ESTIMATE_NOTE;
 
   protected money(value: number | string | null, decimals = 2): string {
     return formatMoney(value, this.currency(), decimals);

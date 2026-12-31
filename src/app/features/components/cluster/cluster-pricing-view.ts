@@ -55,6 +55,8 @@ export interface TrafficInfo {
 }
 
 export interface ClusterBilling {
+  /** False where Flui has no price list, and counts nothing. */
+  priced?: boolean;
   clusterId: string;
   clusterName: string;
   provider: string;
@@ -91,15 +93,10 @@ export interface ClusterBilling {
   calculatedAt: string;
 }
 
-/** Which of the two figures a person reads first: with VAT where the provider states it, else without. */
-export function shown(billing: ClusterBilling, pair: { gross: string; net: string }): string {
-  return billing.vat?.included ? pair.gross : pair.net;
-}
-
-export function vatLabel(billing: ClusterBilling): string {
-  if (!billing.vat) return '';
-  if (!billing.vat.included) return 'excl. VAT';
-  return billing.vat.ratePercent !== null ? `incl. ${billing.vat.ratePercent}% VAT` : 'incl. VAT';
+/** The last row of the table: the same amounts, as the provider will charge them. */
+export function withVatLabel(billing: ClusterBilling): string {
+  const rate = billing.vat?.ratePercent;
+  return rate ? `Total with ${rate}% VAT` : 'Total with VAT';
 }
 
 export interface NodeGroups {

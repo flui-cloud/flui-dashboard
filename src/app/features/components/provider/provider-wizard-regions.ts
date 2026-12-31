@@ -19,7 +19,9 @@ import { WizardRegion } from './provider-wizard-check';
             <span class="fl-radiocard__title truncate">{{
               region.displayName || region.name
             }}</span>
-            <span class="fl-radiocard__desc fl-mono">{{ region.id }}</span>
+            @if ((region.displayName || region.name) !== region.id) {
+              <span class="fl-radiocard__desc fl-mono">{{ region.id }}</span>
+            }
           </span>
           @if (region.available === false) {
             <fl-status tone="neutral" label="Unavailable" />

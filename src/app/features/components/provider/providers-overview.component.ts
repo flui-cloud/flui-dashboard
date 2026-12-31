@@ -133,7 +133,6 @@ export type ProviderItem =
                 <th scope="col">Sign-in</th>
                 <th scope="col" class="is-num">Regions</th>
                 <th scope="col" class="is-num">Clusters</th>
-                <th scope="col" class="is-num">From</th>
                 <th scope="col" class="is-num">Last checked</th>
                 <th scope="col" class="is-fit"><span class="fl-sr">Actions</span></th>
               </tr>
@@ -222,13 +221,19 @@ export class ProvidersOverviewComponent implements OnInit {
         .length,
   );
 
-  readonly totalRegionsCount = computed(() =>
-    this.providersService.activeProviders().reduce((total, config) => {
+  readonly regionsSummary = computed(() => {
+    const counts = this.providersService.activeProviders().map((config) => {
       const provider = this.providersService.getProviderDefinition(config.provider);
       const all = provider?.capabilities?.supportedRegions ?? [];
-      return total + offeredRegions(all, config.enabledRegions).length;
-    }, 0),
-  );
+      return (all.length ? offeredRegions(all, config.enabledRegions) : config.enabledRegions)
+        .length;
+    });
+    if (counts.length === 0) return null;
+    if (counts.every((count) => count === 0)) return 'all regions enabled';
+    if (counts.includes(0)) return null;
+    const total = counts.reduce((sum, count) => sum + count, 0);
+    return `${total} ${total === 1 ? 'region' : 'regions'} enabled`;
+  });
 
   readonly attentionCount = computed(
     () =>
@@ -240,7 +245,8 @@ export class ProvidersOverviewComponent implements OnInit {
     const parts = [`${this.activeProvidersCount()} connected`];
     const attention = this.attentionCount();
     if (attention > 0) parts.push(`${attention} needs attention`);
-    parts.push(`${this.totalRegionsCount()} regions enabled`);
+    const regions = this.regionsSummary();
+    if (regions) parts.push(regions);
     return parts.join(' · ');
   });
 

@@ -86,11 +86,12 @@ export class ClusterCreateSteps {
 
   readonly stepList = computed<FlWizardStep[]>(() => {
     const state = this.state;
+    const size = state.selectedServerType();
     const summaries: Record<string, string> = {
       infrastructure: [state.getClusterName(), state.getSelectedProviderName()]
         .filter(Boolean)
         .join(' · '),
-      resources: [state.getSelectedRegionName(), state.selectedServerType()?.name]
+      resources: [state.getSelectedRegionName(), size?.label ?? size?.name]
         .filter(Boolean)
         .join(' · '),
     };

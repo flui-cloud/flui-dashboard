@@ -7,7 +7,7 @@ import {
 import { PricingService } from '../../../shared/services/pricing.service';
 import { ListChoice } from './settings-list-editor.component';
 import { architectureWarning } from '../../../shared/components/architecture-badge.component';
-import { formatMoney } from '../../../shared/utils/money';
+import { formatMonthly } from '../../../shared/utils/money';
 
 /**
  * The regions and machines a scaling group may be pointed at, read from the
@@ -88,7 +88,7 @@ export class GroupChoicesService {
       .map((machine) => ({
         value: machine.name,
         label: machine.name,
-        note: `${machine.vcpu} vCPU · ${machine.ram} GB · ${this.monthly(machine)}/mo`,
+        note: `${machine.vcpu} vCPU · ${machine.ram} GB · ${this.monthly(machine)}`,
         unavailable: !offeredHere(machine),
         architecture: machine.architecture,
         warning: architectureWarning(machine.architecture),
@@ -106,14 +106,14 @@ export class GroupChoicesService {
     const eligible = shapes.length
       ? machines.filter((machine) => shapes.includes(machine.name))
       : machines;
-    if (!eligible.length) return null;
-    return Math.min(
-      ...eligible.map((machine) => this.pricing.calculateMonthlyPrice(machine.pricePerHour)),
-    );
+    if (!eligible.length || eligible.some((machine) => machine.unpriced)) return null;
+    return Math.min(...eligible.map((machine) => this.pricing.monthlyOf(machine)));
   }
 
   private monthly(machine: ServerTypeOption): string {
-    return formatMoney(this.pricing.calculateMonthlyPrice(machine.pricePerHour), machine.currency);
+    return machine.unpriced
+      ? 'no price list'
+      : formatMonthly(this.pricing.monthlyOf(machine), machine.currency);
   }
 
   /** The CPU architecture of every machine the catalogue names. */
@@ -132,7 +132,7 @@ export class GroupChoicesService {
       out[region.id] = `${region.flagEmoji} ${region.name}`;
     }
     for (const machine of this.machinesByProvider()[provider] ?? []) {
-      out[machine.name] = `${machine.vcpu} vCPU · ${machine.ram} GB · ${this.monthly(machine)}/mo`;
+      out[machine.name] = `${machine.vcpu} vCPU · ${machine.ram} GB · ${this.monthly(machine)}`;
     }
     return out;
   }

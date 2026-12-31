@@ -155,6 +155,9 @@ export interface ConfigurationResult {
                     [label]="demo() ? 'In the demo nothing is sent.' : 'The connection works'"
                   />
                 }
+                @for (warning of validationWarnings(); track warning) {
+                  <fl-alert tone="warning" title="Worth knowing">{{ warning }}</fl-alert>
+                }
                 <app-provider-wizard-regions
                   [regions]="availableRegions()"
                   [selected]="selectedRegions()"
@@ -228,6 +231,7 @@ export class ProviderConfigurationWizardComponent implements OnInit {
   currentStepIndex = signal<number>(0);
   validationStatus = signal<ValidationStatus>('idle');
   validationError = signal<string>('');
+  readonly validationWarnings = signal<string[]>([]);
   selectedRegions = signal<string[]>([]);
   availableRegions = signal<WizardRegion[]>([]);
   isCompleting = signal<boolean>(false);
@@ -395,6 +399,8 @@ export class ProviderConfigurationWizardComponent implements OnInit {
 
       if (result.success) {
         this.validationStatus.set('success');
+        const said = result.details as { warnings?: string[] } | undefined;
+        this.validationWarnings.set(said?.warnings ?? []);
         if (result.availableRegions?.length) {
           this.availableRegions.set(result.availableRegions);
         } else {

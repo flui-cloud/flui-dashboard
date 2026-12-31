@@ -23,7 +23,6 @@ function size(id: string, architecture: 'x86' | 'arm', pricePerHour: number): Se
     bareMetal: false,
     managedFirewall: true,
     supportsHourlyBilling: true,
-    blockStoragePricePerGbMonthly: null,
     currency: 'EUR',
   };
 }
@@ -42,10 +41,15 @@ describe('the node size picker', () => {
   const card = (id: string): HTMLButtonElement =>
     fixture.nativeElement.querySelector(`[data-testid="server-type-${id}"]`);
 
-  function render(types: ServerTypeOption[], selected = '', hidden: ProviderRegion[] = []): void {
+  function render(
+    types: ServerTypeOption[],
+    selected = '',
+    hidden: ProviderRegion[] = [],
+    loading = false,
+  ): void {
     const wizard = {
       isRegionLoading: signal(false),
-      isServerTypeLoading: signal(false),
+      isServerTypeLoading: signal(loading),
       serverTypeError: signal<string | null>(null),
       regionsData: signal({ hetzner: [REGION, ...hidden] }),
       offeredRegions: () => [REGION],
@@ -64,6 +68,39 @@ describe('the node size picker', () => {
   }
 
   afterEach(() => TestBed.resetTestingModule());
+
+  it('does not call a region unavailable while its sizes are being read', () => {
+    render([], '', [], true);
+    const text = fixture.nativeElement.textContent;
+    expect(text).toContain('Reading prices');
+    expect(text).not.toContain('Unavailable');
+  });
+
+  it('calls a region unavailable once it turns out to have no size', () => {
+    render([]);
+    expect(fixture.nativeElement.textContent).toContain('Unavailable');
+  });
+
+  it('offers a region and its sizes where the provider has no price list', () => {
+    render([{ ...size('2c-4g', 'x86', 0), unpriced: true }]);
+    const text = fixture.nativeElement.textContent;
+    expect(text).toContain('Price not available');
+    expect(text).not.toContain('Estimate');
+    expect(text).not.toContain('Unavailable');
+    expect(text).not.toContain('€');
+    expect(fixture.nativeElement.querySelector('input[type=radio]').disabled).toBeFalse();
+    expect(card('2c-4g').disabled).toBeFalse();
+  });
+
+  it('prices a size with its disk and its address, and says it is an estimate', () => {
+    render([
+      { ...size('cx23', 'x86', 0.01), pricePerMonth: 6, addressPerMonth: 0.5, diskPerGbMonth: 0.1 },
+    ]);
+    const text = fixture.nativeElement.textContent;
+    expect(text).toContain('from €10.50/mo');
+    expect(text).toContain('€0.0162');
+    expect(text).toContain('Estimate. VAT and traffic not included.');
+  });
 
   it('names the architecture on every size', () => {
     render([size('cx23', 'x86', 0.005)]);
@@ -128,6 +165,6 @@ describe('the node size picker', () => {
 
   it('prices a region from every size, arm included', () => {
     render([size('cax11', 'arm', 0.001), size('cx23', 'x86', 0.005)]);
-    expect(fixture.componentInstance.cheapestByRegion()['fsn1']).toBe(0.001);
+    expect(fixture.componentInstance.cheapestByRegion()['fsn1']).toBeCloseTo(0.73);
   });
 });

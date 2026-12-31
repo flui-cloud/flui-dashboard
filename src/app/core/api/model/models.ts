@@ -672,6 +672,7 @@ export * from './previewWorkflowChangeDto';
 export * from './previewWorkflowDoneDto';
 export * from './previousControlDto';
 export * from './priceDetailDto';
+export * from './priceExtrasDto';
 export * from './pricingResponseDto';
 export * from './problemDto';
 export * from './problemsDto';

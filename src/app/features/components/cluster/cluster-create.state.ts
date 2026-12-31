@@ -15,6 +15,10 @@ import {
 } from './cluster-availability-choice.component';
 import { isSubnetUsable } from './cluster-create-network-model';
 
+/** What a server of Flui needs, whatever less the provider would sell. */
+const SMALLEST_DISK_GB = 20;
+const SMALLEST_SHARED_GB = 10;
+
 export class ClusterCreateState {
   private readonly fb = inject(FormBuilder);
   private readonly clusterService = inject(ClusterService);
@@ -54,11 +58,30 @@ export class ClusterCreateState {
 
   readonly autoscaleDefaults = signal<AutoscaleDefaults | null>(null);
 
-  readonly diskSizeGb = signal<number>(20);
+  private readonly pickedDiskGb = signal<number | null>(null);
+  readonly smallestDiskGb = computed(() =>
+    Math.max(this.selectedServerType()?.smallestDisk ?? 0, SMALLEST_DISK_GB),
+  );
+  readonly diskSizeGb = computed(() =>
+    Math.max(this.pickedDiskGb() ?? this.selectedServerType()?.disk ?? 0, this.smallestDiskGb()),
+  );
 
   readonly sharedStorageEnabled = signal<boolean>(true);
-  readonly sharedStorageVolumeSizeGb = signal<number>(20);
+  private readonly pickedSharedGb = signal(20);
+  readonly smallestSharedGb = computed(
+    () =>
+      this.wizardService.getProviderDefinition(this.selectedProvider())?.capabilities
+        ?.smallestVolumeGb ?? SMALLEST_SHARED_GB,
+  );
+  readonly sharedStorageVolumeSizeGb = computed(() =>
+    Math.max(this.pickedSharedGb(), this.smallestSharedGb(), SMALLEST_SHARED_GB),
+  );
 
+  readonly ownAddresses = computed(
+    () =>
+      !!this.wizardService.getProviderDefinition(this.selectedProvider())?.capabilities
+        ?.ownAddresses,
+  );
   readonly endpointHostnameMode = signal<'ip' | 'domain'>('ip');
   readonly selectedDnsZoneId = signal<string | null>(null);
 
@@ -83,16 +106,19 @@ export class ClusterCreateState {
 
   readonly needsDiskConfig = computed(() => this.selectedServerType()?.storageType === 'network');
 
-  readonly storageCostPerHour = computed(() => {
-    const serverType = this.selectedServerType();
-    if (!serverType?.blockStoragePricePerGbMonthly) return 0;
-    return (serverType.blockStoragePricePerGbMonthly * this.diskSizeGb()) / 730;
+  /** The disk each server is created with. */
+  readonly nodeDiskGb = computed(() =>
+    this.needsDiskConfig() ? this.diskSizeGb() : (this.selectedServerType()?.disk ?? 0),
+  );
+
+  readonly nodeCostPerHour = computed(() => {
+    const size = this.selectedServerType();
+    return !size || size.unpriced ? null : this.pricingService.hourlyOf(size, this.nodeDiskGb());
   });
 
-  readonly totalCostPerNodePerHour = computed(() => {
-    const serverType = this.selectedServerType();
-    if (!serverType) return 0;
-    return serverType.pricePerHour + this.storageCostPerHour();
+  readonly nodeCostPerMonth = computed(() => {
+    const size = this.selectedServerType();
+    return !size || size.unpriced ? null : this.pricingService.monthlyOf(size, this.nodeDiskGb());
   });
 
   readonly controlClusterProvider = computed<string | null>(() => {
@@ -109,6 +135,13 @@ export class ClusterCreateState {
     if (!provider) return false;
     return this.wizardService.getProviderDefinition(provider)?.capabilities?.vnetRequired ?? false;
   });
+
+  /** Where the firewall runs on the servers themselves, port 22 is never narrowed: a wrong address would lock Flui out. */
+  readonly sshAlwaysOpen = computed<boolean>(
+    () =>
+      this.wizardService.getProviderDefinition(this.selectedProvider())?.capabilities?.firewall
+        ?.supportsSshAllowlist === false,
+  );
 
   readonly canBuildNetwork = computed<boolean>(() => {
     const provider = this.selectedProvider();
@@ -224,7 +257,7 @@ export class ClusterCreateState {
   }
 
   setDiskSizeGb(value: number): void {
-    this.diskSizeGb.set(Math.min(500, Math.max(5, value || 5)));
+    this.pickedDiskGb.set(Math.min(500, Math.max(5, value || 5)));
   }
 
   setSharedStorageEnabled(enabled: boolean): void {
@@ -232,7 +265,7 @@ export class ClusterCreateState {
   }
 
   setSharedStorageVolumeSizeGb(value: number): void {
-    this.sharedStorageVolumeSizeGb.set(Math.min(1000, Math.max(10, value || 10)));
+    this.pickedSharedGb.set(Math.min(1000, value || 0));
   }
 
   getClusterName(): string {
@@ -258,15 +291,14 @@ export class ClusterCreateState {
     return serverTypes.find((st) => st.id === this.selectedServerTypeId());
   }
 
+  /** Empty where the provider publishes no price. */
   getEstimatedMonthlyCost(): string {
-    const serverType = this.getSelectedServerType();
-    if (!serverType) return '0.00';
+    if (!this.getSelectedServerType()) return '0.00';
+    const planned = this.highlyAvailable() ? this.availability().pricePerMonth : null;
+    if (planned !== null) return planned.toFixed(2);
 
-    const haHourly = this.highlyAvailable() ? this.availability().pricePerHour : null;
-    if (haHourly !== null) return this.pricingService.formatMonthlyPrice(haHourly);
-
-    const nodes = this.costedNodes();
-    return this.pricingService.formatClusterMonthlyCost(serverType.pricePerHour, nodes);
+    const node = this.nodeCostPerMonth();
+    return node === null ? '' : (node * this.costedNodes()).toFixed(2);
   }
 
   getSshKeyById(keyId: string) {

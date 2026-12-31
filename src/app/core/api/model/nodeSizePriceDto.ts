@@ -8,6 +8,7 @@
  * Do not edit the class manually.
  */
 import { PriceDetailDto } from './priceDetailDto';
+import { PriceExtrasDto } from './priceExtrasDto';
 
 
 export interface NodeSizePriceDto { 
@@ -17,5 +18,9 @@ export interface NodeSizePriceDto {
     location: string;
     priceHourly: PriceDetailDto;
     priceMonthly: PriceDetailDto;
+    /**
+     * What the server is charged beside itself. Absent when its price covers it.
+     */
+    extras?: PriceExtrasDto;
 }
 

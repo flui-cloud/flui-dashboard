@@ -22,6 +22,10 @@ export interface NodeSizeOptionDto {
      */
     name: string;
     /**
+     * How a person reads the size, where the name is a code that is hard to read
+     */
+    label?: string;
+    /**
      * Server type description
      */
     description: string;
@@ -37,6 +41,10 @@ export interface NodeSizeOptionDto {
      * Disk size in GB
      */
     disk: number;
+    /**
+     * The smallest system disk the provider makes, in GB, where its size is chosen at creation
+     */
+    smallestDisk?: number;
     /**
      * Storage type
      */
@@ -65,10 +73,6 @@ export interface NodeSizeOptionDto {
      * Pay-as-you-go hourly billing available. False = monthly commitment only, not suitable for autoscale.
      */
     supportsHourlyBilling: boolean;
-    /**
-     * Monthly price per GB for block/network storage. Only present for storageType=network types (e.g. Scaleway PRO2, ENT1). Absent for local SSD types.
-     */
-    blockStoragePricePerGbMonthly?: string | null;
     /**
      * Prices per location
      */

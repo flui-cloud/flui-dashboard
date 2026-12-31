@@ -47,7 +47,9 @@ export interface WizardRegion {
               @for (region of regions(); track region.id) {
                 <li>
                   {{ region.displayName || region.name }}
-                  <span class="fl-mono text-fl-ink-muted">{{ region.id }}</span>
+                  @if ((region.displayName || region.name) !== region.id) {
+                    <span class="fl-mono text-fl-ink-muted">{{ region.id }}</span>
+                  }
                 </li>
               }
             </ul>

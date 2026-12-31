@@ -134,14 +134,15 @@ export class ProviderRegionSelectorComponent implements OnInit {
   protected readonly architectureLabel = architectureLabel;
 
   monthly(serverType: ServerTypeOption): string {
-    return formatMoney(
-      this.pricingService.calculateMonthlyPrice(serverType.pricePerHour),
-      serverType.currency,
-    );
+    return serverType.unpriced
+      ? '—'
+      : `~${formatMoney(this.pricingService.monthlyOf(serverType), serverType.currency)}`;
   }
 
   hourly(serverType: ServerTypeOption): string {
-    return formatMoney(serverType.pricePerHour, serverType.currency, 4);
+    return serverType.unpriced
+      ? '—'
+      : formatMoney(this.pricingService.hourlyOf(serverType), serverType.currency, 4);
   }
 
   isSelectable(serverType: ServerTypeOption): boolean {

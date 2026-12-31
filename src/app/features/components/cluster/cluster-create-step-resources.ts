@@ -34,14 +34,15 @@ const NODE_COUNTS = [1, 2, 3, 5];
       <fieldset class="fl-fieldset border-t border-fl-border pt-4">
         <legend>Boot disk</legend>
         <p class="m-0 text-fl-body-sm text-fl-ink-muted">
-          This size uses network block storage. Choose the root disk of each node, from 5 to 500 GB.
+          This size uses network block storage. Choose the root disk of each node, from
+          {{ smallestDiskGb() }} to 500 GB.
         </p>
         <div class="fl-row gap-4">
           <input
             type="range"
             class="w-48"
             aria-label="Boot disk size"
-            [min]="5"
+            [min]="smallestDiskGb()"
             [max]="500"
             [step]="5"
             [value]="diskSizeGb()"
@@ -52,7 +53,7 @@ const NODE_COUNTS = [1, 2, 3, 5];
               type="number"
               class="fl-num text-right"
               aria-label="Boot disk size in GB"
-              [min]="5"
+              [min]="smallestDiskGb()"
               [max]="500"
               [value]="diskSizeGb()"
               (change)="diskSizeChange.emit(+$any($event.target).value)"
@@ -61,14 +62,18 @@ const NODE_COUNTS = [1, 2, 3, 5];
           </div>
         </div>
         <fl-key-value class="fl-kv--compact">
-          <fl-kv-item key="Storage per node">
-            <span class="fl-mono fl-num"
-              >{{ money((storagePricePerGbMonthly() ?? 0) * diskSizeGb()) }}/mo</span
-            >
-          </fl-kv-item>
+          @if (diskPerGbMonth(); as perGb) {
+            <fl-kv-item key="Disk per node">
+              <span class="fl-mono fl-num">{{ money(perGb * diskSizeGb()) }}/mo</span>
+            </fl-kv-item>
+          }
           <fl-kv-item key="Total per node">
-            <span class="fl-mono fl-num">{{ money(costPerNodeHour(), 4) }}/h</span>
-            <span class="fl-num text-fl-ink-muted"> ~{{ money(costPerNodeHour() * 730) }}/mo</span>
+            @if (costPerNodeMonth() === null) {
+              <span class="text-fl-ink-muted">Price not available</span>
+            } @else {
+              <span class="fl-mono fl-num">{{ money(costPerNodeHour(), 4) }}/h</span>
+              <span class="fl-num text-fl-ink-muted"> ~{{ money(costPerNodeMonth()) }}/mo</span>
+            }
           </fl-kv-item>
         </fl-key-value>
       </fieldset>
@@ -97,7 +102,7 @@ const NODE_COUNTS = [1, 2, 3, 5];
             type="range"
             class="w-48"
             aria-label="Shared volume size"
-            [min]="10"
+            [min]="smallestSharedGb()"
             [max]="1000"
             [step]="10"
             [value]="sharedStorageSizeGb()"
@@ -108,7 +113,7 @@ const NODE_COUNTS = [1, 2, 3, 5];
               type="number"
               class="fl-num text-right"
               aria-label="Shared volume size in GB"
-              [min]="10"
+              [min]="smallestSharedGb()"
               [max]="1000"
               [value]="sharedStorageSizeGb()"
               (change)="sharedStorageSizeChange.emit(+$any($event.target).value)"
@@ -166,11 +171,14 @@ export class ClusterCreateStepResources {
   readonly serverTypeId = input('');
   readonly needsDisk = input(false);
   readonly diskSizeGb = input(20);
-  readonly storagePricePerGbMonthly = input<number | null>(null);
-  readonly costPerNodeHour = input(0);
+  readonly smallestDiskGb = input(20);
+  readonly diskPerGbMonth = input<number | null>(null);
+  readonly costPerNodeHour = input<number | null>(null);
+  readonly costPerNodeMonth = input<number | null>(null);
   readonly currency = input('EUR');
   readonly sharedStorage = input(true);
   readonly sharedStorageSizeGb = input(20);
+  readonly smallestSharedGb = input(10);
   readonly draft = input.required<AvailabilityDraft>();
   readonly highlyAvailable = input(false);
   readonly nodes = input(1);
@@ -185,7 +193,7 @@ export class ClusterCreateStepResources {
 
   protected readonly nodeCounts = NODE_COUNTS;
 
-  protected money(value: number, decimals = 2): string {
+  protected money(value: number | null, decimals = 2): string {
     return formatMoney(value, this.currency(), decimals);
   }
 }

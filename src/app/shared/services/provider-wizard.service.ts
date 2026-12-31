@@ -4,11 +4,14 @@ import { ProviderManagementService } from '../../core/api/api/providerManagement
 import { AccessManagementService } from '../../core/api/api/accessManagement.service';
 import {
   ProviderDefinitionDto,
+  ProviderFirewallCapabilityDto,
   ProviderRegionDto,
   NodeSizeOptionDto,
   SSHKeyDto,
 } from '../../core/api/model/models';
 import { offeredRegions } from '../utils/offered-regions';
+import { PriceDetailDto } from '../../core/api/model/priceDetailDto';
+import { PricingService } from './pricing.service';
 
 /**
  * Provider Option - Simplified provider info for selection
@@ -39,21 +42,35 @@ export interface ProviderRegion {
 export interface ServerTypeOption {
   id: string;
   name: string;
+  /** Read instead of the name where the provider's code is hard to. */
+  label?: string;
   vcpu: number;
   ram: number;
   disk: number;
+  /** The least the provider makes, where the size of the disk is chosen. */
+  smallestDisk?: number;
   storageType: 'local' | 'network';
   pricePerHour: number;
+  /** No price, or not all of it, is known, as with a machine of one's own: zero would read as free. */
+  unpriced?: boolean;
+  /** Some providers ask less for a whole month than for its hours. */
+  pricePerMonth?: number;
+  /** Paid beside the server, where its price does not cover them. */
+  addressPerMonth?: number;
+  diskPerGbMonth?: number;
   cpuType: 'shared' | 'dedicated';
   architecture: 'x86' | 'arm';
   bareMetal: boolean;
+  /** Closed by the provider's firewall or, where it has none, by the one Flui builds on the server. */
   managedFirewall: boolean;
   supportsHourlyBilling: boolean;
-  blockStoragePricePerGbMonthly: number | null; // per GB and month, null if local storage
   /** Of every price of this size. */
   currency: string;
   availableRegionIds?: string[];
 }
+
+const amount = (price: PriceDetailDto | null | undefined): number | undefined =>
+  Number.parseFloat(price?.net ?? '') || undefined;
 
 /**
  * Shared service for Provider Selection Wizards
@@ -65,6 +82,7 @@ export interface ServerTypeOption {
 export class ProviderWizardService {
   private readonly providerManagementService = inject(ProviderManagementService);
   private readonly accessManagementService = inject(AccessManagementService);
+  private readonly pricing = inject(PricingService);
 
   // === State Signals ===
 
@@ -122,6 +140,13 @@ export class ProviderWizardService {
   // === Provider Methods ===
 
   private definitionsRead: Promise<void> | null = null;
+
+  private closedByFlui(provider: string): boolean {
+    return (
+      this.providerDefinitions()[provider]?.capabilities?.firewall?.backend ===
+      ProviderFirewallCapabilityDto.BackendEnum.HostNftables
+    );
+  }
 
   /** The currency the provider publishes its prices in. */
   currencyOf(provider: string): string {
@@ -536,28 +561,38 @@ export class ProviderWizardService {
         // Find price for selected region
         const priceForRegion = nodeSize.prices.find((p) => p.location === region);
         const price = priceForRegion || nodeSize.prices[0];
-        const pricePerHour = price?.priceHourly?.net ? Number.parseFloat(price.priceHourly.net) : 0;
+        const pricePerHour = amount(price?.priceHourly) ?? 0;
+        const { address, diskPerGb } = price?.extras ?? {};
 
         return {
           id: nodeSize.id,
           name: nodeSize.name,
+          label: nodeSize.label,
           vcpu: nodeSize.cores,
           ram: nodeSize.memory,
           disk: nodeSize.disk,
+          smallestDisk: nodeSize.smallestDisk,
           storageType: (nodeSize.storageType as 'local' | 'network') ?? 'network',
           pricePerHour: pricePerHour,
+          unpriced: !pricePerHour || address === null || diskPerGb === null || undefined,
+          pricePerMonth: amount(price?.priceMonthly),
+          addressPerMonth: amount(address),
+          diskPerGbMonth: amount(diskPerGb),
           cpuType: nodeSize.cpuType,
           architecture: nodeSize.architecture,
           bareMetal: nodeSize.bareMetal ?? false,
-          managedFirewall: nodeSize.managedFirewall ?? false,
+          managedFirewall: nodeSize.managedFirewall || this.closedByFlui(provider),
           supportsHourlyBilling: nodeSize.supportsHourlyBilling ?? true,
-          blockStoragePricePerGbMonthly: nodeSize.blockStoragePricePerGbMonthly
-            ? Number.parseFloat(nodeSize.blockStoragePricePerGbMonthly)
-            : null,
           currency: this.currencyOf(provider),
         };
       })
-      .sort((a, b) => a.pricePerHour - b.pricePerHour);
+      .sort(
+        (a, b) =>
+          Number(!!a.unpriced) - Number(!!b.unpriced) ||
+          (a.unpriced ? 0 : this.pricing.monthlyOf(a) - this.pricing.monthlyOf(b)) ||
+          a.vcpu - b.vcpu ||
+          a.ram - b.ram,
+      );
   }
 
   // === SSH Key Methods ===

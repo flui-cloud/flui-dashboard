@@ -1,8 +1,10 @@
 <fieldset class="fl-fieldset">
   <legend>Region</legend>
-  <p class="m-0 text-fl-body-sm text-fl-ink-muted">
-    Prices vary by region. Pick the cheapest one that has the size you need.
-  </p>
+  @if (regionsHavePrices()) {
+    <p class="m-0 text-fl-body-sm text-fl-ink-muted">
+      Prices vary by region. Pick the cheapest one that has the size you need.
+    </p>
+  }
 
   @if (wizardService.isRegionLoading()) {
     <fl-loading-state [rows]="2" />
@@ -32,8 +34,12 @@
           <span class="fl-radiocard__title">{{ region.name }}</span>
           @if (cheapestByRegion()[region.id] !== undefined) {
             <span class="fl-radiocard__desc fl-num">
-              from {{ monthly(cheapestByRegion()[region.id], currency()) }}/mo
+              from {{ money(cheapestByRegion()[region.id], currency()) }}/mo
             </span>
+          } @else if (isRegionSelectable(region)) {
+            <span class="fl-radiocard__desc">Price not available</span>
+          } @else if (wizardService.isServerTypeLoading()) {
+            <span class="fl-radiocard__desc">Reading prices…</span>
           } @else {
             <span class="fl-radiocard__desc">Unavailable</span>
           }
@@ -142,7 +148,7 @@
                     class="fl-mono"
                     [class.fl-link]="isSelectable(serverType)"
                     [class.font-semibold]="selectedServerTypeId() === serverType.id"
-                    >{{ serverType.name }}</span
+                    >{{ serverType.label ?? serverType.name }}</span
                   >
                   @if (architectureLabel(serverType.architecture); as arch) {
                     <span
@@ -163,11 +169,9 @@
               <td class="is-num">
                 {{ serverType.storageType === 'local' ? serverType.disk + ' GB' : 'Network' }}
               </td>
-              <td class="is-num fl-mono">
-                ~{{ monthly(serverType.pricePerHour, serverType.currency) }}
-              </td>
+              <td class="is-num fl-mono">{{ monthly(serverType) }}</td>
               <td class="is-num fl-mono text-fl-ink-muted">
-                {{ hourly(serverType.pricePerHour, serverType.currency) }}
+                {{ hourly(serverType) }}
               </td>
               <td class="text-fl-ink-muted">
                 <span class="fl-cell-clip" [attr.title]="otherRegionNames(serverType).join(', ')">{{
@@ -179,6 +183,12 @@
         </tbody>
       </table>
     </div>
+
+    @if (cheapestByRegion()[selectedRegion()] !== undefined) {
+      <p class="m-0 text-fl-caption text-fl-ink-muted" data-testid="estimate-note">
+        {{ estimateNote }}
+      </p>
+    }
 
     @if (selectedArchitectureWarning(); as warning) {
       <fl-alert tone="warning" title="Arm server">

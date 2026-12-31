@@ -1,7 +1,5 @@
 import { Component, computed, inject, input, output } from '@angular/core';
-import { CurrencyPipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
-import { PricingService } from '../../../shared/services/pricing.service';
 import { ProviderMarkComponent } from '../../../shared/components/provider-mark.component';
 import { MaskIdPipe } from '../../../shared/pipes/mask-id.pipe';
 import { ProviderConfigurationDto, ProviderDefinitionDto } from '../../../core/api';
@@ -18,7 +16,7 @@ import { offeredRegions } from '../../../shared/utils/offered-regions';
 
 @Component({
   selector: 'tr[provider-card]',
-  imports: [CurrencyPipe, RouterLink, MaskIdPipe, ProviderMarkComponent, FlActionsMenu, FlStatus],
+  imports: [RouterLink, MaskIdPipe, ProviderMarkComponent, FlActionsMenu, FlStatus],
   host: { '[attr.data-testid]': "'provider-card-' + definition().id" },
   template: `
     @let d = definition();
@@ -45,7 +43,7 @@ import { offeredRegions } from '../../../shared/utils/offered-regions';
     <td [attr.title]="credentialLabel()">{{ credentialLabel() || '—' }}</td>
     <td class="is-num" [attr.title]="regionNames()">
       @if (isConfigured()) {
-        {{ enabledRegions().length }}
+        {{ enabledRegions().length || 'All' }}
         @if (regionCount() > enabledRegions().length) {
           <span class="text-fl-ink-muted">of {{ regionCount() }}</span>
         }
@@ -54,18 +52,6 @@ import { offeredRegions } from '../../../shared/utils/offered-regions';
       }
     </td>
     <td class="is-num">{{ isConfigured() ? (clusters() ?? '—') : '—' }}</td>
-    <td
-      class="is-num"
-      [attr.title]="
-        price()?.estimated ? 'Smallest machine, estimated from its hourly price.' : null
-      "
-    >
-      @if (price(); as p) {
-        {{ p.amount | currency: p.currency : 'symbol' : '1.2-2' }}/mo
-      } @else {
-        —
-      }
-    </td>
     <td class="is-num">{{ lastCheckText() || '—' }}</td>
     <td class="is-fit">
       <fl-actions-menu
@@ -79,7 +65,6 @@ import { offeredRegions } from '../../../shared/utils/offered-regions';
   `,
 })
 export class ProviderCardComponent {
-  private readonly pricingService = inject(PricingService);
   private readonly router = inject(Router);
 
   configuration = input<ProviderConfigurationDto>();
@@ -117,19 +102,6 @@ export class ProviderCardComponent {
   );
 
   readonly credentialLabel = computed(() => credentialKindLabel(credentialKind(this.definition())));
-
-  readonly price = computed(() => {
-    const pricing = this.definition().capabilities?.pricing;
-    if (!pricing?.minimumCost) return null;
-    const hourly = pricing.billingCycle === 'hourly';
-    return {
-      currency: pricing.currency || 'EUR',
-      amount: hourly
-        ? this.pricingService.calculateMonthlyPrice(pricing.minimumCost)
-        : pricing.minimumCost,
-      estimated: hourly,
-    };
-  });
 
   readonly lastCheckText = computed(() => sinceText(this.configuration()?.lastHealthCheck));
 

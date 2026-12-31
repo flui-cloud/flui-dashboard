@@ -59,13 +59,14 @@ export function emptyEndpointForm(
   zone: ClusterDnsZoneResponseDto | null,
   wildcardIssuersReady: boolean,
   startsInStaging: boolean,
+  issuersReady: boolean,
 ): EndpointFormState {
   return {
     applicationId: '',
     fqdn: '',
     subdomainPrefix: '',
     ipSlugOverride: '',
-    certificateRequired: false,
+    certificateRequired: issuersReady,
     certificateProvider: startsInStaging ? 'lets_encrypt_staging' : 'lets_encrypt',
     hostnameMode: zone ? 'domain' : 'ip',
     certChallenge: zone?.wildcardCertificate && wildcardIssuersReady ? 'dns-01' : 'http-01',

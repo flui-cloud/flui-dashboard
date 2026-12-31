@@ -36,7 +36,7 @@ const threeLocations = (ready: boolean): AvailabilityChoice => ({
       ]
     : [],
   later: [],
-  pricePerHour: ready ? 0.05 : null,
+  pricePerMonth: ready ? 36.5 : null,
   ready,
 });
 

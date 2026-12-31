@@ -27,7 +27,7 @@ export interface AvailabilityChoice {
   completeLater: boolean;
   servers: HaPlanServerDto[];
   later: string[];
-  pricePerHour: number | null;
+  pricePerMonth: number | null;
   ready: boolean;
 }
 
@@ -43,7 +43,7 @@ export const STANDARD_AVAILABILITY: AvailabilityChoice = {
   completeLater: false,
   servers: [],
   later: [],
-  pricePerHour: null,
+  pricePerMonth: null,
   ready: true,
 };
 
@@ -110,7 +110,7 @@ interface PlanAnswer {
                         [attr.data-testid]="'ha-fallback-' + size.id"
                         (change)="toggleFallback(size.id)"
                       />
-                      <span class="fl-mono">{{ size.name }}</span>
+                      <span class="fl-mono">{{ size.label ?? size.name }}</span>
                       @if (fallbackOrder(size.id) > 0) {
                         <span class="fl-num text-fl-ink-muted">{{ fallbackOrder(size.id) }}</span>
                       }
@@ -285,25 +285,21 @@ export class ClusterAvailabilityChoiceComponent {
     () => !!this.plan()?.layoutAvailable || (this.highlyAvailable() && this.loading()),
   );
 
-  private readonly pricePerHour = computed(() => {
+  private readonly pricePerMonth = computed(() => {
     const plan = this.plan();
     if (!plan?.possible || !plan.servers.length) return null;
     let total = 0;
     for (const server of plan.servers) {
       const size = this.sizeFor(server.zone, server.shape);
-      if (!size) return null;
-      total += size.pricePerHour;
+      if (!size || size.unpriced) return null;
+      total += this.pricingService.monthlyOf(size);
     }
     return total;
   });
 
   readonly monthlyCost = computed(() => {
-    const hourly = this.pricePerHour();
-    if (hourly === null) return null;
-    return formatMoney(
-      this.pricingService.calculateMonthlyPrice(hourly),
-      this.sizesHere()[0]?.currency,
-    );
+    const monthly = this.pricePerMonth();
+    return monthly === null ? null : formatMoney(monthly, this.sizesHere()[0]?.currency);
   });
 
   readonly choice = computed<AvailabilityChoice>(() => {
@@ -315,13 +311,13 @@ export class ClusterAvailabilityChoiceComponent {
       completeLater: this.completeLater(),
     };
     if (!plan?.possible) {
-      return { ...base, servers: [], later: [], pricePerHour: null, ready: false };
+      return { ...base, servers: [], later: [], pricePerMonth: null, ready: false };
     }
     return {
       ...base,
       servers: plan.servers,
       later: plan.later,
-      pricePerHour: this.pricePerHour(),
+      pricePerMonth: this.pricePerMonth(),
       ready: true,
     };
   });

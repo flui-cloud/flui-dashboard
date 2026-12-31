@@ -37,6 +37,14 @@ export interface ProviderCapabilitiesDto {
      * Whether Flui can build the private network itself on this provider, as an alternative to the one the provider offers. Says the choice exists; the choice itself is made per cluster.
      */
     supportsFluiManagedVNet?: boolean;
+    /**
+     * The smallest network disk this provider makes, in GB
+     */
+    smallestVolumeGb?: number;
+    /**
+     * Whether servers take addresses of the network the person runs them in, which may not be reachable from the internet
+     */
+    ownAddresses?: boolean;
 }
 export namespace ProviderCapabilitiesDto {
     export const CredentialTypeEnum = {

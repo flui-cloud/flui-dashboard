@@ -31,6 +31,20 @@ describe('PricingService', () => {
     });
   });
 
+  describe('monthlyOf', () => {
+    it("takes the provider's monthly price, which can be less than its hours", () => {
+      expect(service.monthlyOf({ pricePerHour: 0.0088, pricePerMonth: 5.49 })).toBe(5.49);
+      expect(service.monthlyOf({ pricePerHour: 0.01 })).toBeCloseTo(7.3, 5);
+    });
+
+    it('adds the disk and the address where they are paid apart', () => {
+      const size = { pricePerHour: 0.01, addressPerMonth: 3, diskPerGbMonth: 0.1, disk: 20 };
+      expect(service.monthlyOf(size)).toBeCloseTo(12.3, 5);
+      expect(service.monthlyOf(size, 50)).toBeCloseTo(15.3, 5);
+      expect(service.hourlyOf(size) * 730).toBeCloseTo(12.3, 5);
+    });
+  });
+
   describe('formatMonthlyPrice', () => {
     it('should format monthly price with 2 decimals', () => {
       const hourlyPrice = 0.05;

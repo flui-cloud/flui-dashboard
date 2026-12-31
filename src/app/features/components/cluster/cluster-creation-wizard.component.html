@@ -47,13 +47,14 @@
               [serverTypeId]="selectedServerTypeId()"
               [needsDisk]="state.needsDiskConfig()"
               [diskSizeGb]="state.diskSizeGb()"
-              [storagePricePerGbMonthly]="
-                state.selectedServerType()?.blockStoragePricePerGbMonthly ?? null
-              "
-              [costPerNodeHour]="state.totalCostPerNodePerHour()"
+              [smallestDiskGb]="state.smallestDiskGb()"
+              [diskPerGbMonth]="state.selectedServerType()?.diskPerGbMonth ?? null"
+              [costPerNodeHour]="state.nodeCostPerHour()"
+              [costPerNodeMonth]="state.nodeCostPerMonth()"
               [currency]="state.currency()"
               [sharedStorage]="state.sharedStorageEnabled()"
               [sharedStorageSizeGb]="state.sharedStorageVolumeSizeGb()"
+              [smallestSharedGb]="state.smallestSharedGb()"
               [draft]="state.availabilityDraft()"
               [highlyAvailable]="state.highlyAvailable()"
               [nodes]="state.fixedNodes()"
@@ -110,6 +111,7 @@
           @case (4) {
             <app-cluster-create-step-endpoint
               [mode]="state.endpointHostnameMode()"
+              [ownAddresses]="state.ownAddresses()"
               [zonesLoading]="dnsZonesService.loading()"
               [zones]="state.dnsZones()"
               [selectedZoneId]="state.selectedDnsZoneId()"
@@ -126,6 +128,7 @@
               [userIp]="ipDetectionService.userPublicIP()"
               [throughTunnel]="state.isCrossProviderWorkload() && state.overlayEnabled()"
               [controlProvider]="state.controlClusterProvider()"
+              [sshAlwaysOpen]="state.sshAlwaysOpen()"
               [managedRules]="state.managedFirewallRules()"
               (detectIp)="firewall.detectAndSetIP($event)"
               (resetIps)="firewall.resetRuleIPs($event)"
@@ -141,13 +144,9 @@
               [providerName]="state.getSelectedProviderName()"
               [regionName]="state.getSelectedRegionName()"
               [serverType]="state.getSelectedServerType()"
-              [serverMonthly]="
-                state.selectedServerType()
-                  ? pricingService.calculateMonthlyPriceRounded(
-                      state.selectedServerType()!.pricePerHour
-                    )
-                  : null
-              "
+              [diskGb]="state.needsDiskConfig() ? state.diskSizeGb() : null"
+              [nodeCostPerHour]="state.nodeCostPerHour()"
+              [nodeCostPerMonth]="state.nodeCostPerMonth()"
               [nodes]="costedNodes()"
               [highlyAvailable]="state.highlyAvailable()"
               [availabilityZones]="state.availabilityZones()"

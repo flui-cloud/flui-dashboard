@@ -120,6 +120,22 @@ describe('connecting a provider by its guide', () => {
     expect(el.textContent).toContain('To remove access: Delete the application.');
   });
 
+  it('passes on what the provider warns about a connection that works', async () => {
+    const { el, providers, type, go } = await build();
+    providers.validateProvider.and.resolveTo({
+      success: true,
+      details: { warnings: ['This key may not read prices.'] },
+      availableRegions: [],
+    });
+    await type('#credential-client', 'c-9');
+    await go();
+    await type('#credential-secret', 's');
+    await go();
+    await go();
+    expect(el.textContent).toContain('The connection works');
+    expect(el.textContent).toContain('This key may not read prices.');
+  });
+
   it('stays on the page with what the provider answered, until a value changes', async () => {
     const { el, providers, type, go } = await build();
     providers.validateProvider.and.resolveTo({ success: false, message: 'The role is missing.' });

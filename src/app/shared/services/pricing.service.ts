@@ -1,5 +1,16 @@
 import { Injectable } from '@angular/core';
 
+/** Said beside every price that has not been billed yet. */
+export const ESTIMATE_NOTE = 'Estimate. VAT and traffic not included.';
+
+export interface ServerCost {
+  pricePerHour: number;
+  pricePerMonth?: number;
+  addressPerMonth?: number;
+  diskPerGbMonth?: number;
+  disk?: number;
+}
+
 /**
  * Pricing Service
  *
@@ -21,6 +32,23 @@ export class PricingService {
    * Using 730 hours = average month (365 days / 12 months * 24 hours)
    */
   private readonly HOURS_PER_MONTH = 730;
+
+  /**
+   * What a server costs in a month, disk and public address included: the
+   * provider's own monthly price when it has one.
+   */
+  monthlyOf(size: ServerCost, diskGb = size.disk ?? 0): number {
+    const server = size.pricePerMonth ?? this.calculateMonthlyPrice(size.pricePerHour);
+    return server + this.besides(size, diskGb);
+  }
+
+  hourlyOf(size: ServerCost, diskGb = size.disk ?? 0): number {
+    return size.pricePerHour + this.besides(size, diskGb) / this.HOURS_PER_MONTH;
+  }
+
+  private besides(size: ServerCost, diskGb: number): number {
+    return (size.addressPerMonth ?? 0) + (size.diskPerGbMonth ?? 0) * diskGb;
+  }
 
   /**
    * Calculate estimated monthly price from hourly rate

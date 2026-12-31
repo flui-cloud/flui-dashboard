@@ -71,6 +71,21 @@ describe('ProviderCardComponent', () => {
     return { fixture, el: fixture.nativeElement as HTMLElement };
   };
 
+  it('says how many regions are in use when the provider does not list its own', () => {
+    const { fixture, el } = build({ enabledRegions: [] });
+    fixture.componentRef.setInput('provider', {
+      ...OVH,
+      capabilities: { ...OVH.capabilities, supportedRegions: [] },
+    });
+    fixture.detectChanges();
+    const cell = () => el.querySelectorAll('td.is-num')[0]?.textContent?.trim();
+    expect(cell()).toBe('All');
+
+    fixture.componentRef.setInput('configuration', { enabledRegions: ['GRA', 'WAW'] });
+    fixture.detectChanges();
+    expect(cell()).toBe('2');
+  });
+
   it('offers to connect a provider nobody connected', () => {
     const { el, fixture } = build();
     const emitted: string[] = [];

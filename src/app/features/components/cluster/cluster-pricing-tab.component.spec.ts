@@ -6,7 +6,7 @@ import { ClusterPricingTabComponent } from './cluster-pricing-tab.component';
 import { ClusterService } from '../../service/cluster.service';
 import { InfrastructureClustersService } from '../../../core/api/api/infrastructureClusters.service';
 import { MaskModeService } from '../../../core/services/mask-mode.service';
-import { ClusterBilling, NodeMtd, groupNodes, vatLabel } from './cluster-pricing-view';
+import { ClusterBilling, NodeMtd, groupNodes, withVatLabel } from './cluster-pricing-view';
 
 const breakdown = (compute: string, storage: string) => ({
   computeGross: compute,
@@ -31,6 +31,7 @@ const node = (name: string, status: 'active' | 'terminated', cost: string): Node
 });
 
 const BILLING: ClusterBilling = {
+  priced: true,
   clusterId: 'c1',
   clusterName: 'control-cluster-staging-hz',
   provider: 'hetzner',
@@ -87,7 +88,13 @@ describe('the Pricing tab', () => {
       imports: [ClusterPricingTabComponent],
       providers: [
         provideRouter([]),
-        { provide: ClusterService, useValue: { cluster: signal({ id: 'c1' }) } },
+        {
+          provide: ClusterService,
+          useValue: {
+            cluster: signal({ id: 'c1' }),
+            getProviderDisplayName: () => 'Hetzner Cloud',
+          },
+        },
         {
           provide: InfrastructureClustersService,
           useValue: { clustersControllerGetClusterBilling: () => of(billing) },
@@ -105,13 +112,20 @@ describe('the Pricing tab', () => {
   it('shows the spend so far, the forecast to the month end and the monthly cost apart', async () => {
     const text = await render(BILLING);
     expect(text).toContain('Spent so far');
-    expect(text).toContain('€11.24');
+    expect(text).toContain('€9.45');
     expect(text).toContain('Expected by month end');
-    expect(text).toContain('€11.39');
+    expect(text).toContain('€9.57');
     expect(text).toContain('Monthly cost of this setup');
     expect(text).toContain('Provider prices');
-    expect(text).toContain('incl. 19% VAT');
+    expect(text).toContain('excl. VAT');
+    expect(text).toContain('Total with 19% VAT');
     expect(text).not.toContain('Run rate');
+  });
+
+  it('says there is no price list instead of showing a cost of zero', async () => {
+    const text = await render({ ...BILLING, priced: false });
+    expect(text).toContain('This provider has no price list');
+    expect(text).not.toContain('€');
   });
 
   it('writes every amount with two decimals', async () => {
@@ -128,8 +142,16 @@ describe('the Pricing tab', () => {
     expect(text).not.toContain('worker-3');
   });
 
-  it('says excl. VAT where the provider publishes no rate', () => {
-    expect(vatLabel({ ...BILLING, vat: { included: false, ratePercent: null } })).toBe('excl. VAT');
+  it('leaves out the row with VAT where the provider publishes no rate', async () => {
+    const text = await render({ ...BILLING, vat: { included: false, ratePercent: null } });
+    expect(text).toContain('excl. VAT');
+    expect(text).not.toContain('Total with');
+  });
+
+  it('names the rate only when it is known', () => {
+    expect(withVatLabel({ ...BILLING, vat: { included: true, ratePercent: null } })).toBe(
+      'Total with VAT',
+    );
     const groups = groupNodes(BILLING.monthToDate.nodes);
     expect(groups.active).toHaveSize(1);
     expect(groups.removedGross).toBeCloseTo(0.3, 6);

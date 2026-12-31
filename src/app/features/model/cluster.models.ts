@@ -158,10 +158,15 @@ export interface ProviderRegion {
 export interface NodeSizeOption {
   id: string;
   name: string;
+  label?: string;
   vcpu: number;
   ram: number;
   disk: number;
   pricePerHour: number;
+  unpriced?: boolean;
+  pricePerMonth?: number;
+  addressPerMonth?: number;
+  diskPerGbMonth?: number;
   cpuType: 'shared' | 'dedicated';
   architecture: 'x86' | 'arm';
 }
@@ -200,6 +205,7 @@ export interface OperationStatus {
     stepWeight?: number;
     estimatedDurationInSeconds?: number;
     operationSteps?: OperationStep[];
+    stepStartedAt?: Record<string, string>;
     [key: string]: any;
   };
 

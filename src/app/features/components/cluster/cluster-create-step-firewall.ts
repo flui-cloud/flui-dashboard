@@ -70,6 +70,7 @@ export class ClusterCreateStepFirewall {
   readonly userIp = input<string | null>(null);
   readonly throughTunnel = input(false);
   readonly controlProvider = input<string | null>(null);
+  readonly sshAlwaysOpen = input(false);
   protected readonly providers = inject(ProvidersService);
   readonly managedRules = input<readonly ManagedFirewallRule[]>([]);
   readonly detectIp = output<number>();

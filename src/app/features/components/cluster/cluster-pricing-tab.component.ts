@@ -3,6 +3,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { ClusterService } from '../../service/cluster.service';
 import { InfrastructureClustersService } from '../../../core/api/api/infrastructureClusters.service';
+import { ProviderType } from '../../model/cluster.models';
 import { formatMoney } from '../../../shared/utils/money';
 import { FlAlert } from '../../../ui/patterns/alert';
 import { FlMetric, FlMetricStrip } from '../../../ui/patterns/metric-strip';
@@ -18,8 +19,7 @@ import {
   NodeMtd,
   billingDate,
   groupNodes,
-  shown,
-  vatLabel,
+  withVatLabel,
 } from './cluster-pricing-view';
 
 interface CostColumn {
@@ -53,22 +53,24 @@ interface CostColumn {
       <fl-alert tone="error" title="Could not load billing">{{ error() }}</fl-alert>
     }
 
-    @if (billing(); as b) {
+    @if (billing()?.priced === false) {
+      <fl-alert tone="info" title="This provider has no price list">
+        What these servers cost you is not counted here.
+      </fl-alert>
+    } @else if (billing(); as b) {
       <fl-panel title="Cost this month">
-        <span panelActions class="text-fl-body-sm text-fl-ink-muted">{{ vatLabel(b) }}</span>
+        <span panelActions class="text-fl-body-sm text-fl-ink-muted">excl. VAT</span>
         <div class="flex flex-col gap-4">
           <fl-metric-strip>
             <fl-metric
               label="Spent so far"
-              [value]="
-                money(shown(b, { gross: b.monthToDate.totalGross, net: b.monthToDate.totalNet }))
-              "
+              [value]="money(b.monthToDate.totalNet)"
               [caption]="formatDate(b.billingPeriod.start) + ' to today, removed machines included'"
             />
             @if (b.forecast; as f) {
               <fl-metric
                 label="Expected by month end"
-                [value]="money(shown(b, { gross: f.totalGross, net: f.totalNet }))"
+                [value]="money(f.totalNet)"
                 [caption]="
                   'Spent so far, plus what runs now for the ' +
                   f.remainingHours +
@@ -78,9 +80,7 @@ interface CostColumn {
             }
             <fl-metric
               label="Monthly cost of this setup"
-              [value]="
-                money(shown(b, { gross: b.runRate.monthlyGross, net: b.runRate.monthlyNet }))
-              "
+              [value]="money(b.runRate.monthlyNet)"
               [caption]="setupCaption(b)"
             />
           </fl-metric-strip>
@@ -105,7 +105,7 @@ interface CostColumn {
           @if (b.billedAs || b.pricingUrl || b.unpricedItems || b.listPricedItems) {
             <div class="flex flex-col gap-1 text-fl-body-sm text-fl-ink-muted">
               @if (b.billedAs) {
-                <p class="m-0">{{ b.provider }}: {{ b.billedAs }}.</p>
+                <p class="m-0">{{ providerName(b.provider) }}: {{ b.billedAs }}.</p>
               }
               @if (b.pricingUrl; as url) {
                 <p class="m-0">
@@ -149,14 +149,7 @@ interface CostColumn {
                 <td>Machines</td>
                 @for (col of columns(); track col.label) {
                   <td class="is-num">
-                    {{
-                      money(
-                        shown(b, {
-                          gross: col.breakdown.computeGross,
-                          net: col.breakdown.computeNet,
-                        })
-                      )
-                    }}
+                    {{ money(col.breakdown.computeNet) }}
                   </td>
                 }
               </tr>
@@ -164,14 +157,7 @@ interface CostColumn {
                 <td>Storage</td>
                 @for (col of columns(); track col.label) {
                   <td class="is-num">
-                    {{
-                      money(
-                        shown(b, {
-                          gross: col.breakdown.storageGross,
-                          net: col.breakdown.storageNet,
-                        })
-                      )
-                    }}
+                    {{ money(col.breakdown.storageNet) }}
                   </td>
                 }
               </tr>
@@ -179,15 +165,15 @@ interface CostColumn {
                 <td class="font-semibold">Total</td>
                 @for (col of columns(); track col.label) {
                   <td class="is-num font-semibold">
-                    {{ money(shown(b, { gross: col.totalGross, net: col.totalNet })) }}
+                    {{ money(col.totalNet) }}
                   </td>
                 }
               </tr>
               @if (b.vat?.included) {
                 <tr>
-                  <td class="text-fl-ink-muted">Total excl. VAT</td>
+                  <td class="text-fl-ink-muted">{{ withVatLabel(b) }}</td>
                   @for (col of columns(); track col.label) {
-                    <td class="is-num text-fl-ink-muted">{{ money(col.totalNet) }}</td>
+                    <td class="is-num text-fl-ink-muted">{{ money(col.totalGross) }}</td>
                   }
                 </tr>
               }
@@ -211,6 +197,11 @@ export class ClusterPricingTabComponent implements OnInit {
   private readonly clustersApi = inject(InfrastructureClustersService);
 
   billing = signal<ClusterBilling | null>(null);
+
+  protected providerName(provider: string): string {
+    return this.clusterService.getProviderDisplayName(provider as ProviderType);
+  }
+
   readonly groups = computed<NodeGroups | null>(() => {
     const b = this.billing();
     return b ? groupNodes(b.monthToDate.nodes as NodeMtd[]) : null;
@@ -242,8 +233,7 @@ export class ClusterPricingTabComponent implements OnInit {
     });
     return columns;
   });
-  readonly shown = shown;
-  readonly vatLabel = vatLabel;
+  protected readonly withVatLabel = withVatLabel;
   isLoading = signal(false);
   error = signal<string | null>(null);
 

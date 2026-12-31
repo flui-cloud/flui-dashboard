@@ -485,6 +485,7 @@ export class ClusterEndpointFormComponent implements OnChanges {
       this.effectiveAssignment(),
       this.wildcardIssuersReady(),
       this.startsInStaging,
+      this.issuersReady(),
     );
   }
 }

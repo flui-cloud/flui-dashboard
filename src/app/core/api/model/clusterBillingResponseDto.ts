@@ -15,6 +15,10 @@ import { BillingVatDto } from './billingVatDto';
 
 
 export interface ClusterBillingResponseDto { 
+    /**
+     * False when Flui has no price list for this provider: every amount is then zero because nothing is counted, not because it is free
+     */
+    priced: boolean;
     clusterId: string;
     clusterName: string;
     provider: string;

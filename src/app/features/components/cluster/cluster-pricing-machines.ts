@@ -10,7 +10,7 @@ import { FlPanel } from '../../../ui/patterns/panel';
 import { FlTable } from '../../../ui/patterns/table';
 import { FlIcon } from '../../../ui/primitives/icon';
 import { FlStatus } from '../../../ui/primitives/status';
-import { ClusterBilling, NodeGroups, billingDate, shown } from './cluster-pricing-view';
+import { ClusterBilling, NodeGroups, billingDate } from './cluster-pricing-view';
 
 @Component({
   selector: 'app-cluster-pricing-machines',
@@ -57,7 +57,7 @@ import { ClusterBilling, NodeGroups, billingDate, shown } from './cluster-pricin
                     />
                   </button>
                 </td>
-                <td class="is-num">{{ money(b.vat?.included ? g.removedGross : g.removedNet) }}</td>
+                <td class="is-num">{{ money(g.removedNet) }}</td>
               </tr>
               @if (showRemoved()) {
                 @for (node of g.removed; track node.nodeId) {
@@ -82,7 +82,7 @@ import { ClusterBilling, NodeGroups, billingDate, shown } from './cluster-pricin
           />
         </td>
         <td class="is-num">{{ node.billableHours }}h</td>
-        <td class="is-num">{{ money(shown(b, { gross: node.costGross, net: node.costNet })) }}</td>
+        <td class="is-num">{{ money(node.costNet) }}</td>
       </tr>
       @if (node.segments.length > 1) {
         @for (seg of node.segments; track $index) {
@@ -93,7 +93,7 @@ import { ClusterBilling, NodeGroups, billingDate, shown } from './cluster-pricin
             </td>
             <td class="is-num text-fl-ink-muted">{{ seg.hours }}h</td>
             <td class="is-num text-fl-ink-muted">
-              {{ money(shown(b, { gross: seg.costGross, net: seg.costNet })) }}
+              {{ money(seg.costNet) }}
             </td>
           </tr>
         }
@@ -126,7 +126,7 @@ import { ClusterBilling, NodeGroups, billingDate, shown } from './cluster-pricin
                   </td>
                   <td class="is-num">{{ vol.currentSizeGb }} GB</td>
                   <td class="is-num">
-                    {{ money(shown(b, { gross: vol.costGross, net: vol.costNet })) }}
+                    {{ money(vol.costNet) }}
                   </td>
                 </tr>
               }
@@ -142,7 +142,6 @@ export class ClusterPricingMachines {
   readonly groups = input.required<NodeGroups>();
 
   protected readonly showRemoved = signal(false);
-  protected readonly shown = shown;
   protected readonly date = billingDate;
 
   protected money(value: string | number | null | undefined): string {

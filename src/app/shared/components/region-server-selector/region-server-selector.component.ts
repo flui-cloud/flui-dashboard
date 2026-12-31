@@ -17,7 +17,7 @@ import {
   ProviderRegion,
   ServerTypeOption,
 } from '../../services/provider-wizard.service';
-import { PricingService } from '../../services/pricing.service';
+import { ESTIMATE_NOTE, PricingService } from '../../services/pricing.service';
 import { formatMoney } from '../../utils/money';
 import { architectureLabel, architectureWarning } from '../architecture-badge.component';
 import { FlAlert } from '../../../ui/patterns/alert';
@@ -110,7 +110,7 @@ export class RegionServerSelectorComponent {
     const picked = groups.flatMap((group, i) =>
       this.sampleSpread(group, perGroup + (i < remainder ? 1 : 0)),
     );
-    return picked.sort((a, b) => a.pricePerHour - b.pricePerHour);
+    return picked.sort((a, b) => sorted.indexOf(a) - sorted.indexOf(b));
   });
 
   readonly hiddenServerTypeCount = computed<number>(
@@ -133,14 +133,30 @@ export class RegionServerSelectorComponent {
     const catalog = this.wizardService.serverTypesData();
     const result: Record<string, number> = {};
     for (const region of this.regions()) {
-      const selectable = (catalog[`${provider}:${region.id}`] ?? []).filter((type) =>
-        this.isSelectable(type),
+      const selectable = (catalog[`${provider}:${region.id}`] ?? []).filter(
+        (type) => this.isSelectable(type) && !type.unpriced,
       );
       if (selectable.length > 0) {
-        result[region.id] = Math.min(...selectable.map((type) => type.pricePerHour));
+        result[region.id] = Math.min(
+          ...selectable.map((type) => this.pricingService.monthlyOf(type)),
+        );
       }
     }
     return result;
+  });
+
+  protected readonly regionsHavePrices = computed(
+    () => Object.keys(this.cheapestByRegion()).length > 1,
+  );
+
+  private readonly offering = computed<Set<string>>(() => {
+    const provider = this.selectedProvider();
+    const catalog = this.wizardService.serverTypesData();
+    return new Set(
+      this.regions()
+        .map((region) => region.id)
+        .filter((id) => catalog[`${provider}:${id}`]?.some((type) => this.isSelectable(type))),
+    );
   });
 
   /** Every size of one provider is priced in the same currency. */
@@ -151,12 +167,17 @@ export class RegionServerSelectorComponent {
     return sizes[0]?.currency ?? 'EUR';
   });
 
-  monthly(pricePerHour: number, currency: string): string {
-    return formatMoney(this.pricingService.calculateMonthlyPrice(pricePerHour), currency);
+  monthly(size: ServerTypeOption): string {
+    return size.unpriced
+      ? '—'
+      : `~${formatMoney(this.pricingService.monthlyOf(size), size.currency)}`;
   }
 
-  hourly(pricePerHour: number, currency: string): string {
-    return formatMoney(pricePerHour, currency, 4);
+  protected readonly money = formatMoney;
+  protected readonly estimateNote = ESTIMATE_NOTE;
+
+  hourly(size: ServerTypeOption): string {
+    return size.unpriced ? '—' : formatMoney(this.pricingService.hourlyOf(size), size.currency, 4);
   }
 
   readonly selectedArchitectureWarning = computed(() =>
@@ -199,8 +220,7 @@ export class RegionServerSelectorComponent {
   }
 
   isRegionSelectable(region: ProviderRegion): boolean {
-    if (!region.available) return false;
-    return this.cheapestByRegion()[region.id] !== undefined;
+    return region.available && this.offering().has(region.id);
   }
 
   selectRegion(region: ProviderRegion): void {
