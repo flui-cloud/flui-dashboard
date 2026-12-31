@@ -39,3 +39,22 @@ export interface PastSample extends LiveSample {
   sent: number;
   lost: number;
 }
+
+export interface SpeedTest {
+  id: string;
+  link: string;
+  startedAt: string;
+  /** Null while it runs. */
+  endedAt: string | null;
+  /** Megabits a second from the first place of the link to the second. */
+  forth: number | null;
+  back: number | null;
+  problem: string | null;
+}
+
+export interface SpeedTests {
+  running: SpeedTest | null;
+  last: SpeedTest[];
+  leftToday: number;
+  waitMs: number;
+}

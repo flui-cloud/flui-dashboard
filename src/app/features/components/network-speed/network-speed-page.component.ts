@@ -9,6 +9,7 @@ import { ProvidersService } from '../../service/providers.service';
 import { NetworkLinkDetailComponent } from './network-link-detail.component';
 import { NetworkLiveService } from './network-live.service';
 import { NetworkMapComponent } from './network-map.component';
+import { NetworkSpeedTestService } from './network-speed-test.service';
 import { readLive } from './network-speed.logic';
 import { NetworkPlace, NetworkSpeed, PastSample } from './network-speed.models';
 
@@ -26,7 +27,7 @@ import { NetworkPlace, NetworkSpeed, PastSample } from './network-speed.models';
     NetworkLinkDetailComponent,
     NetworkMapComponent,
   ],
-  providers: [NetworkLiveService],
+  providers: [NetworkLiveService, NetworkSpeedTestService],
   host: {
     class: 'block',
     '(document:visibilitychange)': 'seen()',
@@ -131,6 +132,7 @@ import { NetworkPlace, NetworkSpeed, PastSample } from './network-speed.models';
             [live]="live.samples()[id] ?? []"
             [past]="pastOf()[id] ?? []"
             [waiting]="live.phase() === 'starting' || live.phase() === 'live'"
+            [test]="test()"
           />
         }
       }
@@ -140,6 +142,7 @@ import { NetworkPlace, NetworkSpeed, PastSample } from './network-speed.models';
 export class NetworkSpeedPageComponent implements OnInit, OnDestroy {
   protected readonly live = inject(NetworkLiveService);
   private readonly providers = inject(ProvidersService);
+  private readonly tests = inject(NetworkSpeedTestService);
 
   protected readonly cluster = signal<string | null>(null);
   protected readonly servers = computed(() => this.cluster() !== null);
@@ -203,10 +206,22 @@ export class NetworkSpeedPageComponent implements OnInit, OnDestroy {
     );
   });
 
-  protected readonly pair = computed(() => {
+  private readonly ends = computed(() => {
     const link = this.data()?.links.find((l) => l.id === this.picked());
-    const name = (id?: string) => this.places().find((p) => p.id === id)?.name ?? '';
-    return `${name(link?.from)} and ${name(link?.to)}`;
+    const find = (id?: string) => this.places().find((p) => p.id === id);
+    return { from: find(link?.from), to: find(link?.to) };
+  });
+
+  protected readonly pair = computed(() => {
+    const { from, to } = this.ends();
+    return `${from?.name ?? ''} and ${to?.name ?? ''}`;
+  });
+
+  protected readonly test = computed(() => {
+    const { from, to } = this.ends();
+    const link = this.picked();
+    if (!link || !from?.reachable || !to?.reachable || !this.live.mayMeasure()) return null;
+    return { link, from: from.name, to: to.name };
   });
 
   protected readonly where = (place: NetworkPlace): string => {
@@ -264,7 +279,9 @@ export class NetworkSpeedPageComponent implements OnInit, OnDestroy {
       this.past.set(past);
       this.data.set(data);
       this.picked.set(data.links[0]?.id ?? null);
-      if (data.links.length) await this.live.start(cluster, data.live);
+      if (!data.links.length) return;
+      if (this.live.mayMeasure()) void this.tests.show(cluster);
+      await this.live.start(cluster, data.live);
     } catch {
       if (asked === this.asked) this.failed.set(true);
     }

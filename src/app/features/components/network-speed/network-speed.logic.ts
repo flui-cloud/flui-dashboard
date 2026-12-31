@@ -52,6 +52,11 @@ export function showMs(ms: number | null): string {
   return ms < 20 ? ms.toFixed(1) : String(Math.round(ms));
 }
 
+export function showMegabits(speed: number): string {
+  if (speed >= 1000) return `${Number((speed / 1000).toFixed(1))} Gbit/s`;
+  return `${speed < 10 ? speed.toFixed(1) : Math.round(speed)} Mbit/s`;
+}
+
 export interface Said {
   label: string;
   tone: StatusTone;

@@ -11,12 +11,13 @@ import {
   showMs,
 } from './network-speed.logic';
 import { LiveSample, PastSample } from './network-speed.models';
+import { NetworkSpeedTestComponent } from './network-speed-test.component';
 
 const DAY_MS = 24 * 60 * 60_000;
 
 @Component({
   selector: 'app-network-link-detail',
-  imports: [FlPanel, FlStatus],
+  imports: [FlPanel, FlStatus, NetworkSpeedTestComponent],
   host: { class: 'block' },
   template: `
     <fl-panel [title]="title()" data-testid="link-detail">
@@ -96,6 +97,9 @@ const DAY_MS = 24 * 60 * 60_000;
               </section>
             }
           </div>
+          @if (test(); as t) {
+            <app-network-speed-test [link]="t.link" [from]="t.from" [to]="t.to" />
+          }
         </div>
       } @else {
         <p class="m-0 text-fl-ink-muted" role="status">
@@ -110,6 +114,8 @@ export class NetworkLinkDetailComponent {
   readonly live = input.required<LiveSample[]>();
   readonly past = input.required<PastSample[]>();
   readonly waiting = input(false);
+  /** Null for who may not test it. */
+  readonly test = input<{ link: string; from: string; to: string } | null>(null);
 
   protected readonly ms = showMs;
   protected readonly showDay = signal<boolean | null>(null);
