@@ -68,6 +68,7 @@ export interface RemovalPreview {
   /** Services left running, and why. Missing altogether from an API that does not say. */
   keptNote?: string | null;
   backupNote?: string | null;
+  previewNote?: string | null;
 }
 
 export interface GenerateWorkflowParams {

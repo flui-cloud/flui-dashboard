@@ -36,9 +36,9 @@ const WEEKLY: typeof EMAIL_CHOICES = [
   { value: 'never', label: 'Never' },
 ];
 export const SOLVED_CHOICES: readonly { value: Solved; label: string }[] = [
+  { value: 'inbox', label: 'Only in the Inbox' },
   { value: 'email', label: 'By email' },
   { value: 'same', label: 'By email and on your devices' },
-  { value: 'inbox', label: 'Only in the Inbox' },
 ];
 
 const FAILED = 'That did not work. Try again.';
@@ -67,7 +67,7 @@ export class ToldAbout {
   readonly unlisted = this._unlisted.asReadonly();
   readonly sends = computed(() => this.chosen()?.emailAvailable ?? true);
   readonly topics = computed(() => this.chosen()?.topics ?? []);
-  readonly solved = computed(() => this.chosen()?.solved ?? 'email');
+  readonly solved = computed(() => this.chosen()?.solved ?? 'inbox');
   readonly solvedLabel = computed(
     () => SOLVED_CHOICES.find((one) => one.value === this.solved())?.label ?? '',
   );

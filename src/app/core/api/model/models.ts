@@ -929,6 +929,7 @@ export * from './stackManifestResponseDto';
 export * from './stackNoticeDto';
 export * from './stackNoticeKind';
 export * from './stackOrigin';
+export * from './stackPreviewFilesDto';
 export * from './stackPreviewsDto';
 export * from './stackPreviewsPlanDto';
 export * from './stackResponseDto';

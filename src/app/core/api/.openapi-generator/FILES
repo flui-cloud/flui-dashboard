@@ -1001,6 +1001,7 @@ model/stackManifestResponseDto.ts
 model/stackNoticeDto.ts
 model/stackNoticeKind.ts
 model/stackOrigin.ts
+model/stackPreviewFilesDto.ts
 model/stackPreviewsDto.ts
 model/stackPreviewsPlanDto.ts
 model/stackResponseDto.ts

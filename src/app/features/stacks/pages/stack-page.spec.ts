@@ -185,6 +185,22 @@ describe('the page of a stack', () => {
     expect(navigate).toHaveBeenCalledWith(['/apps/applications'], { replaceUrl: true });
   });
 
+  it('names the repositories that lose the files of previews', async () => {
+    await render(async () => ({
+      ...testStack(),
+      previewFiles: [
+        { applicationId: 'api', repository: 'acme/shop' },
+        { applicationId: 'web', repository: 'acme/shop' },
+      ],
+    }));
+    confirm.and.resolveTo(false);
+    (page as unknown as { act(id: string): void }).act('dissolve');
+    await answered(fixture);
+    expect(confirm.calls.mostRecent().args[0].body).toContain(
+      'preview files out of acme/shop, or opens a pull request there.',
+    );
+  });
+
   it('shows the instances of a saved stack, and not in a trial area or while it is being made', async () => {
     await render(async () => testStack());
     expect(tabs()).toEqual(['Overview', 'Instances', 'Previews']);

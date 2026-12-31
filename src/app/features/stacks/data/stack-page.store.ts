@@ -20,6 +20,7 @@ import {
   applicationNames,
   componentViews,
   noticeViews,
+  previewFilesGo,
   sharedViews,
   stackStatus,
   stopsForCopy,
@@ -149,7 +150,12 @@ export class StackPageStore {
     const names = applicationNames(stack);
     const agreed = await this.confirm.confirm({
       title: `Dissolve ${stack.name}?`,
-      body: `Only the group goes away. The applications stay in Flui and keep running, with their data and addresses: ${names}.`,
+      body: [
+        `Only the group goes away. The applications stay in Flui and keep running, with their data and addresses: ${names}.`,
+        previewFilesGo(stack),
+      ]
+        .filter(Boolean)
+        .join(' '),
       confirmLabel: 'Dissolve stack',
     });
     if (!agreed) return false;

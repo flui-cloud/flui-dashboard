@@ -11,7 +11,7 @@ import type { Problem } from '../data/copy-errors';
 import { failedTitle, stackErrorText } from '../data/stack-errors';
 import { stackLink, stackQuery } from '../data/stack-links';
 import { StackPageStore } from '../data/stack-page.store';
-import { composition } from '../data/stack-view';
+import { composition, previewFilesGo } from '../data/stack-view';
 import { StackDetail, StacksService } from '../data/stacks.service';
 import { StackComponentsEditor } from '../ui/stack-components-editor';
 import { StackSharedEditor } from '../ui/stack-shared-editor';
@@ -82,6 +82,11 @@ import { StackSharedEditor } from '../ui/stack-shared-editor';
                 </button>
               </fl-alert>
             }
+            @if (filesGo(); as files) {
+              <p class="text-fl-body-sm text-fl-ink-muted" data-testid="preview-files-go">
+                {{ files }}
+              </p>
+            }
             <div class="flex justify-end gap-2">
               <a flButton="ghost" [routerLink]="backLink()" [queryParams]="backQuery()">Cancel</a>
               <button
@@ -126,6 +131,16 @@ export class EditStackPage {
   /** What is there now, when it is not what this change began from. */
   protected readonly overtaken = signal<StackDetail | null>(null);
   private before: StackDetail | null = null;
+  protected readonly filesGo = computed(() => {
+    const stack = this.page.stack();
+    return (
+      stack &&
+      previewFilesGo(
+        stack,
+        this.store.components().flatMap((c) => c.applicationIds),
+      )
+    );
+  });
   protected readonly backLink = computed(() => stackLink(this.id));
   protected readonly backQuery = computed(() => stackQuery(this.page.stack()?.projectId));
   protected readonly breadcrumb = computed(() => [

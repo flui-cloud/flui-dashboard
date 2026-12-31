@@ -129,6 +129,21 @@ describe('changing the components of a stack', () => {
     expect('sharedDependencies' in stacks.setComponents.calls.mostRecent().args[1]).toBeFalse();
   });
 
+  it('names the repositories that lose the files of previews, only once a component is taken out', async () => {
+    listArrives();
+    await render(testStack({ previewFiles: [{ applicationId: 'api', repository: 'acme/shop' }] }));
+    const note = () => element().querySelector('[data-testid="preview-files-go"]');
+    expect(note()).toBeNull();
+    const editor = fixture.componentInstance as unknown as {
+      store: { components: { set(value: unknown[]): void } };
+    };
+    editor.store.components.set([]);
+    fixture.detectChanges();
+    expect(note()!.textContent).toContain(
+      'preview files out of acme/shop, or opens a pull request there.',
+    );
+  });
+
   it('saves nothing when somebody changed the stack meanwhile, and begins from what is there', async () => {
     listArrives();
     const before = testStack();
