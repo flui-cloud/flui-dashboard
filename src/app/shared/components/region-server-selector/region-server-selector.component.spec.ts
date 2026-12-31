@@ -1,5 +1,6 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { RegionServerSelectorComponent } from './region-server-selector.component';
 import { ARM_WARNING } from '../architecture-badge.component';
 import {
@@ -41,18 +42,19 @@ describe('the node size picker', () => {
   const card = (id: string): HTMLButtonElement =>
     fixture.nativeElement.querySelector(`[data-testid="server-type-${id}"]`);
 
-  function render(types: ServerTypeOption[], selected = ''): void {
+  function render(types: ServerTypeOption[], selected = '', hidden: ProviderRegion[] = []): void {
     const wizard = {
       isRegionLoading: signal(false),
       isServerTypeLoading: signal(false),
       serverTypeError: signal<string | null>(null),
-      regionsData: signal({ hetzner: [REGION] }),
+      regionsData: signal({ hetzner: [REGION, ...hidden] }),
+      offeredRegions: () => [REGION],
       serverTypesData: signal({ 'hetzner:fsn1': types }),
       loadServerTypesAllRegions: () => Promise.resolve([REGION]),
     };
     TestBed.configureTestingModule({
       imports: [RegionServerSelectorComponent],
-      providers: [{ provide: ProviderWizardService, useValue: wizard }],
+      providers: [{ provide: ProviderWizardService, useValue: wizard }, provideRouter([])],
     });
     fixture = TestBed.createComponent(RegionServerSelectorComponent);
     fixture.componentRef.setInput('selectedProvider', 'hetzner');
@@ -111,6 +113,17 @@ describe('the node size picker', () => {
     expect(text).toContain('~$24.02');
     expect(text).toContain('$0.0329');
     expect(text).not.toContain('€');
+  });
+
+  it('says where to change the regions only when some are left out', () => {
+    render([size('cx23', 'x86', 0.005)]);
+    expect(fixture.nativeElement.querySelector('[data-testid="hidden-regions"]')).toBeNull();
+    TestBed.resetTestingModule();
+    render([size('cx23', 'x86', 0.005)], '', [{ ...REGION, id: 'ash', name: 'Ashburn' }]);
+    expect(fixture.nativeElement.textContent).not.toContain('Ashburn');
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="change-regions"]')?.getAttribute('href'),
+    ).toBe('/management/providers/hetzner');
   });
 
   it('prices a region from every size, arm included', () => {

@@ -177,7 +177,11 @@ import { ProviderStorageKeyPanel } from './provider-storage-key-panel';
               />
             </div>
           }
-          <provider-regions-panel [provider]="p" [configuration]="configuration()!" />
+          <provider-regions-panel
+            [provider]="p"
+            [configuration]="configuration()!"
+            [canChange]="mayChangeRegions()"
+          />
           <provider-inference-panel [providerId]="providerId()" />
           <app-provider-details-panel [provider]="p" [configuration]="configuration()!" />
         }
@@ -217,12 +221,15 @@ export class ProviderManageComponent implements OnInit, OnDestroy {
 
   protected readonly accountKeyVersion = signal(0);
 
-  protected readonly mayChangeKeys = computed(
+  protected readonly mayChangeRegions = computed(
     () =>
       this.permissions.can('cluster:manage') &&
-      this.permissions.can('installation:keys') &&
       !this.permissions.isSectionReadOnly('providers') &&
       this.sandbox.levelOf('providers') === 'full',
+  );
+
+  protected readonly mayChangeKeys = computed(
+    () => this.mayChangeRegions() && this.permissions.can('installation:keys'),
   );
 
   protected readonly status = computed(() => {

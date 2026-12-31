@@ -41,6 +41,17 @@
       </label>
     }
   </div>
+  @if (hiddenRegionCount() > 0) {
+    <p class="m-0 text-fl-body-sm text-fl-ink-muted" data-testid="hidden-regions">
+      Only the regions you chose for this provider.
+      <a
+        class="fl-link"
+        [routerLink]="['/management/providers', selectedProvider()]"
+        data-testid="change-regions"
+        >Change them</a
+      >
+    </p>
+  }
 </fieldset>
 
 <fieldset class="fl-fieldset">

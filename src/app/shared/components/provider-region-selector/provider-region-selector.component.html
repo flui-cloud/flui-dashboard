@@ -37,7 +37,9 @@
           />
           <span class="fl-radiocard__text">
             <span class="fl-radiocard__title">{{ provider.name }}</span>
-            <span class="fl-radiocard__desc fl-num">{{ provider.regions }} regions</span>
+            <span class="fl-radiocard__desc fl-num"
+              >{{ provider.regions }} {{ provider.regions === 1 ? 'region' : 'regions' }}</span
+            >
             @if (provider.comingSoon) {
               <span class="fl-radiocard__desc">Coming soon</span>
             } @else if (!provider.configured) {

@@ -14,6 +14,7 @@ import {
   providerState,
   sinceText,
 } from './provider-presentation';
+import { offeredRegions } from '../../../shared/utils/offered-regions';
 
 @Component({
   selector: 'tr[provider-card]',
@@ -93,8 +94,6 @@ export class ProviderCardComponent {
   readonly state = computed(() => providerState(this.configuration()?.status));
   readonly statusTone = computed(() => PROVIDER_STATUS[this.state().tone]);
 
-  readonly enabledRegions = computed(() => this.configuration()?.enabledRegions ?? []);
-
   private readonly regions = computed(() => {
     const fromConfig =
       (this.configuration()?.availableRegions as
@@ -105,6 +104,11 @@ export class ProviderCardComponent {
   });
 
   readonly regionCount = computed(() => this.regions().length);
+
+  readonly enabledRegions = computed(() => {
+    const chosen = this.configuration()?.enabledRegions ?? [];
+    return this.regionCount() > 0 ? offeredRegions(this.regions(), chosen) : chosen;
+  });
 
   readonly regionNames = computed(() =>
     this.regions()

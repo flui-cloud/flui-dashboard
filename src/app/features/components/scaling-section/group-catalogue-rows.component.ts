@@ -38,7 +38,7 @@ import { currencySign, formatMoney } from '../../../shared/utils/money';
           <app-settings-list-editor
             kind="region"
             emptyNote="Nowhere to add nodes"
-            exhausted="This cluster's network reaches no other region"
+            exhausted="No other region to add"
             [items]="g().regions"
             [choices]="regionChoices()"
             [labels]="labels()"

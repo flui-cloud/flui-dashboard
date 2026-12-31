@@ -9,6 +9,7 @@ import {
   untracked,
 } from '@angular/core';
 
+import { RouterLink } from '@angular/router';
 import { provideIcons } from '@ng-icons/core';
 import { lucideChevronDown, lucideChevronUp } from '@ng-icons/lucide';
 import {
@@ -29,7 +30,7 @@ type CpuTypeFilter = 'all' | 'shared' | 'dedicated';
 
 @Component({
   selector: 'app-region-server-selector',
-  imports: [FlAlert, FlEmptyState, FlLoadingState, FlTable, FlButton, FlIcon],
+  imports: [FlAlert, FlEmptyState, FlLoadingState, FlTable, FlButton, FlIcon, RouterLink],
   providers: [provideIcons({ lucideChevronDown, lucideChevronUp })],
   host: { class: 'fl-stack' },
   templateUrl: './region-server-selector.component.html',
@@ -48,8 +49,14 @@ export class RegionServerSelectorComponent {
   readonly cpuTypeFilter = signal<CpuTypeFilter>('all');
   protected readonly architectureLabel = architectureLabel;
 
-  readonly regions = computed<ProviderRegion[]>(
-    () => this.wizardService.regionsData()[this.selectedProvider()] ?? [],
+  readonly regions = computed<ProviderRegion[]>(() =>
+    this.wizardService.offeredRegions(this.selectedProvider()),
+  );
+
+  readonly hiddenRegionCount = computed(
+    () =>
+      (this.wizardService.regionsData()[this.selectedProvider()]?.length ?? 0) -
+      this.regions().length,
   );
 
   readonly serverTypesForRegion = computed<ServerTypeOption[]>(() => {
@@ -175,9 +182,9 @@ export class RegionServerSelectorComponent {
       if (!provider) return;
       untracked(() => {
         this.wizardService.loadServerTypesAllRegions(provider).then(
-          (regions) => {
+          () => {
             if (this.selectedRegion()) return;
-            const firstAvailable = regions.find((region) => this.isRegionSelectable(region));
+            const firstAvailable = this.regions().find((region) => this.isRegionSelectable(region));
             if (firstAvailable) this.regionSelected.emit(firstAvailable.id);
           },
           (error) => console.error('Failed to load server catalog:', error),

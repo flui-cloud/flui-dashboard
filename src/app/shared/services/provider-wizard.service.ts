@@ -8,6 +8,7 @@ import {
   NodeSizeOptionDto,
   SSHKeyDto,
 } from '../../core/api/model/models';
+import { offeredRegions } from '../utils/offered-regions';
 
 /**
  * Provider Option - Simplified provider info for selection
@@ -77,6 +78,7 @@ export class ProviderWizardService {
 
   // Regions (keyed by provider ID)
   private readonly regions = signal<Record<string, ProviderRegion[]>>({});
+  private readonly chosenRegions = signal<Record<string, string[]> | null>(null);
   private readonly isLoadingRegions = signal<boolean>(false);
   private readonly regionsError = signal<string | null>(null);
 
@@ -92,6 +94,7 @@ export class ProviderWizardService {
   private readonly isLoadingServerTypes = signal<boolean>(false);
   private readonly serverTypesError = signal<string | null>(null);
   private readonly allRegionsLoadedFor = new Set<string>();
+  private readonly loadingAllRegions = new Map<string, Promise<ProviderRegion[]>>();
 
   // SSH Keys
   private readonly sshKeys = signal<SSHKeyDto[]>([]);
@@ -152,7 +155,13 @@ export class ProviderWizardService {
     const cached = this.providers();
     if (cached.length > 0 && Object.keys(this.providerDefinitions()).length > 0) {
       const configured = await this.fetchConfiguredProviderIds();
-      this.providers.set(cached.map((p) => ({ ...p, configured: configured?.has(p.id) ?? true })));
+      this.providers.set(
+        cached.map((p) => ({
+          ...p,
+          configured: configured?.has(p.id) ?? true,
+          regions: this.offeredRegions(p.id).length,
+        })),
+      );
       return this.providers();
     }
 
@@ -199,7 +208,7 @@ export class ProviderWizardService {
             const result = regionResults[idx];
             return {
               ...p,
-              regions: result.status === 'fulfilled' ? result.value.length : 0,
+              regions: result.status === 'fulfilled' ? this.offeredRegions(p.id).length : 0,
             };
           }),
         );
@@ -221,6 +230,9 @@ export class ProviderWizardService {
     try {
       const configurations = await firstValueFrom(
         this.providerManagementService.managementControllerGetUserProviderConfigurations(),
+      );
+      this.chosenRegions.set(
+        Object.fromEntries(configurations.map((c) => [c.provider, c.enabledRegions ?? []])),
       );
       return new Set(configurations.filter((c) => c.status === 'active').map((c) => c.provider));
     } catch {
@@ -321,6 +333,14 @@ export class ProviderWizardService {
     }
   }
 
+  offeredRegions(provider: string): ProviderRegion[] {
+    return offeredRegions(this.regions()[provider] ?? [], this.chosenRegions()?.[provider] ?? []);
+  }
+
+  chooseRegions(provider: string, regionIds: string[]): void {
+    this.chosenRegions.update((current) => ({ ...current, [provider]: regionIds }));
+  }
+
   /**
    * Get cached regions for a provider
    */
@@ -394,8 +414,22 @@ export class ProviderWizardService {
     return this.catalogues()[provider] ?? [];
   }
 
-  async loadServerTypesAllRegions(provider: string): Promise<ProviderRegion[]> {
-    const regions = await this.loadRegions(provider);
+  /** Who asks while it is loading waits for the same answer: it costs a call for every region. */
+  loadServerTypesAllRegions(provider: string): Promise<ProviderRegion[]> {
+    const running = this.loadingAllRegions.get(provider);
+    if (running) return running;
+    const load = this.readServerTypesAllRegions(provider).finally(() => {
+      if (this.loadingAllRegions.get(provider) === load) this.loadingAllRegions.delete(provider);
+    });
+    this.loadingAllRegions.set(provider, load);
+    return load;
+  }
+
+  private async readServerTypesAllRegions(provider: string): Promise<ProviderRegion[]> {
+    const [regions] = await Promise.all([
+      this.loadRegions(provider),
+      this.chosenRegions() ? null : this.fetchConfiguredProviderIds(),
+    ]);
 
     if (this.allRegionsLoadedFor.has(provider)) {
       return regions;
@@ -621,8 +655,10 @@ export class ProviderWizardService {
   clearCache(): void {
     this.providers.set([]);
     this.regions.set({});
+    this.chosenRegions.set(null);
     this.serverTypes.set({});
     this.allRegionsLoadedFor.clear();
+    this.loadingAllRegions.clear();
     this.sshKeys.set([]);
     console.log('🗑️ [ProviderWizardService] Cache cleared');
   }
@@ -648,6 +684,7 @@ export class ProviderWizardService {
     });
 
     this.allRegionsLoadedFor.delete(provider);
+    this.loadingAllRegions.delete(provider);
 
     console.log(`🗑️ [ProviderWizardService] Cache cleared for provider: ${provider}`);
   }

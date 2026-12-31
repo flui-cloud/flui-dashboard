@@ -52,7 +52,8 @@ export class GroupChoicesService {
     const regions = this.regionsByProvider()[provider];
     if (!regions?.length) return reachable?.length ? bare(reachable) : null;
 
-    const within = reachable ? regions.filter((region) => reachable.includes(region.id)) : regions;
+    const offered = this.wizard.offeredRegions(provider);
+    const within = reachable ? offered.filter((region) => reachable.includes(region.id)) : offered;
 
     return within.map((region) => ({
       value: region.id,

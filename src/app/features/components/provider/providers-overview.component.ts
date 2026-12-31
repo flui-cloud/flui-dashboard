@@ -12,6 +12,7 @@ import { FlTable } from '../../../ui/patterns/table';
 import { FlEmptyState, FlLoadingState } from '../../../ui/patterns/states';
 import { FlButton } from '../../../ui/primitives/button';
 import { FlIcon } from '../../../ui/primitives/icon';
+import { offeredRegions } from '../../../shared/utils/offered-regions';
 import { credentialKind } from './provider-presentation';
 import { ProvidersConnectMenu } from './providers-connect-menu';
 
@@ -222,9 +223,11 @@ export class ProvidersOverviewComponent implements OnInit {
   );
 
   readonly totalRegionsCount = computed(() =>
-    this.providersService
-      .activeProviders()
-      .reduce((total, config) => total + config.enabledRegions.length, 0),
+    this.providersService.activeProviders().reduce((total, config) => {
+      const provider = this.providersService.getProviderDefinition(config.provider);
+      const all = provider?.capabilities?.supportedRegions ?? [];
+      return total + offeredRegions(all, config.enabledRegions).length;
+    }, 0),
   );
 
   readonly attentionCount = computed(
