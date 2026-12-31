@@ -87,8 +87,8 @@ import { ClusterNodeMaintenanceCardComponent } from './cluster-node-maintenance-
         </div>
 
         <p class="m-0 border-b border-fl-border px-4 py-3 text-fl-body-sm text-fl-ink-muted">
-          {{ clusterNodes().length }} of {{ clusterData.nodeCount || 0 }}
-          {{ (clusterData.nodeCount || 0) === 1 ? 'node' : 'nodes' }}
+          {{ clusterNodes().length }} of {{ nodeTotal() }}
+          {{ nodeTotal() === 1 ? 'node' : 'nodes' }}
         </p>
 
         @if (nodesIsLoading() && clusterNodes().length === 0) {
@@ -249,6 +249,11 @@ export class ClusterNodesTabComponent implements OnInit {
       isByos: this.isByos(),
       minNodes: this.cluster()?.minNodes,
     }),
+  );
+
+  /** The cluster counts a node once it has joined; until then it is already in the list. */
+  protected nodeTotal = computed(() =>
+    Math.max(this.cluster()?.nodeCount ?? 0, this.clusterNodes().length),
   );
 
   protected workerCount = computed(

@@ -376,7 +376,7 @@ export const INTRODUCTIONS: Record<IntroSection, Introduction> = {
       {
         kind: 'options',
         label: 'Provider',
-        options: [{ text: 'Hetzner Cloud' }, { text: 'Scaleway' }, { text: 'OVHcloud' }],
+        options: [{ text: 'Hetzner Cloud' }, { text: 'Vultr' }, { text: 'Your own servers' }],
         picked: 0,
         after: { icon: 'lucideServer', text: '2 servers, 4 CPU, 8 GB each' },
       },
