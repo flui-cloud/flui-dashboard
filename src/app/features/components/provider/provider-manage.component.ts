@@ -253,7 +253,7 @@ export class ProviderManageComponent implements OnInit, OnDestroy {
       label: 'Disconnect',
       danger: true,
       separatorBefore: true,
-      disabled: this.isRemoving(),
+      disabled: this.isRemoving() || !this.mayChangeKeys(),
     },
   ]);
 
@@ -308,7 +308,7 @@ export class ProviderManageComponent implements OnInit, OnDestroy {
     if (!provider || this.isRemoving()) return;
     const confirmed = await this.confirm.confirm({
       title: `Disconnect ${provider.displayName}?`,
-      body: 'This removes the saved credentials and configuration. Resources already provisioned on this provider are not affected.',
+      body: 'Flui deletes the key it keeps. Revoke it at the provider too if you no longer need it.',
       confirmLabel: 'Disconnect',
       destructive: true,
       typeToConfirm: provider.id,
@@ -344,11 +344,12 @@ export class ProviderManageComponent implements OnInit, OnDestroy {
   }
 
   async remove(): Promise<void> {
-    if (this.isRemoving()) return;
+    const configuration = this.configuration();
+    if (!configuration || this.isRemoving()) return;
     this.isRemoving.set(true);
     this.errorMessage.set('');
     try {
-      await this.providersService.removeProvider(this.providerId());
+      await this.providersService.removeProvider(configuration);
       this.router.navigate(['/management/providers']);
     } catch (e: unknown) {
       this.errorMessage.set(this.extractError(e, 'Failed to remove provider configuration.'));

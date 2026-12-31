@@ -1,5 +1,5 @@
 import { Injectable, signal, computed } from '@angular/core';
-import { catchError, map, of, tap, Observable } from 'rxjs';
+import { catchError, firstValueFrom, map, of, tap, Observable } from 'rxjs';
 import {
   ProviderManagementService,
   ProviderDefinitionDto,
@@ -151,7 +151,7 @@ export class ProvidersService {
         .subscribe({
           next: (newConfig) => {
             if (newConfig) {
-              this.configurations.update((configs) => [...configs, newConfig]);
+              this.updateConfigInState(newConfig);
               resolve(newConfig);
             } else {
               reject(new Error('Failed to create provider configuration'));
@@ -279,24 +279,12 @@ export class ProvidersService {
     });
   }
 
-  removeProvider(providerId: string): Promise<void> {
-    return new Promise((resolve, reject) => {
-      this.providerManagementService
-        .managementControllerRemoveProviderConfiguration(providerId as any)
-        .pipe(
-          catchError((error) => {
-            console.error('Failed to remove provider configuration:', error);
-            reject(error);
-            return of(null);
-          }),
-        )
-        .subscribe({
-          next: () => {
-            this.dropProviderFromState(providerId);
-            resolve();
-          },
-        });
-    });
+  async removeProvider({ id, provider }: ProviderConfigurationDto): Promise<void> {
+    await firstValueFrom(
+      this.providerManagementService.managementControllerRemoveProviderConfiguration(id),
+      { defaultValue: null },
+    );
+    this.dropProviderFromState(provider);
   }
 
   private dropProviderFromState(providerId: string): void {
