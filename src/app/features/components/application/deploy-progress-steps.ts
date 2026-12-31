@@ -10,7 +10,7 @@ import { stepElapsed, stepState } from './deploy-progress-model';
   template: `
     <fl-panel title="Steps" [flush]="true">
       <span panelActions class="fl-num text-fl-body-sm text-fl-ink-muted">
-        {{ completedCount() }} of {{ steps().length }} completed
+        {{ completedCount() }} of {{ total() || steps().length }} completed
       </span>
       <ol class="m-0 list-none p-0">
         @for (step of steps(); track step.id) {
@@ -51,6 +51,8 @@ import { stepElapsed, stepState } from './deploy-progress-model';
 export class DeployProgressSteps {
   readonly steps = input.required<readonly DeploymentStep[]>();
   readonly now = input.required<number>();
+  /** How many there will be, when they are listed as they begin. */
+  readonly total = input(0);
   readonly detail = input<string | null>(null);
 
   protected completedCount(): number {

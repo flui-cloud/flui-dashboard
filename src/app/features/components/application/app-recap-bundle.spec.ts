@@ -122,6 +122,13 @@ describe('app recap bundle', () => {
 
   it('describes the database block', () => {
     expect(dbSubtitle(db)).toBe('PostgreSQL 16 · cluster only');
+    const bundled = { ...db, catalogVersion: '3.5' };
+    expect(
+      dbSubtitle({ ...bundled, imageRef: 'docker.io/library/postgres:15-alpine@sha256:71' }),
+    ).toBe('PostgreSQL 15 · cluster only');
+    expect(dbSubtitle({ ...db, imageRef: 'registry.local:5000/postgres' })).toBe(
+      'PostgreSQL 16 · cluster only',
+    );
     expect(dbData(volume(300 * 1024 ** 2, null))).toEqual({ value: '300 MB', label: 'Data' });
     expect(dbData(undefined)).toEqual({ value: '—', label: 'Data' });
     expect(dbLastBackup(undefined)).toEqual({ value: '—', tone: 'muted' });

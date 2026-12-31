@@ -809,14 +809,14 @@ export class DeployWizardStateService {
 
   /**
    * Fetch capabilities for the selected cluster and default domainMode based on
-   * what the cluster can actually deliver. If the cluster cannot auto-assign a
-   * domain + TLS, fall back to 'skip' so the user opts in explicitly to a
-   * custom FQDN if they want one.
+   * what the cluster can actually deliver. Without a zone the automatic address
+   * is a test one; a zone with no wildcard issuer cannot give a name with TLS,
+   * so the user opts in explicitly to a custom FQDN if they want one.
    */
   async fetchClusterCapabilities(clusterId: string): Promise<void> {
     const caps = await this.catalogService.loadCapabilities(clusterId);
     if (!caps) return;
-    if (this.domainMode() === 'auto' && !caps.canAutoAssignDomain) {
+    if (this.domainMode() === 'auto' && caps.hasDnsZone && !caps.canAutoAssignDomain) {
       this.domainMode.set('skip');
     }
     // If the user had picked Internal on a prior cluster and the new one has

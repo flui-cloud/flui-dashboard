@@ -145,7 +145,9 @@ const SEVERITY: Record<NeedsYouLevel, { tone: StatusTone; label: string }> = {
                           class="fl-link"
                           [routerLink]="pathOf(row.path)"
                           [queryParams]="queryOf(row.path)"
-                          >{{ row.apps.length ? 'Open backups' : 'Review' }}</a
+                          >{{
+                            row.spin ? 'Follow it' : row.apps.length ? 'Open backups' : 'Review'
+                          }}</a
                         >
                       }
                     </td>
@@ -170,7 +172,7 @@ export class DashboardNeedsYouComponent {
       id: 'dns',
       level: 'warning',
       title: 'Set up DNS & certificates',
-      detail: 'Apps are not reachable from the internet yet',
+      detail: 'Flui still answers on a test address',
       spin: false,
       path: null,
       opensDnsWizard: true,

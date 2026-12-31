@@ -191,10 +191,17 @@ export function recentEvents(
   return merged.slice(0, limit);
 }
 
+/** Inside an application made of several parts, the catalog version is the application's. */
+function imageVersion(imageRef: string | undefined): string | null {
+  const tag = imageRef?.split('@')[0].split('/').pop()?.split(':')[1];
+  return /^v?(\d+(?:\.\d+)*)/.exec(tag ?? '')?.[1] ?? null;
+}
+
 export function dbSubtitle(app: Application): string {
   const engine = databaseEngineOf(app);
   const label = engine ? engineDescriptor(engine).label : 'Database';
-  const version = app.catalogVersion ? ` ${app.catalogVersion}` : '';
+  const known = imageVersion(app.imageRef) ?? app.catalogVersion;
+  const version = known ? ` ${known}` : '';
   const reach = app.exposure === 'cluster' ? 'cluster only' : app.exposure;
   return `${label}${version} · ${reach}`;
 }

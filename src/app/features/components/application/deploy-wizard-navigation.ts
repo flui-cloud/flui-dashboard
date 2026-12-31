@@ -265,7 +265,7 @@ export class DeployWizardNavigation {
   }
 
   navigateToCluster(): void {
-    this.router.navigate(['/cluster/create']);
+    this.router.navigate(['/cluster/new']);
   }
 
   navigateToClusterDns(): void {

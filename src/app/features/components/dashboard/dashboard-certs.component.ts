@@ -58,7 +58,7 @@ const ALL_APP_ROWS: AppRow[] = [
       <fl-panel title="Endpoints and certificates" [flush]="true" data-testid="certs-first-step">
         <div class="p-4">
           <fl-alert tone="warning" title="DNS not configured">
-            Set up DNS zones and certificates to make your apps reachable from the internet. This is
+            Flui still answers on a test address. Connect a domain to use names of your own. This is
             the first step of a new installation.
             <button
               alertActions
@@ -106,7 +106,7 @@ const ALL_APP_ROWS: AppRow[] = [
           />
         } @else if (dnsService.needsSetup()) {
           <fl-alert tone="warning" title="DNS not configured">
-            Set up DNS zones and certificates to make your apps reachable from the internet.
+            Flui still answers on a test address. Connect a domain to use names of your own.
             <button alertActions flButton size="sm" type="button" (click)="showWizard.set(true)">
               Set up DNS and certificates
             </button>

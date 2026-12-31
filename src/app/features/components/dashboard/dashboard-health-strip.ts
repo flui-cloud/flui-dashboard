@@ -80,7 +80,7 @@ export class DashboardHealthStrip {
       return {
         label: 'Certificates',
         value: 'None',
-        caption: 'DNS not configured',
+        caption: 'For a domain of yours',
         tone: 'warning',
         link: '/infrastructure/domains',
       };
