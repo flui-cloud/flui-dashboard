@@ -19,12 +19,6 @@ import { OpenApiHttpParams, QueryParamStyle } from '../query.params';
 // @ts-ignore
 import { ClusterResponseDto } from '../model/clusterResponseDto';
 // @ts-ignore
-import { ControlClusterControllerCreateLokiDatasource201Response } from '../model/controlClusterControllerCreateLokiDatasource201Response';
-// @ts-ignore
-import { ControlClusterControllerCreateLokiDatasource400Response } from '../model/controlClusterControllerCreateLokiDatasource400Response';
-// @ts-ignore
-import { ControlClusterControllerTestGrafanaConnection200Response } from '../model/controlClusterControllerTestGrafanaConnection200Response';
-// @ts-ignore
 import { ObservabilityEndpointsDto } from '../model/observabilityEndpointsDto';
 
 // @ts-ignore
@@ -41,62 +35,6 @@ export class ControlClusterService extends BaseService {
 
     constructor(protected httpClient: HttpClient, @Optional() @Inject(BASE_PATH) basePath: string|string[], @Optional() configuration?: Configuration) {
         super(basePath, configuration);
-    }
-
-    /**
-     * Create centralized Loki datasource
-     * Creates or updates the centralized Loki datasource in Grafana. This datasource is shared across all workload clusters and filters logs using labels (cluster_name, service, etc.). This endpoint is idempotent - if the datasource already exists, it will be updated. Useful for: - Re-creating datasource if initial creation failed - Updating datasource configuration (e.g., after LOKI_ENDPOINT change) - Manual datasource management and debugging
-     * @endpoint post /api/v1/control-cluster/grafana-datasources/loki
-     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
-     * @param reportProgress flag to report request and response progress.
-     * @param options additional options
-     */
-    public controlClusterControllerCreateLokiDatasource(observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<ControlClusterControllerCreateLokiDatasource201Response>;
-    public controlClusterControllerCreateLokiDatasource(observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<ControlClusterControllerCreateLokiDatasource201Response>>;
-    public controlClusterControllerCreateLokiDatasource(observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<ControlClusterControllerCreateLokiDatasource201Response>>;
-    public controlClusterControllerCreateLokiDatasource(observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
-
-        let localVarHeaders = this.defaultHeaders;
-
-        // authentication (bearer) required
-        localVarHeaders = this.configuration.addCredentialToHeaders('bearer', 'Authorization', localVarHeaders, 'Bearer ');
-
-        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
-            'application/json'
-        ]);
-        if (localVarHttpHeaderAcceptSelected !== undefined) {
-            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
-        }
-
-        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
-
-        const localVarTransferCache: boolean = options?.transferCache ?? true;
-
-
-        let responseType_: 'text' | 'json' | 'blob' = 'json';
-        if (localVarHttpHeaderAcceptSelected) {
-            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
-                responseType_ = 'text';
-            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
-                responseType_ = 'json';
-            } else {
-                responseType_ = 'blob';
-            }
-        }
-
-        let localVarPath = `/api/v1/control-cluster/grafana-datasources/loki`;
-        const { basePath, withCredentials } = this.configuration;
-        return this.httpClient.request<ControlClusterControllerCreateLokiDatasource201Response>('post', `${basePath}${localVarPath}`,
-            {
-                context: localVarHttpContext,
-                responseType: <any>responseType_,
-                ...(withCredentials ? { withCredentials } : {}),
-                headers: localVarHeaders,
-                observe: observe,
-                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
-                reportProgress: reportProgress
-            }
-        );
     }
 
     /**
@@ -157,7 +95,7 @@ export class ControlClusterService extends BaseService {
 
     /**
      * Get observability service endpoints
-     * Returns the URLs for all observability services (Prometheus, Loki, Grafana, PostgreSQL, Redis). These endpoints are used by workload clusters to send metrics and logs to the control cluster.
+     * Returns the URLs for all observability services (Prometheus, Loki, PostgreSQL, Redis). These endpoints are used by workload clusters to send metrics and logs to the control cluster.
      * @endpoint get /api/v1/control-cluster/endpoints
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
@@ -199,62 +137,6 @@ export class ControlClusterService extends BaseService {
         let localVarPath = `/api/v1/control-cluster/endpoints`;
         const { basePath, withCredentials } = this.configuration;
         return this.httpClient.request<ObservabilityEndpointsDto>('get', `${basePath}${localVarPath}`,
-            {
-                context: localVarHttpContext,
-                responseType: <any>responseType_,
-                ...(withCredentials ? { withCredentials } : {}),
-                headers: localVarHeaders,
-                observe: observe,
-                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
-                reportProgress: reportProgress
-            }
-        );
-    }
-
-    /**
-     * Test Grafana connection
-     * Tests the Grafana connection using current configuration (environment variables or cluster metadata). Useful for verifying GRAFANA_URL, GRAFANA_ADMIN_USERNAME, and GRAFANA_ADMIN_PASSWORD are correctly set. Does not create or modify any resources.
-     * @endpoint get /api/v1/control-cluster/test-grafana
-     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
-     * @param reportProgress flag to report request and response progress.
-     * @param options additional options
-     */
-    public controlClusterControllerTestGrafanaConnection(observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<ControlClusterControllerTestGrafanaConnection200Response>;
-    public controlClusterControllerTestGrafanaConnection(observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<ControlClusterControllerTestGrafanaConnection200Response>>;
-    public controlClusterControllerTestGrafanaConnection(observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<ControlClusterControllerTestGrafanaConnection200Response>>;
-    public controlClusterControllerTestGrafanaConnection(observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
-
-        let localVarHeaders = this.defaultHeaders;
-
-        // authentication (bearer) required
-        localVarHeaders = this.configuration.addCredentialToHeaders('bearer', 'Authorization', localVarHeaders, 'Bearer ');
-
-        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
-            'application/json'
-        ]);
-        if (localVarHttpHeaderAcceptSelected !== undefined) {
-            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
-        }
-
-        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
-
-        const localVarTransferCache: boolean = options?.transferCache ?? true;
-
-
-        let responseType_: 'text' | 'json' | 'blob' = 'json';
-        if (localVarHttpHeaderAcceptSelected) {
-            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
-                responseType_ = 'text';
-            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
-                responseType_ = 'json';
-            } else {
-                responseType_ = 'blob';
-            }
-        }
-
-        let localVarPath = `/api/v1/control-cluster/test-grafana`;
-        const { basePath, withCredentials } = this.configuration;
-        return this.httpClient.request<ControlClusterControllerTestGrafanaConnection200Response>('get', `${basePath}${localVarPath}`,
             {
                 context: localVarHttpContext,
                 responseType: <any>responseType_,

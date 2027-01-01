@@ -76,14 +76,6 @@ export interface ClusterResponseDto {
      */
     vnetName?: string;
     /**
-     * Grafana Prometheus datasource UID (if cluster is registered to observability)
-     */
-    grafanaPrometheusUid?: string;
-    /**
-     * Grafana Loki datasource UID (if cluster is registered to observability)
-     */
-    grafanaLokiUid?: string;
-    /**
      * Cluster nodes
      */
     nodes: Array<ClusterNodeDto>;

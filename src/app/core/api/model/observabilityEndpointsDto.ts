@@ -19,10 +19,6 @@ export interface ObservabilityEndpointsDto {
      */
     loki: string;
     /**
-     * Grafana endpoint URL
-     */
-    grafana: string;
-    /**
      * PostgreSQL endpoint URL
      */
     postgres?: string;

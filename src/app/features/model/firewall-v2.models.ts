@@ -122,7 +122,7 @@ export enum ClusterType {
 
 /**
  * Default firewall rules for control clusters
- * Ports: SSH (22), Grafana (30300), Prometheus (30900), PostgreSQL (30432),
+ * Ports: SSH (22), Prometheus (30900), PostgreSQL (30432),
  *        Redis (30379), Loki (30100), Health Check (30080)
  */
 export const CONTROL_DEFAULT_RULES: FirewallRuleFormData[] = [
@@ -131,13 +131,6 @@ export const CONTROL_DEFAULT_RULES: FirewallRuleFormData[] = [
     direction: 'in',
     protocol: 'tcp',
     port: '22',
-    sourceIps: ['0.0.0.0/0'],
-  },
-  {
-    description: 'Grafana Dashboard',
-    direction: 'in',
-    protocol: 'tcp',
-    port: '30300',
     sourceIps: ['0.0.0.0/0'],
   },
   {

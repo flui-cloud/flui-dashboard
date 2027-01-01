@@ -337,7 +337,6 @@ model/clusterStorageVolumeDto.ts
 model/clusterTrafficResponseDto.ts
 model/clusterWildcardResponseDto.ts
 model/clustersControllerDeleteCluster202Response.ts
-model/clustersControllerRefreshGrafanaDatasources200Response.ts
 model/clustersControllerUpdateNodeMetadata200Response.ts
 model/compiledGatewayMiddlewareDto.ts
 model/compiledGatewayRouteDto.ts
@@ -365,10 +364,6 @@ model/containerDetailDto.ts
 model/containerResourceSpecDto.ts
 model/containerResourcesDto.ts
 model/containerRuntimeDetailDto.ts
-model/controlClusterControllerCreateLokiDatasource201Response.ts
-model/controlClusterControllerCreateLokiDatasource201ResponseDatasource.ts
-model/controlClusterControllerCreateLokiDatasource400Response.ts
-model/controlClusterControllerTestGrafanaConnection200Response.ts
 model/controlRestoreDto.ts
 model/controlRestorePlanResponseDto.ts
 model/copiedBackupDto.ts

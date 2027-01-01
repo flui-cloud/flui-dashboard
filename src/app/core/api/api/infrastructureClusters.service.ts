@@ -37,8 +37,6 @@ import { ClusterStorageStatusDto } from '../model/clusterStorageStatusDto';
 // @ts-ignore
 import { ClustersControllerDeleteCluster202Response } from '../model/clustersControllerDeleteCluster202Response';
 // @ts-ignore
-import { ClustersControllerRefreshGrafanaDatasources200Response } from '../model/clustersControllerRefreshGrafanaDatasources200Response';
-// @ts-ignore
 import { ClustersControllerUpdateNodeMetadata200Response } from '../model/clustersControllerUpdateNodeMetadata200Response';
 // @ts-ignore
 import { CompleteJoinDto } from '../model/completeJoinDto';
@@ -2760,66 +2758,6 @@ export class InfrastructureClustersService extends BaseService {
         let localVarPath = `/api/v1/infrastructure/clusters/${this.configuration.encodeParam({name: "id", value: id, in: "path", style: "simple", explode: false, dataType: "string", dataFormat: undefined})}/nodes/${this.configuration.encodeParam({name: "nodeId", value: nodeId, in: "path", style: "simple", explode: false, dataType: "string", dataFormat: undefined})}/recover-access`;
         const { basePath, withCredentials } = this.configuration;
         return this.httpClient.request<any>('post', `${basePath}${localVarPath}`,
-            {
-                context: localVarHttpContext,
-                responseType: <any>responseType_,
-                ...(withCredentials ? { withCredentials } : {}),
-                headers: localVarHeaders,
-                observe: observe,
-                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
-                reportProgress: reportProgress
-            }
-        );
-    }
-
-    /**
-     * Refresh Grafana datasources after IP change
-     * Manually refresh Grafana datasources for a workload cluster. Useful when cluster IP changes after stop/start or node recreation. This endpoint removes and re-adds the cluster datasources in Grafana with updated IPs.
-     * @endpoint post /api/v1/infrastructure/clusters/{id}/refresh-grafana
-     * @param id Cluster ID
-     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
-     * @param reportProgress flag to report request and response progress.
-     * @param options additional options
-     */
-    public clustersControllerRefreshGrafanaDatasources(id: string, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<ClustersControllerRefreshGrafanaDatasources200Response>;
-    public clustersControllerRefreshGrafanaDatasources(id: string, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<ClustersControllerRefreshGrafanaDatasources200Response>>;
-    public clustersControllerRefreshGrafanaDatasources(id: string, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<ClustersControllerRefreshGrafanaDatasources200Response>>;
-    public clustersControllerRefreshGrafanaDatasources(id: string, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
-        if (id === null || id === undefined) {
-            throw new Error('Required parameter id was null or undefined when calling clustersControllerRefreshGrafanaDatasources.');
-        }
-
-        let localVarHeaders = this.defaultHeaders;
-
-        // authentication (bearer) required
-        localVarHeaders = this.configuration.addCredentialToHeaders('bearer', 'Authorization', localVarHeaders, 'Bearer ');
-
-        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
-            'application/json'
-        ]);
-        if (localVarHttpHeaderAcceptSelected !== undefined) {
-            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
-        }
-
-        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
-
-        const localVarTransferCache: boolean = options?.transferCache ?? true;
-
-
-        let responseType_: 'text' | 'json' | 'blob' = 'json';
-        if (localVarHttpHeaderAcceptSelected) {
-            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
-                responseType_ = 'text';
-            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
-                responseType_ = 'json';
-            } else {
-                responseType_ = 'blob';
-            }
-        }
-
-        let localVarPath = `/api/v1/infrastructure/clusters/${this.configuration.encodeParam({name: "id", value: id, in: "path", style: "simple", explode: false, dataType: "string", dataFormat: undefined})}/refresh-grafana`;
-        const { basePath, withCredentials } = this.configuration;
-        return this.httpClient.request<ClustersControllerRefreshGrafanaDatasources200Response>('post', `${basePath}${localVarPath}`,
             {
                 context: localVarHttpContext,
                 responseType: <any>responseType_,
