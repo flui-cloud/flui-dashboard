@@ -106,7 +106,7 @@ export class DashboardHealthStrip {
     return {
       label: 'Backups',
       value: issues > 0 ? plural(issues, 'issue') : 'No issues',
-      caption: `${clustersWithBackups} of ${clustersTotal} clusters protected`,
+      caption: `${clustersWithBackups} of ${clustersTotal} clusters with a backup`,
       tone: issues > 0 ? 'warning' : 'success',
       link: '/management/backup',
     };

@@ -80,9 +80,7 @@ type Step = 'loading' | 'connect_primary' | 'choose' | 'running' | 'done' | 'err
 
               @case ('choose') {
                 @if (options(); as opts) {
-                  <p class="text-fl-body-sm text-fl-ink-muted">
-                    Your data stays in the EU, where you choose.
-                  </p>
+                  <p class="text-fl-body-sm text-fl-ink-muted">Your data stays where you choose.</p>
                   @if (!opts.primary.ready) {
                     <fl-alert tone="warning" title="Storage provider not ready">
                       {{ readinessMessage() }}

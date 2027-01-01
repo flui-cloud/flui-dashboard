@@ -129,7 +129,7 @@ const ALERT_COPY: Record<string, { message: (a: BackupStatusAlert) => string; ct
     cta: 'Decide',
   },
   ALL_GOOD: {
-    message: () => 'All clusters protected.',
+    message: () => 'Every cluster has a backup.',
   },
 };
 
