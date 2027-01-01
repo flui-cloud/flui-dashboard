@@ -2,6 +2,7 @@ import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { TestBed } from '@angular/core/testing';
 import { BackupDestination } from '../../../model/backup.models';
 import { DestinationForgetPlan } from '../../../model/destination-forget.models';
+import { provideRouter } from '@angular/router';
 import { DestinationForgetService } from '../../../service/destination-forget.service';
 import { ForgetDestinationDialog } from './forget-destination-dialog';
 
@@ -17,6 +18,7 @@ const PLAN: DestinationForgetPlan = {
   workspaceBackups: 0,
   encrypted: { fluiKey: 0, ownPassphrase: 3, keyFile: 0 },
   schedulesRemoved: [],
+  ownBackupOn: true,
 };
 
 describe('ForgetDestinationDialog', () => {
@@ -29,6 +31,7 @@ describe('ForgetDestinationDialog', () => {
     await TestBed.configureTestingModule({
       imports: [ForgetDestinationDialog],
       providers: [
+        provideRouter([]),
         { provide: DIALOG_DATA, useValue: { id: 'd1', name: 'shelf' } as BackupDestination },
         { provide: DialogRef, useValue: ref },
         { provide: DestinationForgetService, useValue: { plan, forget } },
@@ -52,27 +55,41 @@ describe('ForgetDestinationDialog', () => {
     return { el, button, type, settle };
   }
 
-  it('says how many backups are lost and which key to keep, and wants the name', async () => {
+  it('says what becomes of the backups and of their password, and wants the name', async () => {
     const { el, button, type, settle } = await open(() => Promise.resolve(PLAN));
     expect(el.textContent).toContain('None is deleted');
-    expect(el.textContent).toContain('3 backups can no longer be restored from Flui');
-    expect(el.textContent).toContain('Keep the passphrase you chose');
+    expect(el.textContent).toContain('3 backups cannot be restored until you connect it again');
+    expect(el.textContent).toContain('Flui keeps their password');
+    expect(el.querySelector('[data-testid="forget-no-backup"]')).toBeNull();
     expect(button()!.disabled).toBeTrue();
     await type('shel');
     expect(button()!.disabled).toBeTrue();
     await type('shelf');
     button()!.click();
     await settle();
-    expect(forget).toHaveBeenCalledOnceWith('d1');
+    expect(forget).toHaveBeenCalledOnceWith('d1', false);
     expect(ref.close).toHaveBeenCalledOnceWith(true);
   });
 
-  it('does not promise a key where Flui has the only one', async () => {
-    const { el } = await open(() =>
+  it('says what deleting the password means, and asks for it', async () => {
+    const { el, type, button, settle } = await open(() =>
       Promise.resolve({ ...PLAN, encrypted: { fluiKey: 3, ownPassphrase: 0, keyFile: 0 } }),
     );
-    expect(el.textContent).toContain('cannot be opened afterwards');
-    expect(el.textContent).not.toContain('Keep the');
+    el.querySelector<HTMLInputElement>('[data-testid="forget-for-good"]')!.click();
+    await settle();
+    expect(el.textContent).toContain('3 backups can never be restored again');
+    expect(el.textContent).toContain('nobody can open them');
+    expect(el.textContent).not.toContain('Flui keeps their password');
+    await type('shelf');
+    button()!.click();
+    await settle();
+    expect(forget).toHaveBeenCalledOnceWith('d1', true);
+  });
+
+  it("warns when Flui's own backup would not save the password", async () => {
+    const { el } = await open(() => Promise.resolve({ ...PLAN, ownBackupOn: false }));
+    expect(el.textContent).toContain("Flui's own backup is off");
+    expect(el.textContent).toContain('the password goes with it');
   });
 
   it('asks for no name when no backup is lost', async () => {

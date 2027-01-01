@@ -23,6 +23,7 @@ import { destinationReachability } from '../shared/backup-tones';
 import { ReadOnlySectionDirective } from '../../../../shared/directives/read-only-section.directive';
 import { CurrentSurfaceService } from '../../../../core/services/current-surface.service';
 import { DestinationRemovalService } from './destination-removal.service';
+import { KeptDestinationsComponent } from './kept-destinations.component';
 import {
   DestinationsListSurfaceInput,
   DestinationsListSurfaceRevision,
@@ -46,6 +47,7 @@ import {
     FlButton,
     FlIcon,
     FlStatus,
+    KeptDestinationsComponent,
   ],
   providers: [provideIcons({ lucideRefreshCw, lucideSearch })],
   template: `
@@ -174,6 +176,8 @@ import {
           </div>
         }
       </fl-panel>
+
+      <app-kept-destinations />
     </div>
   `,
 })

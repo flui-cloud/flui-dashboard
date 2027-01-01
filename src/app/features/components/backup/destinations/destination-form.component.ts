@@ -1,8 +1,16 @@
-import { Component, inject, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  inject,
+  input,
+  output,
+  signal,
+  ChangeDetectionStrategy,
+} from '@angular/core';
 
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { provideIcons } from '@ng-icons/core';
 import { lucideX } from '@ng-icons/lucide';
 import { FlAlert } from '../../../../ui/patterns/alert';
@@ -13,6 +21,8 @@ import { FlButton } from '../../../../ui/primitives/button';
 import { FlIcon } from '../../../../ui/primitives/icon';
 import { FlStatus } from '../../../../ui/primitives/status';
 import { BackupService } from '../../../service/backup.service';
+import { DestinationForgetService } from '../../../service/destination-forget.service';
+import { KeptDestination } from '../../../model/destination-forget.models';
 import { StorageBackendProvider, EncryptionMode } from '../../../model/backup.models';
 import { CreateBackupDestinationDto } from '../../../../core/api/model/createBackupDestinationDto';
 
@@ -132,20 +142,22 @@ import { CreateBackupDestinationDto } from '../../../../core/api/model/createBac
 
       <ng-template #optionFields>
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <fl-field label="Encryption" for="dest-encryption">
-            <span class="fl-select-wrap">
-              <select
-                id="dest-encryption"
-                class="fl-select"
-                name="encryptionMode"
-                [(ngModel)]="form.encryptionMode"
-              >
-                <option value="flui_managed">Flui-managed</option>
-                <option value="byo_passphrase">Bring your own passphrase</option>
-                <option value="none">None</option>
-              </select>
-            </span>
-          </fl-field>
+          @if (!kept()) {
+            <fl-field label="Encryption" for="dest-encryption">
+              <span class="fl-select-wrap">
+                <select
+                  id="dest-encryption"
+                  class="fl-select"
+                  name="encryptionMode"
+                  [(ngModel)]="form.encryptionMode"
+                >
+                  <option value="flui_managed">Flui-managed</option>
+                  <option value="byo_passphrase">Bring your own passphrase</option>
+                  <option value="none">None</option>
+                </select>
+              </span>
+            </fl-field>
+          }
           <fl-field label="Cost in cents per GB per month" for="dest-cost" hint="Optional">
             <div class="fl-input fl-input--lg">
               <input
@@ -239,11 +251,18 @@ import { CreateBackupDestinationDto } from '../../../../core/api/model/createBac
           >
         </fl-page-header>
 
-        <fl-alert tone="info" title="Using Scaleway? Skip this form.">
-          Flui sets up the destination, schedule and first backup for a cluster in one click, with
-          no bucket or keys to copy.
-          <a alertActions flButton size="sm" routerLink="/management/backup">Enable backups</a>
-        </fl-alert>
+        @if (kept(); as k) {
+          <fl-alert tone="info" title="Flui remembers this storage" data-testid="form-kept">
+            Add its keys: {{ k.backups }} {{ k.backups === 1 ? 'backup comes' : 'backups come' }}
+            back, with the password that opens them.
+          </fl-alert>
+        } @else {
+          <fl-alert tone="info" title="Using Scaleway? Skip this form.">
+            Flui sets up the destination, schedule and first backup for a cluster in one click, with
+            no bucket or keys to copy.
+            <a alertActions flButton size="sm" routerLink="/management/backup">Enable backups</a>
+          </fl-alert>
+        }
 
         <div class="fl-stack">
           <fl-panel title="Bucket">
@@ -269,14 +288,17 @@ import { CreateBackupDestinationDto } from '../../../../core/api/model/createBac
     </form>
   `,
 })
-export class DestinationFormComponent {
+export class DestinationFormComponent implements OnInit {
   private readonly backup = inject(BackupService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute, { optional: true });
+  private readonly forgetting = inject(DestinationForgetService);
 
   readonly embedded = input(false);
   readonly created = output<string>();
   readonly cancelled = output<void>();
 
+  readonly kept = signal<KeptDestination | null>(null);
   readonly submitting = signal(false);
   readonly errorMsg = signal<string | null>(null);
   readonly testResult = signal<{ healthy: boolean; error?: string } | null>(null);
@@ -301,6 +323,18 @@ export class DestinationFormComponent {
     useSse: false,
     usableForEtcdL1: false,
   };
+
+  async ngOnInit(): Promise<void> {
+    const id = this.embedded() ? null : this.route?.snapshot.queryParamMap.get('kept');
+    if (!id) return;
+    await this.forgetting.loadKept();
+    const kept = this.forgetting.kept().find((k) => k.id === id);
+    if (!kept) return;
+    const { name, provider, endpoint, region, bucket, pathPrefix } = kept;
+    Object.assign(this.form, { name, provider, endpoint, region, bucket });
+    this.form.pathPrefix = pathPrefix ?? '';
+    this.kept.set(kept);
+  }
 
   async onSubmit(): Promise<void> {
     this.submitting.set(true);

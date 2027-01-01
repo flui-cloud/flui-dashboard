@@ -1,4 +1,4 @@
-import { BackupDestination } from './backup.models';
+import { BackupDestination, StorageBackendProvider } from './backup.models';
 
 export type DestinationUseKind =
   | 'schedule'
@@ -27,6 +27,20 @@ export interface DestinationForgetPlan {
   workspaceBackups: number;
   encrypted: { fluiKey: number; ownPassphrase: number; keyFile: number };
   schedulesRemoved: string[];
+  ownBackupOn: boolean;
+}
+
+/** Storage removed from Flui: connected again, its backups come back. */
+export interface KeptDestination {
+  id: string;
+  name: string;
+  provider: StorageBackendProvider;
+  endpoint: string;
+  region: string;
+  bucket: string;
+  pathPrefix: string | null;
+  backups: number;
+  keptAt: string;
 }
 
 /** Storage that is the person's own: Flui can leave it, never delete it. */
@@ -48,23 +62,26 @@ export function useLabel(use: DestinationUse): string {
   return use.cluster ? `${label} (${use.cluster})` : label;
 }
 
-/** What to keep, or what is lost, because the backups are encrypted. */
-export function keyReminders(encrypted: DestinationForgetPlan['encrypted']): string[] {
+/** What becomes of the backups, and of the password that opens them. */
+export function forgetReminders(
+  encrypted: DestinationForgetPlan['encrypted'],
+  forGood: boolean,
+): string[] {
   const { fluiKey, ownPassphrase, keyFile } = encrypted;
   const reminders: string[] = [];
-  if (ownPassphrase > 0) {
-    reminders.push('Keep the passphrase you chose: the files do not open without it.');
+  if (!forGood) {
+    reminders.push(
+      fluiKey + ownPassphrase > 0
+        ? 'Flui keeps their password and finds them again when you connect the same storage.'
+        : 'Flui finds them again when you connect the same storage.',
+    );
+  } else if (fluiKey > 0) {
+    reminders.push('Their files stay, but nobody can open them without the password.');
+  } else if (ownPassphrase > 0) {
+    reminders.push('Their files open only with the passphrase you chose.');
   }
   if (keyFile > 0) {
-    reminders.push(
-      "Keep the key file you saved for Flui's own backups: they do not open without it.",
-    );
-  }
-  if (fluiKey > 0) {
-    const which = ownPassphrase + keyFile > 0 ? `${fluiKey} of the backups` : 'The backups';
-    reminders.push(
-      `${which} are encrypted with a key only Flui has. Their files stay, but cannot be opened afterwards.`,
-    );
+    reminders.push("Flui's own backups open only with the key you saved for them.");
   }
   return reminders;
 }

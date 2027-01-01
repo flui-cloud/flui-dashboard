@@ -1,5 +1,6 @@
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { FlDialog } from '../../../../ui/overlays/dialog-frame';
 import { FlAlert } from '../../../../ui/patterns/alert';
 import { FlButton } from '../../../../ui/primitives/button';
@@ -7,14 +8,14 @@ import { FlSpinner } from '../../../../ui/primitives/spinner';
 import { BackupDestination } from '../../../model/backup.models';
 import {
   DestinationForgetPlan,
-  keyReminders,
+  forgetReminders,
   useLabel,
 } from '../../../model/destination-forget.models';
 import { DestinationForgetService } from '../../../service/destination-forget.service';
 
 @Component({
   selector: 'app-forget-destination-dialog',
-  imports: [FlDialog, FlAlert, FlButton, FlSpinner],
+  imports: [FlDialog, FlAlert, FlButton, FlSpinner, RouterLink],
   template: `
     <fl-dialog
       [title]="blocked() ? dest.name + ' is in use' : 'Remove ' + dest.name + ' from Flui?'"
@@ -42,6 +43,23 @@ import { DestinationForgetService } from '../../../service/destination-forget.se
                 <span class="block">{{ line }}</span>
               }
             </fl-alert>
+            @if (!p.ownBackupOn && !forGood()) {
+              <fl-alert
+                tone="warning"
+                title="Flui's own backup is off"
+                data-testid="forget-no-backup"
+              >
+                If you lose this server, the password goes with it.
+                <a
+                  alertActions
+                  flButton
+                  size="sm"
+                  routerLink="/management/backup"
+                  (click)="ref.close(false)"
+                  >Turn it on</a
+                >
+              </fl-alert>
+            }
           }
           @if (p.workspaceBackups > 0) {
             <p class="text-fl-ink-muted" data-testid="forget-workspaces">
@@ -55,6 +73,15 @@ import { DestinationForgetService } from '../../../service/destination-forget.se
             </p>
           }
           @if (p.backups > 0) {
+            <label class="fl-check">
+              <input
+                type="checkbox"
+                data-testid="forget-for-good"
+                [checked]="forGood()"
+                (change)="forGood.set($any($event.target).checked)"
+              />
+              <span>Delete their password too</span>
+            </label>
             <div class="fl-field">
               <label class="fl-field__label" for="forget-destination-name">
                 Type <span class="fl-mono">{{ dest.name }}</span> to confirm
@@ -107,16 +134,20 @@ export class ForgetDestinationDialog implements OnInit {
   protected readonly failed = signal<string | null>(null);
   protected readonly removing = signal(false);
   protected readonly typed = signal('');
+  protected readonly forGood = signal(false);
   protected readonly useLabel = useLabel;
 
   protected readonly blocked = computed(() => !!this.plan()?.refusal);
   protected readonly reminders = computed(() => {
     const plan = this.plan();
-    return plan ? keyReminders(plan.encrypted) : [];
+    return plan ? forgetReminders(plan.encrypted, this.forGood()) : [];
   });
   protected readonly lost = computed(() => {
     const n = this.plan()?.backups ?? 0;
-    return `${n} ${n === 1 ? 'backup' : 'backups'} can no longer be restored from Flui`;
+    const which = `${n} ${n === 1 ? 'backup' : 'backups'}`;
+    return this.forGood()
+      ? `${which} can never be restored again`
+      : `${which} cannot be restored until you connect it again`;
   });
   protected readonly ready = computed(() => {
     const plan = this.plan();
@@ -141,7 +172,7 @@ export class ForgetDestinationDialog implements OnInit {
     this.removing.set(true);
     this.failed.set(null);
     try {
-      await this.forgetting.forget(this.dest.id);
+      await this.forgetting.forget(this.dest.id, this.forGood());
       this.ref.close(true);
     } catch (err) {
       this.failed.set(messageOf(err, 'Try again in a moment.'));
