@@ -7,6 +7,8 @@ export interface NavEntry {
   readonly icon: string;
   readonly keywords?: readonly string[];
   readonly section?: string;
+  /** The permission it asks, when no section stands for it. */
+  readonly permission?: string;
   readonly reads?: string;
   readonly fullAccessOnly?: boolean;
   readonly count?: NavCount;
@@ -67,6 +69,15 @@ export const CONSOLE_NAV: readonly NavGroup[] = [
         icon: 'lucideDatabase',
         count: 'data',
         keywords: ['databases', 'cache', 'queues', 'storage', 'search'],
+      },
+      {
+        id: 'models',
+        label: 'Models',
+        link: '/apps/models',
+        icon: 'lucideCpu',
+        reads: '/model-access/clusters/any',
+        permission: 'integration:manage',
+        keywords: ['ai', 'llm', 'inference', 'openai', 'mistral', 'tokens'],
       },
       {
         id: 'projects',

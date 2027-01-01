@@ -23,6 +23,11 @@ export const appsRoutes: Routes = [
     data: { list: 'data' },
     title: 'Data - flui.cloud',
   },
+  {
+    path: 'models',
+    loadComponent: () => import('./features/models/pages/models-page').then((m) => m.ModelsPage),
+    title: 'Models - flui.cloud',
+  },
   { path: 'databases', redirectTo: '/apps/data', pathMatch: 'full' },
   { path: 'tools', redirectTo: '/apps/applications?type=tool', pathMatch: 'full' },
   {
@@ -165,6 +170,11 @@ export const appsRoutes: Routes = [
               import('./features/components/application/app-messaging-tab.component').then(
                 (m) => m.AppMessagingTabComponent,
               ),
+          },
+          {
+            path: 'models',
+            loadComponent: () =>
+              import('./features/models/ui/app-models-tab').then((m) => m.AppModelsTab),
           },
           {
             path: 'gateway',

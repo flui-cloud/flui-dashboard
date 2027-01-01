@@ -18,6 +18,7 @@ import { NotifyChoicesService } from '../../../core/services/notify-choices.serv
 describe('the head of an application', () => {
   const app = { id: 'a1', name: 'orders-db', status: 'running', category: 'user', replicas: 1 };
   const refused = signal<string | null>(null);
+  const guest = signal(false);
   const restart = jasmine.createSpy('restart').and.resolveTo(true);
   const snapshot = {
     paramMap: convertToParamMap({}),
@@ -25,7 +26,8 @@ describe('the head of an application', () => {
     firstChild: null,
   };
 
-  it('offers no restart while its database may be without its data, says why, and not that it runs', () => {
+  beforeEach(() => {
+    guest.set(false);
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
@@ -58,11 +60,24 @@ describe('the head of an application', () => {
           useValue: { unresolvedRecent: signal([]), clear: () => undefined },
         },
         { provide: AppRuntimeWebSocketService, useValue: {} },
-        { provide: SandboxService, useValue: { visitor: signal(false) } },
+        { provide: SandboxService, useValue: { visitor: signal(false), guest } },
         { provide: ToastService, useValue: { showInfo: () => undefined } },
         { provide: CurrentSurfaceService, useValue: { set: () => undefined } },
       ],
     });
+  });
+
+  it('leads to its models, except for who is only trying Flui', () => {
+    const fixture = TestBed.createComponent(ApplicationDetailComponent);
+    fixture.detectChanges();
+    const routes = () => fixture.componentInstance.tabs().map((tab) => tab.route);
+    expect(routes()).toContain('models');
+    guest.set(true);
+    expect(routes()).not.toContain('models');
+    expect(routes()).toContain('gateway');
+  });
+
+  it('offers no restart while its database may be without its data, says why, and not that it runs', () => {
     const fixture = TestBed.createComponent(ApplicationDetailComponent);
     fixture.detectChanges();
     const head = () =>

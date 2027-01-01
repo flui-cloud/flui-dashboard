@@ -9,6 +9,8 @@ import {
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { provideIcons } from '@ng-icons/core';
 import { lucidePlus, lucideTrash2 } from '@ng-icons/lucide';
+import { ACCOUNT_PRESETS } from '../../models/data/account-presets';
+import { COUNTRIES } from '../../models/data/countries';
 import { InferenceSettingsService } from '../../service/inference-settings.service';
 import { ReadOnlySectionDirective } from '../../../shared/directives/read-only-section.directive';
 import { SandboxLevelNoticeComponent } from '../../../shared/components/sandbox-level-notice.component';
@@ -31,17 +33,7 @@ interface ConnUiState {
   deleting: boolean;
 }
 
-interface ConnectionPreset {
-  id: string;
-  label: string;
-  baseUrl: string;
-}
-
-const CONNECTION_PRESETS: ConnectionPreset[] = [
-  { id: 'mistral', label: 'Mistral', baseUrl: 'https://api.mistral.ai/v1' },
-  { id: 'custom', label: 'Custom', baseUrl: '' },
-];
-const DEFAULT_PRESET = CONNECTION_PRESETS[0];
+const DEFAULT_PRESET = ACCOUNT_PRESETS[0];
 
 @Component({
   selector: 'app-inference-connections',
@@ -222,6 +214,20 @@ const DEFAULT_PRESET = CONNECTION_PRESETS[0];
               />
             </div>
           </fl-field>
+          <fl-field
+            label="Country it answers from"
+            for="conn-country"
+            hint="Shown as you say it: Flui does not check it"
+          >
+            <span class="fl-select-wrap">
+              <select id="conn-country" class="fl-select" formControlName="country">
+                <option value="">Not declared</option>
+                @for (country of countries; track country.code) {
+                  <option [value]="country.code">{{ country.name }}</option>
+                }
+              </select>
+            </span>
+          </fl-field>
           <label class="fl-check">
             <input type="checkbox" id="conn-default" formControlName="isDefault" />
             Set as default
@@ -260,18 +266,20 @@ export class InferenceConnectionsComponent implements OnInit {
   readonly creating = signal(false);
   readonly createError = signal<string | null>(null);
 
-  protected readonly presets = CONNECTION_PRESETS;
+  protected readonly presets = ACCOUNT_PRESETS;
+  protected readonly countries = COUNTRIES;
 
   readonly form = this.fb.nonNullable.group({
     preset: [DEFAULT_PRESET.id],
     label: [DEFAULT_PRESET.label, Validators.required],
     baseUrl: [DEFAULT_PRESET.baseUrl, [Validators.required, Validators.pattern(/^https?:\/\/.+/)]],
     apiKey: ['', Validators.required],
+    country: [''],
     isDefault: [false],
   });
 
   applyPreset(): void {
-    const preset = CONNECTION_PRESETS.find((p) => p.id === this.form.controls.preset.value);
+    const preset = ACCOUNT_PRESETS.find((p) => p.id === this.form.controls.preset.value);
     if (!preset || preset.id === 'custom') {
       this.form.patchValue({ label: '', baseUrl: '' });
       return;
@@ -359,10 +367,11 @@ export class InferenceConnectionsComponent implements OnInit {
   submitForm(): void {
     this.form.markAllAsTouched();
     if (this.form.invalid) return;
-    const { label, baseUrl, apiKey, isDefault } = this.form.getRawValue();
+    const { label, baseUrl, apiKey, country, isDefault } = this.form.getRawValue();
     this.creating.set(true);
     this.createError.set(null);
-    this.service.createConnection({ label, baseUrl, apiKey, isDefault }).subscribe({
+    const account = { label, baseUrl, apiKey, isDefault, ...(country && { country }) };
+    this.service.createConnection(account).subscribe({
       next: (conn) => {
         this.creating.set(false);
         this.cancelForm();
@@ -386,6 +395,7 @@ export class InferenceConnectionsComponent implements OnInit {
       label: DEFAULT_PRESET.label,
       baseUrl: DEFAULT_PRESET.baseUrl,
       apiKey: '',
+      country: '',
       isDefault: false,
     });
     this.createError.set(null);

@@ -21,6 +21,7 @@ const GROUP_OF: Record<string, string> = {
   identity: 'Configure',
   gateway: 'Configure',
   messaging: 'Configure',
+  models: 'Configure',
   schedules: 'Configure',
   snapshots: 'Data',
 };

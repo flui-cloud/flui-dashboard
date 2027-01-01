@@ -14,6 +14,14 @@ export interface InferenceConnectionDto {
     label: string;
     baseUrl: string;
     models: Array<string>;
+    /**
+     * What applications write in front of a model of this connection, as in `mistral/open-large`
+     */
+    prefix?: string | null;
+    /**
+     * Country the provider answers from, as it was declared; null when it was not
+     */
+    country?: string | null;
     isDefault: boolean;
     /**
      * Owner of a personal connection; null when the connection is the installation\'s

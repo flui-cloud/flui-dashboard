@@ -27,6 +27,10 @@ export interface CreateInferenceConnectionDto {
      */
     models?: Array<string>;
     /**
+     * Country the provider answers from, as two letters, e.g. FR. Flui shows what you declare and does not check it.
+     */
+    country?: string;
+    /**
      * Make this the default connection
      */
     isDefault?: boolean;
