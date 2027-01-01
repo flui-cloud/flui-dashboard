@@ -9,7 +9,6 @@ import { FlPanel } from '../../../../ui/patterns/panel';
 import { FlEmptyState, FlLoadingState } from '../../../../ui/patterns/states';
 import { FlTable } from '../../../../ui/patterns/table';
 import { FlActionsMenu, MenuAction } from '../../../../ui/overlays/actions-menu';
-import { ConfirmService } from '../../../../ui/overlays/confirm';
 import { FlButton } from '../../../../ui/primitives/button';
 import { FlIcon } from '../../../../ui/primitives/icon';
 import { FlStatus } from '../../../../ui/primitives/status';
@@ -23,6 +22,7 @@ import {
 import { destinationReachability } from '../shared/backup-tones';
 import { ReadOnlySectionDirective } from '../../../../shared/directives/read-only-section.directive';
 import { CurrentSurfaceService } from '../../../../core/services/current-surface.service';
+import { DestinationRemovalService } from './destination-removal.service';
 import {
   DestinationsListSurfaceInput,
   DestinationsListSurfaceRevision,
@@ -181,7 +181,7 @@ export class DestinationsListComponent implements OnInit, OnDestroy {
   protected readonly backup = inject(BackupService);
   private readonly currentSurface = inject(CurrentSurfaceService);
 
-  private readonly confirm = inject(ConfirmService);
+  private readonly removal = inject(DestinationRemovalService);
 
   protected readonly breadcrumb = [
     { label: 'Backups', link: '/management/backup' },
@@ -243,14 +243,14 @@ export class DestinationsListComponent implements OnInit, OnDestroy {
     return [
       { id: 'test', label: 'Test connection', disabled: busy },
       { id: 'refresh', label: 'Refresh usage', disabled: busy },
-      { id: 'delete', label: 'Delete', danger: true, separatorBefore: true },
+      { id: 'delete', label: this.removal.label(d), danger: true, separatorBefore: true },
     ];
   }
 
   protected onAction(d: BackupDestination, action: string): void {
     if (action === 'test') void this.onTest(d.id);
     else if (action === 'refresh') void this.onRefresh(d.id);
-    else if (action === 'delete') void this.onDelete(d.id);
+    else if (action === 'delete') void this.removal.remove(d);
   }
 
   async onTest(id: string): Promise<void> {
@@ -263,19 +263,6 @@ export class DestinationsListComponent implements OnInit, OnDestroy {
     this.markBusy(id, true);
     await this.backup.refreshUsage(id);
     this.markBusy(id, false);
-  }
-
-  async onDelete(id: string): Promise<void> {
-    const name = this.backup.destinations().find((d) => d.id === id)?.name ?? id;
-    const ok = await this.confirm.confirm({
-      title: `Delete ${name}?`,
-      body: 'Flui stops using this storage. Policies that write to it must be removed first.',
-      confirmLabel: 'Delete destination',
-      destructive: true,
-      typeToConfirm: name,
-    });
-    if (!ok) return;
-    await this.backup.deleteDestination(id);
   }
 
   private markBusy(id: string, on: boolean): void {

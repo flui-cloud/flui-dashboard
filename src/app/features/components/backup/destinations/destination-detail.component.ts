@@ -9,7 +9,6 @@ import { FlPageHeader } from '../../../../ui/patterns/page-header';
 import { FlPanel } from '../../../../ui/patterns/panel';
 import { FlEmptyState, FlLoadingState } from '../../../../ui/patterns/states';
 import { FlActionsMenu, MenuAction } from '../../../../ui/overlays/actions-menu';
-import { ConfirmService } from '../../../../ui/overlays/confirm';
 import { FlButton } from '../../../../ui/primitives/button';
 import { FlStatus } from '../../../../ui/primitives/status';
 import { BackupService } from '../../../service/backup.service';
@@ -28,11 +27,8 @@ import {
   buildDestinationDetailSurface,
   presentedContent,
 } from './destination-detail-surface';
+import { DestinationRemovalService } from './destination-removal.service';
 import { formatMoney } from '../../../../shared/utils/money';
-
-const DELETE_ACTIONS: readonly MenuAction[] = [
-  { id: 'delete', label: 'Delete destination', danger: true },
-];
 
 @Component({
   selector: 'app-destination-detail',
@@ -72,8 +68,8 @@ const DELETE_ACTIONS: readonly MenuAction[] = [
             </button>
             <fl-actions-menu
               appReadOnlySection="backup"
-              [items]="deleteActions"
-              (action)="onDelete(d)"
+              [items]="removeActions()"
+              (action)="onRemove(d)"
             />
           </ng-container>
         </fl-page-header>
@@ -175,8 +171,11 @@ export class DestinationDetailComponent implements OnInit, OnDestroy {
   protected readonly editingCost = signal(false);
   protected readonly costDraft = signal('');
   protected readonly costError = signal<string | null>(null);
-  private readonly confirm = inject(ConfirmService);
-  protected readonly deleteActions = DELETE_ACTIONS;
+  private readonly removal = inject(DestinationRemovalService);
+  protected readonly removeActions = computed<readonly MenuAction[]>(() => {
+    const d = this.dest();
+    return d ? [{ id: 'delete', label: this.removal.label(d), danger: true }] : [];
+  });
   protected readonly reachability = destinationReachability;
   protected readonly breadcrumb = computed(() => [
     { label: 'Backups', link: '/management/backup' },
@@ -263,16 +262,9 @@ export class DestinationDetailComponent implements OnInit, OnDestroy {
     this.dest.set(await this.backup.getDestination(id));
   }
 
-  async onDelete(d: BackupDestination): Promise<void> {
-    const confirmed = await this.confirm.confirm({
-      title: `Delete ${d.name}?`,
-      body: 'Flui stops using this storage. Policies that write to it must be removed first.',
-      confirmLabel: 'Delete destination',
-      destructive: true,
-      typeToConfirm: d.name,
-    });
-    if (!confirmed) return;
-    const ok = await this.backup.deleteDestination(d.id);
-    if (ok) this.router.navigate(['/management/backup/destinations']);
+  async onRemove(d: BackupDestination): Promise<void> {
+    if (await this.removal.remove(d)) {
+      void this.router.navigate(['/management/backup/destinations']);
+    }
   }
 }

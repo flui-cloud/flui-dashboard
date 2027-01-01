@@ -197,13 +197,18 @@ export class BackupService {
   async deleteDestination(id: string): Promise<boolean> {
     try {
       await firstValueFrom(this.api.backupDestinationsControllerRemove(id));
-      this._destinations.update((list) => list.filter((d) => d.id !== id));
-      if (this._selectedDestination()?.id === id) this._selectedDestination.set(null);
+      this.dropDestination(id);
       return true;
     } catch (err: any) {
       this._error.set(err?.error?.message ?? 'Failed to delete destination');
       return false;
     }
+  }
+
+  /** Takes out of the pages a destination Flui no longer has. */
+  dropDestination(id: string): void {
+    this._destinations.update((list) => list.filter((d) => d.id !== id));
+    if (this._selectedDestination()?.id === id) this._selectedDestination.set(null);
   }
 
   private async refreshDestinationInList(id: string): Promise<void> {
