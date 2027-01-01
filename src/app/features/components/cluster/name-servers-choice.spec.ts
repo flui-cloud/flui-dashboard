@@ -64,6 +64,8 @@ describe('NameServersChoiceField', () => {
     expect(page.el.textContent).toContain('It is already in the list.');
     page.write(1, '127.0.0.53');
     expect(page.el.textContent).toContain('Applications cannot reach this address.');
+    page.write(1, '10.43.0.10');
+    expect(page.el.textContent).toContain('This is inside the cluster itself.');
     page.write(1, '10.0.0.3');
     expect(told.at(-1)).toEqual({ source: 'addresses', servers: ['10.0.0.2', '10.0.0.3'] });
     page.press('name-servers-add');

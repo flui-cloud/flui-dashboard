@@ -88,6 +88,7 @@ const ICONS: Partial<Record<ProblemDto.CauseEnum, string>> = {
   configuration: 'lucideSettings',
   image: 'lucideDownload',
   server_images: 'lucideDownload',
+  server_names: 'lucideGlobe',
   unreachable: 'lucideGlobe',
   volume_full: 'lucideHardDrive',
   server_disk: 'lucideHardDrive',

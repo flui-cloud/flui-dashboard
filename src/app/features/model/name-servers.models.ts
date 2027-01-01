@@ -62,5 +62,8 @@ export function wrongNameServer(address: string, others: readonly string[] = [])
   if (first === 0 || first === 127 || first >= 224 || address.startsWith('169.254.')) {
     return 'Applications cannot reach this address.';
   }
+  if (address.startsWith('10.42.') || address.startsWith('10.43.')) {
+    return 'This is inside the cluster itself. Choose one outside it.';
+  }
   return others.includes(address) ? 'It is already in the list.' : null;
 }

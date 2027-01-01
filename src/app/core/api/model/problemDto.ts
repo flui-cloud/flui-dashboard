@@ -85,6 +85,7 @@ export namespace ProblemDto {
         ServerMemory: 'server_memory',
         ServerCpu: 'server_cpu',
         ServerImages: 'server_images',
+        ServerNames: 'server_names',
         ServerLink: 'server_link',
         ServerUpkeep: 'server_upkeep',
         ServerAccess: 'server_access',
