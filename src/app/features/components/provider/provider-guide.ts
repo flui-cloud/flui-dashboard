@@ -146,7 +146,12 @@ export class ProviderGuide {
   protected readonly names = computed<WizardStep[]>(() => guideSteps(this.guide()));
   protected readonly printed = linkedSignal({ source: this.shown, computation: () => false });
   protected readonly asksExpiry = computed(
-    () => this.supportsExpiry() && this.asked().some((field) => field.secret),
+    () =>
+      this.supportsExpiry() &&
+      this.step() ===
+        this.guide().steps.find((step) =>
+          fieldsOf(step, this.fields()).some((field) => field.secret),
+        ),
   );
   protected readonly checkLabel = computed(() =>
     this.problem() ? 'Check again' : 'Check connection',

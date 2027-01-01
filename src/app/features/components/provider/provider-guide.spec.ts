@@ -44,10 +44,16 @@ const NORTH = {
   },
 } as unknown as ProviderDefinitionDto;
 
+const TWO_SECRETS = structuredClone(NORTH) as unknown as {
+  credentialFields: { supportsExpiry: boolean; fields: { key: string; secret: boolean }[] };
+};
+TWO_SECRETS.credentialFields.supportsExpiry = true;
+TWO_SECRETS.credentialFields.fields[2].secret = true;
+
 const REGIONS = [{ id: 'one', name: 'One', displayName: 'One', available: true }];
 
 describe('connecting a provider by its guide', () => {
-  const build = async (guest = false) => {
+  const build = async (guest = false, provider = NORTH) => {
     const providers = {
       getProviderRegions: jasmine.createSpy('regions').and.resolveTo(REGIONS),
       validateProvider: jasmine.createSpy('validate').and.resolveTo({ success: true }),
@@ -61,7 +67,7 @@ describe('connecting a provider by its guide', () => {
       ],
     });
     const fixture = TestBed.createComponent(ProviderConfigurationWizardComponent);
-    fixture.componentRef.setInput('provider', NORTH);
+    fixture.componentRef.setInput('provider', provider);
     const el = fixture.nativeElement as HTMLElement;
     const settle = async () => {
       fixture.detectChanges();
@@ -118,6 +124,19 @@ describe('connecting a provider by its guide', () => {
     });
     expect(el.textContent).toContain('The connection works');
     expect(el.textContent).toContain('To remove access: Delete the application.');
+  });
+
+  it('asks when the key expires once, where the first secret is', async () => {
+    const { el, type, go } = await build(false, TWO_SECRETS as unknown as ProviderDefinitionDto);
+    const asked = () => el.querySelector('#credential-expiry') !== null;
+    expect(asked()).toBeFalse();
+    await type('#credential-client', 'c-9');
+    await go();
+    expect(asked()).toBeTrue();
+    await type('#credential-secret', 's');
+    await go();
+    expect(el.querySelector('#credential-group')).not.toBeNull();
+    expect(asked()).toBeFalse();
   });
 
   it('passes on what the provider warns about a connection that works', async () => {
