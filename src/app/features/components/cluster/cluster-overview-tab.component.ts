@@ -88,6 +88,7 @@ export class ClusterOverviewTabComponent implements OnInit, OnDestroy {
   showAttachDialog = signal<boolean>(false);
   showEnableBackups = signal<boolean>(false);
   clusterPolicies = signal<BackupPolicy[]>([]);
+  readonly backupsOn = signal(false);
 
   openEnableBackups(): void {
     this.showEnableBackups.set(true);
@@ -101,7 +102,12 @@ export class ClusterOverviewTabComponent implements OnInit, OnDestroy {
   async refreshClusterPolicies(): Promise<void> {
     const id = this.cluster()?.id;
     if (!id) return;
-    this.clusterPolicies.set(await this.backupService.loadPoliciesByCluster(id));
+    const [policies, protection] = await Promise.all([
+      this.backupService.loadPoliciesByCluster(id),
+      this.backupService.getClusterProtection(id).catch(() => null),
+    ]);
+    this.clusterPolicies.set(policies);
+    this.backupsOn.set(protection?.protected ?? false);
   }
 
   openAttachVNet(): void {

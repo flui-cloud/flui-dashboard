@@ -123,6 +123,16 @@
             }}</fl-kv-item>
             <fl-kv-item key="Profile">{{ sentence(clusterPolicies()[0].profile) }}</fl-kv-item>
           </fl-key-value>
+        } @else if (backupsOn()) {
+          <div class="flex flex-col items-start gap-3">
+            <fl-status tone="success" label="On" />
+            <p class="m-0 text-fl-body-sm text-fl-ink-muted">
+              No application to copy yet. The ones you install are included automatically.
+            </p>
+            <a [routerLink]="['/management/backup/overview']" class="fl-link text-fl-body-sm">{{
+              isControl(cluster()?.clusterType) ? 'Back up Flui itself' : 'Manage'
+            }}</a>
+          </div>
         } @else {
           <div class="flex flex-col items-start gap-3">
             <p class="m-0 text-fl-body-sm text-fl-ink-muted">
