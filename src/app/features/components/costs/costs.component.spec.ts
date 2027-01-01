@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { CostsComponent } from './costs.component';
+import { ProvidersService } from '../../service/providers.service';
 import { CostsService } from '../../service/costs.service';
 import { Costs } from '../../model/costs.models';
 
@@ -69,6 +70,10 @@ describe('the Costs page', () => {
           provide: CostsService,
           useValue: { costs: signal(costs), loading: signal(false), error: signal(error), load },
         },
+        {
+          provide: ProvidersService,
+          useValue: { nameOf: (id: string) => (id === 'aws' ? 'Amazon Web Services' : id) },
+        },
       ],
     }).compileComponents();
     const fixture = TestBed.createComponent(CostsComponent);
@@ -99,6 +104,7 @@ describe('the Costs page', () => {
     expect(text).toContain('Estimated from list prices');
     expect(links).toEqual(['https://www.hetzner.com/cloud#pricing']);
     expect(text).toContain('not priced');
+    expect(text).toContain('Your own server');
     expect(text).toContain("priced at today's list price");
     expect(amounts.length).toBeGreaterThan(0);
     for (const amount of amounts) expect(amount).toMatch(/^(€[\d,]+\.\d{2}|—)$/);
@@ -112,7 +118,7 @@ describe('the Costs page', () => {
         COSTS.providers[0],
         {
           ...COSTS.providers[0],
-          provider: 'vultr',
+          provider: 'aws',
           currency: 'USD',
           months: dollars,
           clusters: [],
@@ -123,6 +129,7 @@ describe('the Costs page', () => {
     expect(text).toContain('All providers in EUR');
     expect(text).toContain('All providers in USD');
     expect(text).toContain('Also in USD');
+    expect(text).toContain('Amazon Web Services');
     expect(amounts).toContain('$24.00');
     expect(amounts).toContain('€20.00');
     expect(text).not.toContain('€24.00');

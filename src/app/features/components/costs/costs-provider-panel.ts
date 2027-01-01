@@ -4,7 +4,7 @@ import { formatMoney } from '../../../shared/utils/money';
 import { FlPanel } from '../../../ui/patterns/panel';
 import { FlTable } from '../../../ui/patterns/table';
 import { FlTag } from '../../../ui/primitives/tag';
-import { clusterRows, providerTitle, vatNote } from './costs-view';
+import { clusterRows, vatNote } from './costs-view';
 
 @Component({
   selector: 'app-costs-provider-panel',
@@ -84,9 +84,9 @@ import { clusterRows, providerTitle, vatNote } from './costs-view';
 })
 export class CostsProviderPanel {
   readonly provider = input.required<CostProvider>();
+  readonly title = input.required<string>();
   readonly currency = input('EUR');
 
-  protected readonly title = computed(() => providerTitle(this.provider().provider));
   protected readonly vat = computed(() => vatNote(this.provider()));
   protected readonly rows = computed(() => clusterRows(this.provider()));
 

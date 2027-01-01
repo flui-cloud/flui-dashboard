@@ -3,6 +3,8 @@ import { DatePipe } from '@angular/common';
 import { provideIcons } from '@ng-icons/core';
 import { lucideRefreshCw } from '@ng-icons/lucide';
 import { CostsService } from '../../service/costs.service';
+import { ProvidersService } from '../../service/providers.service';
+import { ProviderType } from '../../model/cluster.models';
 import { CostMonth } from '../../model/costs.models';
 import { formatMoney } from '../../../shared/utils/money';
 import { FlPageHeader } from '../../../ui/patterns/page-header';
@@ -13,7 +15,8 @@ import { FlTable } from '../../../ui/patterns/table';
 import { FlEmptyState, FlLoadingState } from '../../../ui/patterns/states';
 import { FlButton } from '../../../ui/primitives/button';
 import { FlIcon } from '../../../ui/primitives/icon';
-import { headline, monthCell, monthLabel, providerTitle } from './costs-view';
+import { providerLabel } from '../cluster/cluster-overview-view';
+import { headline, monthCell, monthLabel } from './costs-view';
 import { CostsProviderPanel } from './costs-provider-panel';
 
 @Component({
@@ -179,7 +182,11 @@ import { CostsProviderPanel } from './costs-provider-panel';
           </fl-panel>
 
           @for (p of c.providers; track p.provider) {
-            <app-costs-provider-panel [provider]="p" [currency]="p.currency ?? c.currency" />
+            <app-costs-provider-panel
+              [provider]="p"
+              [title]="title(p.provider)"
+              [currency]="p.currency ?? c.currency"
+            />
           }
 
           <div class="flex flex-col gap-1 text-fl-caption text-fl-ink-muted">
@@ -199,6 +206,7 @@ import { CostsProviderPanel } from './costs-provider-panel';
 })
 export class CostsComponent implements OnInit {
   readonly costs = inject(CostsService);
+  private readonly providers = inject(ProvidersService);
   readonly monthOptions = [3, 6, 12, 24];
   readonly months = signal(6);
   readonly summary = computed(() => {
@@ -217,7 +225,6 @@ export class CostsComponent implements OnInit {
   );
   readonly label = monthLabel;
   readonly cell = monthCell;
-  readonly title = providerTitle;
 
   ngOnInit(): void {
     void this.costs.load(this.months());
@@ -232,6 +239,10 @@ export class CostsComponent implements OnInit {
 
   reload(): void {
     void this.costs.load(this.months());
+  }
+
+  title(provider: string): string {
+    return providerLabel(provider as ProviderType, (id) => this.providers.nameOf(id));
   }
 
   money(value: number | null | undefined, currency?: string): string {
