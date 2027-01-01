@@ -74,7 +74,7 @@ type Step = 'loading' | 'connect_primary' | 'choose' | 'running' | 'done' | 'err
                   readinessMessage()
                 }}</fl-alert>
                 <p class="text-fl-body-sm text-fl-ink-muted">
-                  Configure Scaleway from the Providers page, then come back to enable backups.
+                  Open the provider you want to keep backups at, then come back to enable them.
                 </p>
               }
 
@@ -90,29 +90,31 @@ type Step = 'loading' | 'connect_primary' | 'choose' | 'running' | 'done' | 'err
                     </fl-alert>
                   }
 
+                  @if ((opts.eligible?.length ?? 0) > 1) {
+                    <fl-field label="Storage provider" for="enable-backups-storage">
+                      <span class="fl-select-wrap">
+                        <select
+                          id="enable-backups-storage"
+                          class="fl-select"
+                          [ngModel]="chosenProvider() ?? opts.primary.provider"
+                          (ngModelChange)="chosenProvider.set($event)"
+                        >
+                          @for (c of opts.eligible; track c.provider) {
+                            <option [value]="c.provider" [disabled]="!c.ready">
+                              {{ providerLabel(c.provider) }}{{ c.ready ? '' : ', not connected' }}
+                            </option>
+                          }
+                        </select>
+                      </span>
+                    </fl-field>
+                  }
+
                   <fl-key-value class="fl-kv--compact">
-                    <fl-kv-item key="Storage provider">
-                      @if ((opts.eligible?.length ?? 0) > 1) {
-                        <span class="fl-select-wrap">
-                          <select
-                            class="fl-select fl-select--sm"
-                            name="primaryProvider"
-                            aria-label="Storage provider"
-                            [ngModel]="chosenProvider() ?? opts.primary.provider"
-                            (ngModelChange)="chosenProvider.set($event)"
-                          >
-                            @for (c of opts.eligible; track c.provider) {
-                              <option [value]="c.provider" [disabled]="!c.ready">
-                                {{ providerLabel(c.provider)
-                                }}{{ c.ready ? '' : ', not connected' }}
-                              </option>
-                            }
-                          </select>
-                        </span>
-                      } @else {
-                        {{ providerLabel(opts.primary.provider) }}
-                      }
-                    </fl-kv-item>
+                    @if ((opts.eligible?.length ?? 0) <= 1) {
+                      <fl-kv-item key="Storage provider">{{
+                        providerLabel(opts.primary.provider)
+                      }}</fl-kv-item>
+                    }
                     <fl-kv-item key="Estimated data">
                       @if (opts.estimate.estimatedDataGb != null) {
                         ~{{ opts.estimate.estimatedDataGb }} GB
@@ -169,9 +171,21 @@ type Step = 'loading' | 'connect_primary' | 'choose' | 'running' | 'done' | 'err
                   }
 
                   @if (opts.estimate.backupMonthlyCentsBy.single == null) {
-                    <fl-alert tone="info" title="Why no cost?">
-                      There is no price for this storage provider yet. Set a price per GB after
-                      activation to get monthly estimates.
+                    <fl-alert
+                      tone="info"
+                      [title]="
+                        opts.estimate.backupPricingSource ? 'Cost of the storage' : 'Why no cost?'
+                      "
+                    >
+                      @if (opts.estimate.backupPricingSource) {
+                        {{ opts.estimate.backupUnavailableReason }}
+                      } @else if (opts.estimate.estimatedDataGb == null) {
+                        Flui could not measure the data on this cluster, so it cannot estimate the
+                        cost. You can activate backups anyway.
+                      } @else {
+                        There is no price for this storage provider yet. Set a price per GB after
+                        activation to get monthly estimates.
+                      }
                     </fl-alert>
                   }
 
@@ -269,7 +283,7 @@ export class EnableBackupsModalComponent implements OnInit {
   readonly closed = output<{ activated: boolean }>();
 
   /** Null until the operator picks one; the backend's own choice stands. */
-  protected readonly chosenProvider = signal<QuickSetupDto.PrimaryProviderEnum | null>(null);
+  protected readonly chosenProvider = signal<string | null>(null);
 
   protected readonly step = signal<Step>('loading');
   protected readonly options = signal<SetupOptions | null>(null);

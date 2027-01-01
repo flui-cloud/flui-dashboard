@@ -1,13 +1,19 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { DatabaseHoldingOldKeyDto, StorageKeyDestinationDto } from '../../../core/api';
+import {
+  DatabaseHoldingOldKeyDto,
+  ObjectStorageKeyFormDto,
+  StorageKeyDestinationDto,
+} from '../../../core/api';
 import type { StatusTone } from '../../../ui/primitives/status';
-import type { KeyedProvider } from '../../service/provider-use-keys.service';
+import type { DnsKeyProvider } from '../../service/provider-use-keys.service';
 import { formatDateTime } from './provider-presentation';
 
 export interface UseKeyField {
-  readonly key: 'apiKey' | 'accessKey' | 'secretKey' | 'region';
+  readonly key: string;
   readonly label: string;
   readonly secret: boolean;
+  readonly required?: boolean;
+  readonly hint?: string;
   readonly options?: readonly { readonly value: string; readonly label: string }[];
 }
 
@@ -16,23 +22,31 @@ const PAIR: readonly UseKeyField[] = [
   { key: 'secretKey', label: 'Secret key', secret: true },
 ];
 
-const HETZNER_REGION: UseKeyField = {
-  key: 'region',
-  label: 'Region for new backups',
-  secret: false,
-  options: [
-    { value: 'nbg1', label: 'Nuremberg (nbg1)' },
-    { value: 'fsn1', label: 'Falkenstein (fsn1)' },
-    { value: 'hel1', label: 'Helsinki (hel1)' },
-  ],
-};
-
-export function dnsKeyFields(provider: KeyedProvider): readonly UseKeyField[] {
+export function dnsKeyFields(provider: DnsKeyProvider): readonly UseKeyField[] {
   return provider === 'hetzner' ? [{ key: 'apiKey', label: 'API token', secret: true }] : PAIR;
 }
 
-export function storageKeyFields(provider: KeyedProvider): readonly UseKeyField[] {
-  return provider === 'hetzner' ? [...PAIR, HETZNER_REGION] : PAIR;
+/** The fields of the key, then the place where it is asked. */
+export function storageKeyFields(form: ObjectStorageKeyFormDto): readonly UseKeyField[] {
+  return [
+    ...form.fields,
+    ...(form.regions.length > 1
+      ? [{ key: 'region', label: 'Where backups are kept', secret: false, options: placesOf(form) }]
+      : []),
+  ];
+}
+
+/** Every place with its price, or its code when there is none, the usual one first. */
+export function placesOf({
+  regions,
+  defaultRegion,
+}: ObjectStorageKeyFormDto): readonly { readonly value: string; readonly label: string }[] {
+  return [...regions]
+    .sort((a, b) => Number(b.id === defaultRegion) - Number(a.id === defaultRegion))
+    .map(({ id, name, price }) => ({
+      value: id,
+      label: price ? `${name}, ${price}` : `${name} (${id})`,
+    }));
 }
 
 /** The API's own words, without the sentences that only name a command to type. */

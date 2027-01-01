@@ -21,15 +21,11 @@ import { ConnectDnsKeyDto } from '../model/connectDnsKeyDto';
 // @ts-ignore
 import { ConnectObjectStorageKeyDto } from '../model/connectObjectStorageKeyDto';
 // @ts-ignore
-import { ConnectScalewayObjectStorageDto } from '../model/connectScalewayObjectStorageDto';
-// @ts-ignore
 import { DnsKeyChangeDto } from '../model/dnsKeyChangeDto';
 // @ts-ignore
 import { DnsKeyStatusDto } from '../model/dnsKeyStatusDto';
 // @ts-ignore
-import { HetznerObjectStorageConnectedDto } from '../model/hetznerObjectStorageConnectedDto';
-// @ts-ignore
-import { HetznerObjectStorageStatusDto } from '../model/hetznerObjectStorageStatusDto';
+import { ObjectStorageKeyFormDto } from '../model/objectStorageKeyFormDto';
 // @ts-ignore
 import { ObjectStorageKeyStatusDto } from '../model/objectStorageKeyStatusDto';
 // @ts-ignore
@@ -244,20 +240,24 @@ export class ProviderConnectionsService extends BaseService {
     }
 
     /**
-     * Connect the Hetzner key backups use
-     * It is tried out first: a bucket is created, written to, read and deleted. Refused when it cannot use the buckets backups are already in. Destinations that exist keep the key they hold until they are updated.
-     * @endpoint post /api/v1/management/providers/hetzner/object-storage/connect
+     * Connect a key that only reaches storage
+     * Backups then use this key. It is tried out first: a bucket is created, written to, read and deleted. Refused when it cannot use the buckets backups are already in. Destinations that exist keep the key they hold until they are updated. The provider does not have to be connected for servers.
+     * @endpoint post /api/v1/management/providers/{provider}/object-storage/connect
+     * @param provider 
      * @param connectObjectStorageKeyDto 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      * @param options additional options
      */
-    public hetznerObjectStorageConnectionControllerConnect(connectObjectStorageKeyDto: ConnectObjectStorageKeyDto, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HetznerObjectStorageConnectedDto>;
-    public hetznerObjectStorageConnectionControllerConnect(connectObjectStorageKeyDto: ConnectObjectStorageKeyDto, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<HetznerObjectStorageConnectedDto>>;
-    public hetznerObjectStorageConnectionControllerConnect(connectObjectStorageKeyDto: ConnectObjectStorageKeyDto, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<HetznerObjectStorageConnectedDto>>;
-    public hetznerObjectStorageConnectionControllerConnect(connectObjectStorageKeyDto: ConnectObjectStorageKeyDto, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+    public objectStorageKeyControllerConnect(provider: string, connectObjectStorageKeyDto: ConnectObjectStorageKeyDto, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<ObjectStorageKeyStatusDto>;
+    public objectStorageKeyControllerConnect(provider: string, connectObjectStorageKeyDto: ConnectObjectStorageKeyDto, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<ObjectStorageKeyStatusDto>>;
+    public objectStorageKeyControllerConnect(provider: string, connectObjectStorageKeyDto: ConnectObjectStorageKeyDto, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<ObjectStorageKeyStatusDto>>;
+    public objectStorageKeyControllerConnect(provider: string, connectObjectStorageKeyDto: ConnectObjectStorageKeyDto, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        if (provider === null || provider === undefined) {
+            throw new Error('Required parameter provider was null or undefined when calling objectStorageKeyControllerConnect.');
+        }
         if (connectObjectStorageKeyDto === null || connectObjectStorageKeyDto === undefined) {
-            throw new Error('Required parameter connectObjectStorageKeyDto was null or undefined when calling hetznerObjectStorageConnectionControllerConnect.');
+            throw new Error('Required parameter connectObjectStorageKeyDto was null or undefined when calling objectStorageKeyControllerConnect.');
         }
 
         let localVarHeaders = this.defaultHeaders;
@@ -297,9 +297,9 @@ export class ProviderConnectionsService extends BaseService {
             }
         }
 
-        let localVarPath = `/api/v1/management/providers/hetzner/object-storage/connect`;
+        let localVarPath = `/api/v1/management/providers/${this.configuration.encodeParam({name: "provider", value: provider, in: "path", style: "simple", explode: false, dataType: "string", dataFormat: undefined})}/object-storage/connect`;
         const { basePath, withCredentials } = this.configuration;
-        return this.httpClient.request<HetznerObjectStorageConnectedDto>('post', `${basePath}${localVarPath}`,
+        return this.httpClient.request<ObjectStorageKeyStatusDto>('post', `${basePath}${localVarPath}`,
             {
                 context: localVarHttpContext,
                 body: connectObjectStorageKeyDto,
@@ -314,16 +314,21 @@ export class ProviderConnectionsService extends BaseService {
     }
 
     /**
-     * Which key Hetzner backups use, and which destinations hold it
-     * @endpoint get /api/v1/management/providers/hetzner/object-storage/status
+     * What to ask for to connect a key for backups
+     * The fields, the places the storage can be in with their published price, and the steps that make the key at the provider.
+     * @endpoint get /api/v1/management/providers/{provider}/object-storage/form
+     * @param provider 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      * @param options additional options
      */
-    public hetznerObjectStorageConnectionControllerStatus(observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HetznerObjectStorageStatusDto>;
-    public hetznerObjectStorageConnectionControllerStatus(observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<HetznerObjectStorageStatusDto>>;
-    public hetznerObjectStorageConnectionControllerStatus(observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<HetznerObjectStorageStatusDto>>;
-    public hetznerObjectStorageConnectionControllerStatus(observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+    public objectStorageKeyControllerForm(provider: string, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<ObjectStorageKeyFormDto>;
+    public objectStorageKeyControllerForm(provider: string, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<ObjectStorageKeyFormDto>>;
+    public objectStorageKeyControllerForm(provider: string, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<ObjectStorageKeyFormDto>>;
+    public objectStorageKeyControllerForm(provider: string, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        if (provider === null || provider === undefined) {
+            throw new Error('Required parameter provider was null or undefined when calling objectStorageKeyControllerForm.');
+        }
 
         let localVarHeaders = this.defaultHeaders;
 
@@ -353,9 +358,9 @@ export class ProviderConnectionsService extends BaseService {
             }
         }
 
-        let localVarPath = `/api/v1/management/providers/hetzner/object-storage/status`;
+        let localVarPath = `/api/v1/management/providers/${this.configuration.encodeParam({name: "provider", value: provider, in: "path", style: "simple", explode: false, dataType: "string", dataFormat: undefined})}/object-storage/form`;
         const { basePath, withCredentials } = this.configuration;
-        return this.httpClient.request<HetznerObjectStorageStatusDto>('get', `${basePath}${localVarPath}`,
+        return this.httpClient.request<ObjectStorageKeyFormDto>('get', `${basePath}${localVarPath}`,
             {
                 context: localVarHttpContext,
                 responseType: <any>responseType_,
@@ -369,17 +374,20 @@ export class ProviderConnectionsService extends BaseService {
     }
 
     /**
-     * Give the key in use to destinations that hold an older one
-     * Each destination is updated only if the key can write to its bucket and read from it. A key its owner gave is left alone. The databases that keep an old key until their next successful backup are listed.
-     * @endpoint post /api/v1/management/providers/hetzner/object-storage/update-destinations
+     * Which key backups use, and which destinations hold it
+     * @endpoint get /api/v1/management/providers/{provider}/object-storage/status
+     * @param provider 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      * @param options additional options
      */
-    public hetznerObjectStorageConnectionControllerUpdateDestinations(observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<UpdateKeyDestinationsResultDto>;
-    public hetznerObjectStorageConnectionControllerUpdateDestinations(observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<UpdateKeyDestinationsResultDto>>;
-    public hetznerObjectStorageConnectionControllerUpdateDestinations(observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<UpdateKeyDestinationsResultDto>>;
-    public hetznerObjectStorageConnectionControllerUpdateDestinations(observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+    public objectStorageKeyControllerStatus(provider: string, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<ObjectStorageKeyStatusDto>;
+    public objectStorageKeyControllerStatus(provider: string, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<ObjectStorageKeyStatusDto>>;
+    public objectStorageKeyControllerStatus(provider: string, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<ObjectStorageKeyStatusDto>>;
+    public objectStorageKeyControllerStatus(provider: string, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        if (provider === null || provider === undefined) {
+            throw new Error('Required parameter provider was null or undefined when calling objectStorageKeyControllerStatus.');
+        }
 
         let localVarHeaders = this.defaultHeaders;
 
@@ -409,132 +417,7 @@ export class ProviderConnectionsService extends BaseService {
             }
         }
 
-        let localVarPath = `/api/v1/management/providers/hetzner/object-storage/update-destinations`;
-        const { basePath, withCredentials } = this.configuration;
-        return this.httpClient.request<UpdateKeyDestinationsResultDto>('post', `${basePath}${localVarPath}`,
-            {
-                context: localVarHttpContext,
-                responseType: <any>responseType_,
-                ...(withCredentials ? { withCredentials } : {}),
-                headers: localVarHeaders,
-                observe: observe,
-                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
-                reportProgress: reportProgress
-            }
-        );
-    }
-
-    /**
-     * Connect a Scaleway key that only reaches storage
-     * Optional. Backups then use this key instead of the account key. It is tried out first: a bucket is created, written to, read and deleted. Refused when it cannot use the buckets backups are already in. Destinations that exist keep the key they hold until they are updated.
-     * @endpoint post /api/v1/management/providers/scaleway/object-storage/connect
-     * @param connectScalewayObjectStorageDto 
-     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
-     * @param reportProgress flag to report request and response progress.
-     * @param options additional options
-     */
-    public scalewayObjectStorageConnectionControllerConnect(connectScalewayObjectStorageDto: ConnectScalewayObjectStorageDto, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<ObjectStorageKeyStatusDto>;
-    public scalewayObjectStorageConnectionControllerConnect(connectScalewayObjectStorageDto: ConnectScalewayObjectStorageDto, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<ObjectStorageKeyStatusDto>>;
-    public scalewayObjectStorageConnectionControllerConnect(connectScalewayObjectStorageDto: ConnectScalewayObjectStorageDto, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<ObjectStorageKeyStatusDto>>;
-    public scalewayObjectStorageConnectionControllerConnect(connectScalewayObjectStorageDto: ConnectScalewayObjectStorageDto, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
-        if (connectScalewayObjectStorageDto === null || connectScalewayObjectStorageDto === undefined) {
-            throw new Error('Required parameter connectScalewayObjectStorageDto was null or undefined when calling scalewayObjectStorageConnectionControllerConnect.');
-        }
-
-        let localVarHeaders = this.defaultHeaders;
-
-        // authentication (bearer) required
-        localVarHeaders = this.configuration.addCredentialToHeaders('bearer', 'Authorization', localVarHeaders, 'Bearer ');
-
-        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
-            'application/json'
-        ]);
-        if (localVarHttpHeaderAcceptSelected !== undefined) {
-            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
-        }
-
-        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
-
-        const localVarTransferCache: boolean = options?.transferCache ?? true;
-
-
-        // to determine the Content-Type header
-        const consumes: string[] = [
-            'application/json'
-        ];
-        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
-        if (httpContentTypeSelected !== undefined) {
-            localVarHeaders = localVarHeaders.set('Content-Type', httpContentTypeSelected);
-        }
-
-        let responseType_: 'text' | 'json' | 'blob' = 'json';
-        if (localVarHttpHeaderAcceptSelected) {
-            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
-                responseType_ = 'text';
-            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
-                responseType_ = 'json';
-            } else {
-                responseType_ = 'blob';
-            }
-        }
-
-        let localVarPath = `/api/v1/management/providers/scaleway/object-storage/connect`;
-        const { basePath, withCredentials } = this.configuration;
-        return this.httpClient.request<ObjectStorageKeyStatusDto>('post', `${basePath}${localVarPath}`,
-            {
-                context: localVarHttpContext,
-                body: connectScalewayObjectStorageDto,
-                responseType: <any>responseType_,
-                ...(withCredentials ? { withCredentials } : {}),
-                headers: localVarHeaders,
-                observe: observe,
-                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
-                reportProgress: reportProgress
-            }
-        );
-    }
-
-    /**
-     * Which key Scaleway backups use, and which destinations hold it
-     * @endpoint get /api/v1/management/providers/scaleway/object-storage/status
-     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
-     * @param reportProgress flag to report request and response progress.
-     * @param options additional options
-     */
-    public scalewayObjectStorageConnectionControllerStatus(observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<ObjectStorageKeyStatusDto>;
-    public scalewayObjectStorageConnectionControllerStatus(observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<ObjectStorageKeyStatusDto>>;
-    public scalewayObjectStorageConnectionControllerStatus(observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<ObjectStorageKeyStatusDto>>;
-    public scalewayObjectStorageConnectionControllerStatus(observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
-
-        let localVarHeaders = this.defaultHeaders;
-
-        // authentication (bearer) required
-        localVarHeaders = this.configuration.addCredentialToHeaders('bearer', 'Authorization', localVarHeaders, 'Bearer ');
-
-        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
-            'application/json'
-        ]);
-        if (localVarHttpHeaderAcceptSelected !== undefined) {
-            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
-        }
-
-        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
-
-        const localVarTransferCache: boolean = options?.transferCache ?? true;
-
-
-        let responseType_: 'text' | 'json' | 'blob' = 'json';
-        if (localVarHttpHeaderAcceptSelected) {
-            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
-                responseType_ = 'text';
-            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
-                responseType_ = 'json';
-            } else {
-                responseType_ = 'blob';
-            }
-        }
-
-        let localVarPath = `/api/v1/management/providers/scaleway/object-storage/status`;
+        let localVarPath = `/api/v1/management/providers/${this.configuration.encodeParam({name: "provider", value: provider, in: "path", style: "simple", explode: false, dataType: "string", dataFormat: undefined})}/object-storage/status`;
         const { basePath, withCredentials } = this.configuration;
         return this.httpClient.request<ObjectStorageKeyStatusDto>('get', `${basePath}${localVarPath}`,
             {
@@ -552,15 +435,19 @@ export class ProviderConnectionsService extends BaseService {
     /**
      * Give the key in use to destinations that hold an older one
      * Each destination is updated only if the key can write to its bucket and read from it. A key its owner gave is left alone. The databases that keep an old key until their next successful backup are listed.
-     * @endpoint post /api/v1/management/providers/scaleway/object-storage/update-destinations
+     * @endpoint post /api/v1/management/providers/{provider}/object-storage/update-destinations
+     * @param provider 
      * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
      * @param reportProgress flag to report request and response progress.
      * @param options additional options
      */
-    public scalewayObjectStorageConnectionControllerUpdateDestinations(observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<UpdateKeyDestinationsResultDto>;
-    public scalewayObjectStorageConnectionControllerUpdateDestinations(observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<UpdateKeyDestinationsResultDto>>;
-    public scalewayObjectStorageConnectionControllerUpdateDestinations(observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<UpdateKeyDestinationsResultDto>>;
-    public scalewayObjectStorageConnectionControllerUpdateDestinations(observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+    public objectStorageKeyControllerUpdateDestinations(provider: string, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<UpdateKeyDestinationsResultDto>;
+    public objectStorageKeyControllerUpdateDestinations(provider: string, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<UpdateKeyDestinationsResultDto>>;
+    public objectStorageKeyControllerUpdateDestinations(provider: string, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<UpdateKeyDestinationsResultDto>>;
+    public objectStorageKeyControllerUpdateDestinations(provider: string, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        if (provider === null || provider === undefined) {
+            throw new Error('Required parameter provider was null or undefined when calling objectStorageKeyControllerUpdateDestinations.');
+        }
 
         let localVarHeaders = this.defaultHeaders;
 
@@ -590,7 +477,7 @@ export class ProviderConnectionsService extends BaseService {
             }
         }
 
-        let localVarPath = `/api/v1/management/providers/scaleway/object-storage/update-destinations`;
+        let localVarPath = `/api/v1/management/providers/${this.configuration.encodeParam({name: "provider", value: provider, in: "path", style: "simple", explode: false, dataType: "string", dataFormat: undefined})}/object-storage/update-destinations`;
         const { basePath, withCredentials } = this.configuration;
         return this.httpClient.request<UpdateKeyDestinationsResultDto>('post', `${basePath}${localVarPath}`,
             {

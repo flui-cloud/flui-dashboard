@@ -11,7 +11,10 @@ import { ObjectStorageRegionOptionDto } from './objectStorageRegionOptionDto';
 
 
 export interface ObjectStoragePresetDto { 
-    provider: ObjectStoragePresetDto.ProviderEnum;
+    /**
+     * Whose storage it is, as `GET /backup-destinations/presets` lists them
+     */
+    provider: string;
     label: string;
     description: string;
     badge?: string;
@@ -29,14 +32,6 @@ export interface ObjectStoragePresetDto {
     regions?: Array<ObjectStorageRegionOptionDto>;
 }
 export namespace ObjectStoragePresetDto {
-    export const ProviderEnum = {
-        HetznerObjectStorage: 'hetzner_object_storage',
-        ScalewayObjectStorage: 'scaleway_object_storage',
-        OvhObjectStorage: 'ovh_object_storage',
-        Minio: 'minio',
-        GenericS3: 'generic_s3'
-    } as const;
-    export type ProviderEnum = typeof ProviderEnum[keyof typeof ProviderEnum];
     export const ProvisioningEnum = {
         FullAuto: 'full_auto',
         SemiAuto: 'semi_auto',

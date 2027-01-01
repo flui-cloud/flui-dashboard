@@ -9,14 +9,14 @@ import { FlTable } from '../../../ui/patterns/table';
 import { FlButton } from '../../../ui/primitives/button';
 import { FlStatus, StatusTone } from '../../../ui/primitives/status';
 import {
-  KeyedProvider,
+  DnsKeyProvider,
   ProviderUseKeysService,
   UseKeyValues,
 } from '../../service/provider-use-keys.service';
 import { ProviderUseKeyForm } from './provider-use-key-form';
 import { dnsKeyFields, hasNoSuchKey, useKeyErrorText, wordsForAPerson } from './provider-use-keys';
 
-const INTRO: Record<KeyedProvider, string> = {
+const INTRO: Record<DnsKeyProvider, string> = {
   hetzner:
     'An API token with read and write access, made in the project that holds your DNS zones. A token reaches one whole project, so keep the zones in a project of their own.',
   scaleway:
@@ -141,7 +141,7 @@ export class ProviderDnsKeyPanel {
   private readonly keys = inject(ProviderUseKeysService);
   private readonly confirm = inject(ConfirmService);
 
-  readonly provider = input.required<KeyedProvider>();
+  readonly provider = input.required<DnsKeyProvider>();
   readonly canChange = input(false);
   /** Changes when the account key does: the copies in use may have followed it. */
   readonly accountKeyVersion = input(0);
@@ -178,7 +178,7 @@ export class ProviderDnsKeyPanel {
     });
   }
 
-  protected async load(provider: KeyedProvider): Promise<void> {
+  protected async load(provider: DnsKeyProvider): Promise<void> {
     this.failed.set(false);
     try {
       this.status.set(await firstValueFrom(this.keys.dns(provider)));

@@ -32,7 +32,7 @@ import { PROVIDER_STATUS, providerState } from './provider-presentation';
 import { errorMessageOf } from './provider-credentials';
 import { PermissionService } from '../../../core/services/permission.service';
 import { SandboxService } from '../../../core/services/sandbox.service';
-import { takesUseKeys } from '../../service/provider-use-keys.service';
+import { takesDnsKey } from '../../service/provider-use-keys.service';
 import { ProviderDnsKeyPanel } from './provider-dns-key-panel';
 import { ProviderStorageKeyPanel } from './provider-storage-key-panel';
 
@@ -153,6 +153,11 @@ import { ProviderStorageKeyPanel } from './provider-storage-key-panel';
               </a>
             </fl-empty-state>
           </fl-panel>
+          <app-provider-storage-key-panel
+            [provider]="p.id"
+            [providerName]="p.displayName"
+            [canChange]="mayChangeKeys()"
+          />
           <app-provider-details-panel [provider]="p" />
         } @else {
           <div class="fl-grid-2 items-start">
@@ -163,10 +168,11 @@ import { ProviderStorageKeyPanel } from './provider-storage-key-panel';
             />
             <app-provider-health-panel [health]="health()" [checking]="isCheckingHealth()" />
           </div>
-          @if (keyedProvider(); as keyed) {
+          @if (dnsKeyProvider(); as keyed) {
             <div class="fl-grid-2 items-start">
               <app-provider-storage-key-panel
                 [provider]="keyed"
+                [providerName]="p.displayName"
                 [canChange]="mayChangeKeys()"
                 [accountKeyVersion]="accountKeyVersion()"
               />
@@ -176,6 +182,12 @@ import { ProviderStorageKeyPanel } from './provider-storage-key-panel';
                 [accountKeyVersion]="accountKeyVersion()"
               />
             </div>
+          } @else {
+            <app-provider-storage-key-panel
+              [provider]="p.id"
+              [providerName]="p.displayName"
+              [canChange]="mayChangeKeys()"
+            />
           }
           <provider-regions-panel
             [provider]="p"
@@ -214,9 +226,9 @@ export class ProviderManageComponent implements OnInit, OnDestroy {
     this.providersService.configuredProviders().find((c) => c.provider === this.providerId()),
   );
 
-  protected readonly keyedProvider = computed(() => {
+  protected readonly dnsKeyProvider = computed(() => {
     const id = this.providerId();
-    return takesUseKeys(id) ? id : null;
+    return takesDnsKey(id) ? id : null;
   });
 
   protected readonly accountKeyVersion = signal(0);

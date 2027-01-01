@@ -11,7 +11,10 @@
 
 export interface CreateBackupDestinationDto { 
     name: string;
-    provider: CreateBackupDestinationDto.ProviderEnum;
+    /**
+     * Whose storage it is, as `GET /backup-destinations/presets` lists them
+     */
+    provider: string;
     endpoint: string;
     region: string;
     bucket: string;
@@ -26,14 +29,6 @@ export interface CreateBackupDestinationDto {
     costPerGbMonthCents?: number;
 }
 export namespace CreateBackupDestinationDto {
-    export const ProviderEnum = {
-        HetznerObjectStorage: 'hetzner_object_storage',
-        ScalewayObjectStorage: 'scaleway_object_storage',
-        OvhObjectStorage: 'ovh_object_storage',
-        Minio: 'minio',
-        GenericS3: 'generic_s3'
-    } as const;
-    export type ProviderEnum = typeof ProviderEnum[keyof typeof ProviderEnum];
     export const EncryptionModeEnum = {
         FluiManaged: 'flui_managed',
         ByoPassphrase: 'byo_passphrase',

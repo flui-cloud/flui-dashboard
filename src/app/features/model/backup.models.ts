@@ -13,7 +13,7 @@ import { PolicyDestinationInputDto } from '../../core/api/model/policyDestinatio
 
 // ===== Enum re-exports (string literal unions) =====
 
-export type StorageBackendProvider = CreateBackupDestinationDto.ProviderEnum;
+export type StorageBackendProvider = string;
 export type EncryptionMode = CreateBackupDestinationDto.EncryptionModeEnum;
 export type BackupScope = CreateBackupPolicyDto.ScopeEnum;
 export type BackupPolicyProfile = CreateBackupPolicyDto.ProfileEnum;

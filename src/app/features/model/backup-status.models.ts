@@ -164,16 +164,15 @@ export function alertCtaPath(alert: BackupStatusAlert, fallback = '/management/b
  * the UI is consistent and never leaks internals like NO_PROVISIONER_REGISTERED.
  */
 const PROVIDER_READINESS_COPY: Record<string, string> = {
-  CONNECT_SCALEWAY_REQUIRED:
-    'Flui backups run on Scaleway Object Storage. Enable Scaleway as a provider to use the service.',
-  NO_PROVISIONER_REGISTERED:
-    'Flui backups run on Scaleway Object Storage. Enable Scaleway as a provider to use the service.',
+  CONNECT_SCALEWAY_REQUIRED: 'Connect Scaleway to keep backups in its object storage.',
+  CONNECT_STORAGE_KEY_REQUIRED:
+    'Connect a key for its storage to keep backups there. You do not need servers at this provider.',
 };
 
 export function providerReadinessMessage(reason?: string, fallbackMessage?: string): string {
   if (reason && PROVIDER_READINESS_COPY[reason]) return PROVIDER_READINESS_COPY[reason];
   return (
     fallbackMessage ||
-    'Flui backups run on Scaleway Object Storage. Enable Scaleway as a provider to use the service.'
+    'Backups need the object storage of a provider other than the one of this cluster.'
   );
 }

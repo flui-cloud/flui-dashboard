@@ -19,7 +19,7 @@ import type { UseKeyField } from './provider-use-keys';
     >
       <p class="text-fl-body-sm text-fl-ink-muted">{{ intro() }}</p>
       @for (field of fields(); track field.key) {
-        <fl-field [label]="field.label" [for]="use() + '-' + field.key">
+        <fl-field [label]="field.label" [for]="use() + '-' + field.key" [hint]="field.hint || ''">
           @if (field.options) {
             <span class="fl-select-wrap">
               <select
@@ -80,7 +80,10 @@ export class ProviderUseKeyForm implements OnInit {
   ngOnInit(): void {
     this.form = this.fb.group(
       Object.fromEntries(
-        this.fields().map((f) => [f.key, [f.options?.[0].value ?? '', Validators.required]]),
+        this.fields().map((f) => [
+          f.key,
+          [f.options?.[0].value ?? '', f.required === false ? [] : Validators.required],
+        ]),
       ),
     );
   }
@@ -88,6 +91,10 @@ export class ProviderUseKeyForm implements OnInit {
   protected submit(): void {
     if (this.form.invalid || this.saving()) return;
     const typed = Object.entries(this.form.value as Record<string, string>);
-    this.submitted.emit(Object.fromEntries(typed.map(([key, value]) => [key, value.trim()])));
+    this.submitted.emit(
+      Object.fromEntries(
+        typed.map(([key, value]) => [key, value.trim()]).filter(([, value]) => value),
+      ),
+    );
   }
 }

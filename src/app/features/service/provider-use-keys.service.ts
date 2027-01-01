@@ -1,25 +1,20 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
-  ConnectScalewayObjectStorageDto,
   DnsKeyChangeDto,
   DnsKeyStatusDto,
+  ObjectStorageKeyFormDto,
   ObjectStorageKeyStatusDto,
   ProviderConnectionsService,
   UpdateKeyDestinationsResultDto,
 } from '../../core/api';
 
-/** The providers that take a key made for one use, beside the key of the whole account. */
-export type KeyedProvider = 'hetzner' | 'scaleway';
+/** The providers that take a key made for DNS alone, beside the key of the whole account. */
+export type DnsKeyProvider = 'hetzner' | 'scaleway';
 
-export interface UseKeyValues {
-  readonly apiKey?: string;
-  readonly accessKey?: string;
-  readonly secretKey?: string;
-  readonly region?: string;
-}
+export type UseKeyValues = Readonly<Record<string, string>>;
 
-export function takesUseKeys(provider: string): provider is KeyedProvider {
+export function takesDnsKey(provider: string): provider is DnsKeyProvider {
   return provider === 'hetzner' || provider === 'scaleway';
 }
 
@@ -27,39 +22,40 @@ export function takesUseKeys(provider: string): provider is KeyedProvider {
 export class ProviderUseKeysService {
   private readonly api = inject(ProviderConnectionsService);
 
-  dns(provider: KeyedProvider): Observable<DnsKeyStatusDto> {
+  dns(provider: DnsKeyProvider): Observable<DnsKeyStatusDto> {
     return this.api.dnsKeyControllerStatus(provider);
   }
 
-  connectDns(provider: KeyedProvider, values: UseKeyValues): Observable<DnsKeyChangeDto> {
+  connectDns(provider: DnsKeyProvider, values: UseKeyValues): Observable<DnsKeyChangeDto> {
     return this.api.dnsKeyControllerConnect(provider, values);
   }
 
-  removeDns(provider: KeyedProvider): Observable<DnsKeyChangeDto> {
+  removeDns(provider: DnsKeyProvider): Observable<DnsKeyChangeDto> {
     return this.api.dnsKeyControllerRemove(provider);
   }
 
-  storage(provider: KeyedProvider): Observable<ObjectStorageKeyStatusDto> {
-    return provider === 'hetzner'
-      ? this.api.hetznerObjectStorageConnectionControllerStatus()
-      : this.api.scalewayObjectStorageConnectionControllerStatus();
+  storage(provider: string): Observable<ObjectStorageKeyStatusDto> {
+    return this.api.objectStorageKeyControllerStatus(provider);
+  }
+
+  /** What to ask for, where the storage can be and how its key is made. */
+  storageForm(provider: string): Observable<ObjectStorageKeyFormDto> {
+    return this.api.objectStorageKeyControllerForm(provider);
   }
 
   connectStorage(
-    provider: KeyedProvider,
-    { accessKey = '', secretKey = '', region }: UseKeyValues,
+    provider: string,
+    { accessKey = '', secretKey = '', region, ...settings }: UseKeyValues,
   ): Observable<ObjectStorageKeyStatusDto> {
-    const body = { accessKey, secretKey, ...(region ? { region } : {}) };
-    return provider === 'hetzner'
-      ? this.api.hetznerObjectStorageConnectionControllerConnect(body)
-      : this.api.scalewayObjectStorageConnectionControllerConnect(
-          body as ConnectScalewayObjectStorageDto,
-        );
+    return this.api.objectStorageKeyControllerConnect(provider, {
+      accessKey,
+      secretKey,
+      ...(region ? { region } : {}),
+      ...(Object.keys(settings).length ? { settings } : {}),
+    });
   }
 
-  updateDestinations(provider: KeyedProvider): Observable<UpdateKeyDestinationsResultDto> {
-    return provider === 'hetzner'
-      ? this.api.hetznerObjectStorageConnectionControllerUpdateDestinations()
-      : this.api.scalewayObjectStorageConnectionControllerUpdateDestinations();
+  updateDestinations(provider: string): Observable<UpdateKeyDestinationsResultDto> {
+    return this.api.objectStorageKeyControllerUpdateDestinations(provider);
   }
 }

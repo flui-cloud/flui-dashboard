@@ -19,6 +19,8 @@ import { ProviderGuideCommand } from './provider-guide-command';
 import { ProviderGuideStep } from './provider-guide-step';
 import { CredentialFieldDefinition } from './provider-presentation';
 
+const PICK_REGIONS = 'Pick regions';
+
 /** Walks a person through the provider's console and collects the values on the way. */
 @Component({
   selector: 'app-provider-guide',
@@ -136,6 +138,9 @@ export class ProviderGuide {
   readonly problem = input('');
   readonly demo = input(false);
   readonly placeholder = input('');
+  /** What follows the steps of the guide; empty when nothing does. */
+  readonly after = input(PICK_REGIONS);
+  readonly finish = input('Check connection');
   readonly shown = model<string>('steps');
   readonly at = model(0);
   readonly check = output<void>();
@@ -143,7 +148,7 @@ export class ProviderGuide {
   protected readonly step = computed(() => this.guide().steps[this.at()]);
   protected readonly last = computed(() => this.at() === this.guide().steps.length - 1);
   protected readonly asked = computed(() => fieldsOf(this.step(), this.fields()));
-  protected readonly names = computed<WizardStep[]>(() => guideSteps(this.guide()));
+  protected readonly names = computed<WizardStep[]>(() => guideSteps(this.guide(), this.after()));
   protected readonly printed = linkedSignal({ source: this.shown, computation: () => false });
   protected readonly asksExpiry = computed(
     () =>
@@ -153,9 +158,7 @@ export class ProviderGuide {
           fieldsOf(step, this.fields()).some((field) => field.secret),
         ),
   );
-  protected readonly checkLabel = computed(() =>
-    this.problem() ? 'Check again' : 'Check connection',
-  );
+  protected readonly checkLabel = computed(() => (this.problem() ? 'Check again' : this.finish()));
 
   protected complete(): boolean {
     return this.form().valid;
@@ -188,6 +191,8 @@ export class ProviderGuide {
   }
 }
 
-export function guideSteps(guide: ConnectionGuide): WizardStep[] {
-  return [...guide.steps.map(({ title }) => ({ name: title })), { name: 'Pick regions' }];
+export function guideSteps(guide: ConnectionGuide, after = PICK_REGIONS): WizardStep[] {
+  return [...guide.steps.map(({ title }) => title), ...(after ? [after] : [])].map((name) => ({
+    name,
+  }));
 }

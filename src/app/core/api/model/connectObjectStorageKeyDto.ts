@@ -22,5 +22,9 @@ export interface ConnectObjectStorageKeyDto {
      * Where the key is tried out (default: the provider\'s first region)
      */
     region?: string;
+    /**
+     * The other fields of the form, by key
+     */
+    settings?: object;
 }
 

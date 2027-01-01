@@ -2,11 +2,12 @@ import { Component, computed, input, linkedSignal } from '@angular/core';
 import { FlButton } from '../../../ui/primitives/button';
 import { FlTag } from '../../../ui/primitives/tag';
 import { GuideStep, describes, partsOf } from './connection-guide';
+import { ProviderGuidePaste } from './provider-guide-paste';
 
 /** One page of the provider's console: what to press there, and what it looks like. */
 @Component({
   selector: 'app-provider-guide-step',
-  imports: [FlButton, FlTag],
+  imports: [FlButton, FlTag, ProviderGuidePaste],
   host: { class: 'flex flex-col gap-6' },
   template: `
     <p class="text-fl-body-sm text-fl-ink-secondary">{{ step().why }}</p>
@@ -21,6 +22,9 @@ import { GuideStep, describes, partsOf } from './connection-guide';
                   <span [class.font-semibold]="part.bold">{{ part.text }}</span>
                 }
               </span>
+              @if (action.paste; as text) {
+                <app-provider-guide-paste [text]="text" />
+              }
               @if (action.link; as link) {
                 <a flButton [href]="link.url" target="_blank" rel="noopener">{{ link.label }}</a>
               }
@@ -106,7 +110,7 @@ export class ProviderGuideStep {
 
   protected readonly open = linkedSignal({ source: this.step, computation: () => false });
   protected readonly actions = computed(() =>
-    this.step().do.map(({ text, link }) => ({ parts: partsOf(text), link })),
+    this.step().do.map(({ text, paste, link }) => ({ parts: partsOf(text), paste, link })),
   );
   protected readonly description = computed(() => {
     const shows = this.step().shows;

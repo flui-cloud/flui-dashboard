@@ -20,7 +20,7 @@ export interface GuideDrawing {
 export interface GuideStep {
   title: string;
   why: string;
-  do: { text: string; link?: GuideLink }[];
+  do: { text: string; paste?: string; link?: GuideLink }[];
   shows?: GuideDrawing;
   fields?: string[];
   optional?: boolean;

@@ -1,17 +1,18 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { ObjectStorageKeyStatusDto, UpdateKeyDestinationsResultDto } from '../../../core/api';
+import {
+  ObjectStorageKeyFormDto,
+  ObjectStorageKeyStatusDto,
+  UpdateKeyDestinationsResultDto,
+} from '../../../core/api';
 import { FlAlert } from '../../../ui/patterns/alert';
 import { FlPanel } from '../../../ui/patterns/panel';
 import { FlErrorState, FlLoadingState } from '../../../ui/patterns/states';
 import { FlTable } from '../../../ui/patterns/table';
 import { FlButton } from '../../../ui/primitives/button';
 import { FlStatus, StatusTone } from '../../../ui/primitives/status';
-import {
-  KeyedProvider,
-  ProviderUseKeysService,
-  UseKeyValues,
-} from '../../service/provider-use-keys.service';
+import { ProviderUseKeysService, UseKeyValues } from '../../service/provider-use-keys.service';
+import { ProviderStorageKeyGuide } from './provider-storage-key-guide';
 import { ProviderUseKeyForm } from './provider-use-key-form';
 import {
   HELD_KEY,
@@ -23,7 +24,7 @@ import {
   wordsForAPerson,
 } from './provider-use-keys';
 
-const INTRO: Record<KeyedProvider, string> = {
+const INTRO: Record<string, string> = {
   hetzner: 'Object Storage credentials, made in the project that holds your backups.',
   scaleway: 'A key that only reaches Object Storage, in the project that holds your backups.',
 };
@@ -39,9 +40,10 @@ const INTRO: Record<KeyedProvider, string> = {
     FlPanel,
     FlStatus,
     FlTable,
+    ProviderStorageKeyGuide,
     ProviderUseKeyForm,
   ],
-  host: { class: 'fl-stack' },
+  host: { class: 'fl-stack', '[hidden]': 'absent()' },
   template: `
     @if (!absent()) {
       <fl-panel title="Key for backups" data-testid="storage-key">
@@ -152,7 +154,12 @@ const INTRO: Record<KeyedProvider, string> = {
                 </table>
               </div>
             }
-            @if (asking()) {
+            @if (askError()) {
+              <fl-alert tone="error" title="The key could not be asked for">{{
+                askError()
+              }}</fl-alert>
+            }
+            @if (asking() && form() && !form()?.guide) {
               <app-provider-use-key-form
                 use="storage"
                 [intro]="intro()"
@@ -173,13 +180,24 @@ const INTRO: Record<KeyedProvider, string> = {
           <fl-loading-state [rows]="2" />
         }
       </fl-panel>
+      @if (guided(); as asked) {
+        <app-provider-storage-key-guide
+          [asked]="asked"
+          [providerName]="providerName()"
+          [saving]="saving()"
+          [error]="saveError()"
+          (submitted)="connect($event)"
+          (cancelled)="asking.set(false)"
+        />
+      }
     }
   `,
 })
 export class ProviderStorageKeyPanel {
   private readonly keys = inject(ProviderUseKeysService);
 
-  readonly provider = input.required<KeyedProvider>();
+  readonly provider = input.required<string>();
+  readonly providerName = input.required<string>();
   readonly canChange = input(false);
   /** Changes when the account key does: destinations that hold it are then out of date. */
   readonly accountKeyVersion = input(0);
@@ -195,8 +213,19 @@ export class ProviderStorageKeyPanel {
   protected readonly updateError = signal('');
   protected readonly heldKey = HELD_KEY;
 
-  protected readonly fields = computed(() => storageKeyFields(this.provider()));
-  protected readonly intro = computed(() => INTRO[this.provider()]);
+  protected readonly form = signal<ObjectStorageKeyFormDto | null>(null);
+  protected readonly askError = signal('');
+  protected readonly fields = computed(() => {
+    const form = this.form();
+    return form ? storageKeyFields(form) : [];
+  });
+  protected readonly guided = computed(() => {
+    const form = this.form();
+    return this.asking() && form?.guide ? form : null;
+  });
+  protected readonly intro = computed(
+    () => INTRO[this.provider()] ?? 'A key that only reaches the storage of your backups.',
+  );
   protected readonly said = computed(() => wordsForAPerson(this.status()?.warning));
   protected readonly databases = computed(() =>
     (this.status()?.databases ?? []).map(databaseSentence),
@@ -212,9 +241,13 @@ export class ProviderStorageKeyPanel {
   });
   protected readonly inUse = computed<{ tone: StatusTone; label: string }>(() => {
     const source = this.status()?.source;
-    if (source === 'storage') return { tone: 'success', label: 'Uses its own key' };
+    if (source === 'storage') return { tone: 'success', label: `Uses its own key${this.place()}` };
     if (source === 'account') return { tone: 'neutral', label: 'Uses the account key' };
     return { tone: 'neutral', label: 'No key connected' };
+  });
+  private readonly place = computed(() => {
+    const region = this.status()?.region;
+    return region ? `, in ${region}` : '';
   });
   protected readonly updatedSentence = computed(() => {
     const many = this.result()?.updated.length ?? 0;
@@ -229,7 +262,7 @@ export class ProviderStorageKeyPanel {
     });
   }
 
-  protected async load(provider: KeyedProvider): Promise<void> {
+  protected async load(provider: string): Promise<void> {
     this.failed.set(false);
     try {
       this.status.set(await firstValueFrom(this.keys.storage(provider)));
@@ -241,9 +274,15 @@ export class ProviderStorageKeyPanel {
     }
   }
 
-  protected ask(): void {
+  protected async ask(): Promise<void> {
     this.saveError.set('');
-    this.asking.set(true);
+    this.askError.set('');
+    try {
+      this.form.set(await firstValueFrom(this.keys.storageForm(this.provider())));
+      this.asking.set(true);
+    } catch (error) {
+      this.askError.set(useKeyErrorText(error));
+    }
   }
 
   protected async connect(values: UseKeyValues): Promise<void> {

@@ -356,7 +356,6 @@ model/connectObjectStorageKeyDto.ts
 model/connectPatDto.ts
 model/connectPatResponseDto.ts
 model/connectRegistryStorageDto.ts
-model/connectScalewayObjectStorageDto.ts
 model/connectScalewayRegistryStorageDto.ts
 model/connectSignInProviderDto.ts
 model/consideredCandidateDto.ts
@@ -549,8 +548,6 @@ model/healthCheckConfigDto.ts
 model/healthHistoryPointDto.ts
 model/healthStatusDto.ts
 model/heartbeatStatusDto.ts
-model/hetznerObjectStorageConnectedDto.ts
-model/hetznerObjectStorageStatusDto.ts
 model/hostFirewallLayerDto.ts
 model/iamGroupResponseDto.ts
 model/iamPrincipalResponseDto.ts
@@ -682,6 +679,9 @@ model/nodeSizeLocationAvailabilityDto.ts
 model/nodeSizeLocationDto.ts
 model/nodeSizeOptionDto.ts
 model/nodeSizePriceDto.ts
+model/objectStorageKeyFieldDto.ts
+model/objectStorageKeyFormDto.ts
+model/objectStorageKeyRegionDto.ts
 model/objectStorageKeyStatusDto.ts
 model/notificationTopicDto.ts
 model/notificationTopicsDto.ts

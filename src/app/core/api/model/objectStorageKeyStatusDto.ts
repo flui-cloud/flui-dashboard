@@ -21,6 +21,10 @@ export interface ObjectStorageKeyStatusDto {
      * The key new backup destinations get
      */
     source: ObjectStorageKeyStatusDto.SourceEnum | null;
+    /**
+     * Where new backup destinations of this key are made
+     */
+    region?: string;
     warning?: string;
     counts: StorageKeyCountsDto;
     /**

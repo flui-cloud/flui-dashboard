@@ -1,8 +1,13 @@
+import { Clipboard } from '@angular/cdk/clipboard';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Type } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Subject, of, throwError } from 'rxjs';
-import { DnsKeyChangeDto, ObjectStorageKeyStatusDto } from '../../../core/api';
+import {
+  DnsKeyChangeDto,
+  ObjectStorageKeyFormDto,
+  ObjectStorageKeyStatusDto,
+} from '../../../core/api';
 import { ConfirmService } from '../../../ui/overlays/confirm';
 import { ProviderUseKeysService } from '../../service/provider-use-keys.service';
 import { ProviderDnsKeyPanel } from './provider-dns-key-panel';
@@ -32,6 +37,49 @@ const dns = (over: Partial<DnsKeyChangeDto> = {}): DnsKeyChangeDto =>
     clusters: [],
     ...over,
   }) as DnsKeyChangeDto;
+
+const PAIR = [
+  { key: 'accessKey', label: 'Access key ID', hint: '', secret: false, required: true },
+  { key: 'secretKey', label: 'Secret key', hint: '', secret: true, required: true },
+];
+
+const FORM: ObjectStorageKeyFormDto = {
+  provider: 'hetzner',
+  name: 'Hetzner',
+  fields: PAIR,
+  regions: [
+    { id: 'hel1', name: 'Helsinki' },
+    { id: 'nbg1', name: 'Nuremberg' },
+  ],
+  defaultRegion: 'nbg1',
+};
+
+const GUIDED = {
+  ...FORM,
+  provider: 'acme',
+  name: 'Acme Boxes',
+  regions: [
+    { id: 'east', name: 'East', price: '0.025 USD per GB a month', optIn: true },
+    { id: 'west', name: 'West' },
+  ],
+  defaultRegion: 'west',
+  guide: {
+    needs: 'You need an account.',
+    steps: [
+      {
+        title: 'Create its key',
+        why: 'To keep it apart.',
+        do: [{ text: 'Put this there:', paste: '{"only":"backups"}' }],
+        fields: ['accessKey', 'secretKey'],
+      },
+    ],
+    command: {
+      does: 'It creates a user.',
+      run: 'acme make-key',
+      finds: { accessKey: 'id=(\\w+)', secretKey: 'secret=(\\w+)' },
+    },
+  },
+} as unknown as ObjectStorageKeyFormDto;
 
 describe('a key made for one use', () => {
   let api: jasmine.SpyObj<ProviderUseKeysService>;
@@ -65,7 +113,7 @@ describe('a key made for one use', () => {
 
   async function render(
     panel: Type<unknown>,
-    provider: 'hetzner' | 'scaleway' = 'scaleway',
+    provider = 'scaleway',
     canChange = true,
   ): Promise<void> {
     TestBed.configureTestingModule({
@@ -78,6 +126,9 @@ describe('a key made for one use', () => {
     fixture = TestBed.createComponent(panel);
     fixture.componentRef.setInput('provider', provider);
     fixture.componentRef.setInput('canChange', canChange);
+    if (panel === ProviderStorageKeyPanel) {
+      fixture.componentRef.setInput('providerName', 'Acme Cloud');
+    }
     fixture.detectChanges();
     await settle();
   }
@@ -88,10 +139,12 @@ describe('a key made for one use', () => {
       'connectDns',
       'removeDns',
       'storage',
+      'storageForm',
       'connectStorage',
       'updateDestinations',
     ]);
     api.storage.and.returnValue(of(storage()));
+    api.storageForm.and.returnValue(of(FORM));
     api.dns.and.returnValue(of(dns()));
     confirm = jasmine.createSpy('confirm').and.resolveTo(true);
   });
@@ -228,6 +281,81 @@ describe('a key made for one use', () => {
       });
       expect(text()).toContain('It cannot write.');
       expect(host().querySelector<HTMLInputElement>('#storage-secretKey')!.value).toBe('secret');
+    });
+
+    it('says why the form could not be read, and asks for nothing', async () => {
+      api.storageForm.and.returnValue(throwError(() => refusal(500)));
+      await render(ProviderStorageKeyPanel);
+      await press('storage-key-connect');
+      expect(text()).toContain('The key could not be asked for');
+      expect(host().querySelector('form')).toBeNull();
+    });
+
+    it('says where new backups are kept', async () => {
+      api.storage.and.returnValue(of(storage({ region: 'east' })));
+      await render(ProviderStorageKeyPanel, 'acme');
+      expect(text()).toContain('Uses its own key, in east');
+    });
+
+    it('takes the key from what one command printed, and sends it with the place', async () => {
+      api.storageForm.and.returnValue(of(GUIDED));
+      api.connectStorage.and.returnValue(of(storage({ region: 'east' })));
+      await render(ProviderStorageKeyPanel, 'acme');
+      await press('storage-key-connect');
+      expect(text()).toContain('You need an account.');
+      expect(at('guide-command')!.textContent).toContain('acme make-key');
+      const place = host().querySelector<HTMLSelectElement>('#storage-region')!;
+      expect([...place.options].map((o) => o.textContent!.trim())).toEqual([
+        'West (west)',
+        'East, 0.025 USD per GB a month',
+      ]);
+      expect(place.value).toBe('west');
+      place.value = 'east';
+      place.dispatchEvent(new Event('change'));
+      await settle();
+      expect(text()).toContain('Region east. List price before tax');
+      expect(text()).toContain('Turn this region on in your account first.');
+      const printed = host().querySelector<HTMLTextAreaElement>('#guide-printed')!;
+      printed.value = 'id=KEY\nsecret=hidden';
+      printed.dispatchEvent(new Event('input'));
+      await settle();
+      expect(at('wizard-next')!.textContent).toContain('Connect');
+      await press('wizard-next');
+      expect(api.connectStorage).toHaveBeenCalledOnceWith('acme', {
+        accessKey: 'KEY',
+        secretKey: 'hidden',
+        region: 'east',
+      });
+      expect(at('storage-key-guide')).toBeNull();
+    });
+
+    it('offers a text to paste with a button that copies it', async () => {
+      api.storageForm.and.returnValue(of(GUIDED));
+      await render(ProviderStorageKeyPanel, 'acme');
+      const copy = spyOn(TestBed.inject(Clipboard), 'copy').and.returnValue(true);
+      await press('storage-key-connect');
+      const named = (name: string) =>
+        [...host().querySelectorAll('button')].find((b) => b.textContent!.trim() === name)!;
+      named('Step by step').click();
+      await settle();
+      named('Copy').click();
+      await settle();
+      expect(copy).toHaveBeenCalledOnceWith('{"only":"backups"}');
+      expect(named('Copied')).toBeDefined();
+    });
+
+    it('shows what the provider said, and keeps the values', async () => {
+      api.storageForm.and.returnValue(of(GUIDED));
+      api.connectStorage.and.returnValue(throwError(() => refusal(400, 'It cannot write.')));
+      await render(ProviderStorageKeyPanel, 'acme');
+      await press('storage-key-connect');
+      const printed = host().querySelector<HTMLTextAreaElement>('#guide-printed')!;
+      printed.value = 'id=KEY\nsecret=hidden';
+      printed.dispatchEvent(new Event('input'));
+      await settle();
+      await press('wizard-next');
+      expect(text()).toContain('It cannot write.');
+      expect(printed.value).toContain('id=KEY');
     });
 
     it('sends a key once while it is being tried', async () => {
