@@ -26,7 +26,7 @@ describe('the own-server cluster client', () => {
   afterEach(() => http.verify());
 
   it('creates the cluster on the server it names, buying nothing', async () => {
-    const created = service.create(' edge ', ' 203.0.113.10 ');
+    const created = service.create(' edge ', ' 203.0.113.10 ', { source: 'provider' });
     const request = http.expectOne(BASE);
     expect(request.request.method).toBe('POST');
     expect(request.request.body).toEqual({
@@ -37,6 +37,7 @@ describe('the own-server cluster client', () => {
       workerCount: 0,
       sharedStorageEnabled: false,
       metadata: { byos: { host: '203.0.113.10' } },
+      nameServers: { source: 'provider' },
     });
     request.flush({ operation_id: 'op-1', cluster_id: 'c-1' });
 

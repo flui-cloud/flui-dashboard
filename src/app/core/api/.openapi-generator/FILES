@@ -668,6 +668,7 @@ model/metricsDataPointDto.ts
 model/models.ts
 model/monthToDateDto.ts
 model/nameAvailabilityResponseDto.ts
+model/nameServersChoiceDto.ts
 model/networkMetricsDto.ts
 model/networkingConfigDto.ts
 model/newBackupDto.ts

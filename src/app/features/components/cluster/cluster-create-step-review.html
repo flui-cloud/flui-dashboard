@@ -93,6 +93,14 @@
         ><span class="text-fl-ink-muted">None selected</span></fl-kv-item
       >
     }
+    @if (names(); as names) {
+      <fl-kv-item key="Name servers" data-testid="review-name-servers">
+        {{ names.said }}
+        @if (names.slow) {
+          <span class="text-fl-ink-muted">(new certificates may take longer)</span>
+        }
+      </fl-kv-item>
+    }
   </fl-key-value>
 </app-deploy-review-group>
 

@@ -58,7 +58,10 @@ describe('ClusterCreateOwnServerComponent', () => {
     submit();
     flush();
 
-    expect(create).toHaveBeenCalledWith('edge-1', '203.0.113.10');
+    expect(create).toHaveBeenCalledWith('edge-1', '203.0.113.10', {
+      source: 'addresses',
+      servers: ['9.9.9.10', '1.1.1.1'],
+    });
     expect(navigate).toHaveBeenCalledWith(['/cluster/create', 'op-1']);
   }));
 

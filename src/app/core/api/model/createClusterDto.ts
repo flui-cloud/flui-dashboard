@@ -8,6 +8,7 @@
  * Do not edit the class manually.
  */
 import { VNetConfigDto } from './vNetConfigDto';
+import { NameServersChoiceDto } from './nameServersChoiceDto';
 import { FluiManagedNetworkDto } from './fluiManagedNetworkDto';
 import { FirewallRuleDto } from './firewallRuleDto';
 
@@ -105,6 +106,10 @@ export interface CreateClusterDto {
      * Size in GB of the master backing Volume hosting the NFS export. Hetzner minimum is 10 GB.
      */
     sharedStorageVolumeSizeGb?: number;
+    /**
+     * Who the servers and their applications ask when they look up a name. Defaults to Quad9 and Cloudflare.
+     */
+    nameServers?: NameServersChoiceDto;
 }
 export namespace CreateClusterDto {
     export const ProviderEnum = {

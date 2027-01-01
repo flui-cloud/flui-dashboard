@@ -15,6 +15,7 @@ import {
   OWN_SERVER_PROVIDER,
   OwnServerClusterService,
 } from '../../service/own-server-cluster.service';
+import { DEFAULT_NAME_SERVERS, NameServersChoice } from '../../model/name-servers.models';
 import { Crumb } from '../../../ui/patterns/breadcrumb';
 import { FlAlert } from '../../../ui/patterns/alert';
 import { FlField } from '../../../ui/patterns/field';
@@ -22,6 +23,7 @@ import { FlPageHeader } from '../../../ui/patterns/page-header';
 import { FlPanel } from '../../../ui/patterns/panel';
 import { FlButton } from '../../../ui/primitives/button';
 import { FlSpinner } from '../../../ui/primitives/spinner';
+import { NameServersChoiceField } from './name-servers-choice';
 import {
   clusterNameError,
   clusterNameHint,
@@ -40,6 +42,7 @@ import {
     FlPanel,
     FlButton,
     FlSpinner,
+    NameServersChoiceField,
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
@@ -128,13 +131,15 @@ import {
             </ul>
           }
 
+          <app-name-servers-choice [folded]="true" (chosen)="nameServers.set($event)" />
+
           <div class="flex gap-2">
             <a flButton="ghost" routerLink="/cluster/new">Back</a>
             <button
               flButton="primary"
               type="submit"
               data-testid="own-server-create"
-              [disabled]="creating() || form.invalid || form.pending"
+              [disabled]="creating() || form.invalid || form.pending || !nameServers()"
             >
               @if (creating()) {
                 <fl-spinner label="Creating" />
@@ -180,6 +185,7 @@ export class ClusterCreateOwnServerComponent implements OnInit {
   private readonly revision = signal(0);
   protected readonly needsOpen = signal(false);
   protected readonly creating = signal(false);
+  protected readonly nameServers = signal<NameServersChoice | null>(DEFAULT_NAME_SERVERS);
   protected readonly createError = signal<string | null>(null);
 
   protected readonly nameError = computed(() => {
@@ -210,12 +216,13 @@ export class ClusterCreateOwnServerComponent implements OnInit {
 
   async create(): Promise<void> {
     this.form.markAllAsTouched();
-    if (this.form.invalid || this.form.pending || this.creating()) return;
+    const nameServers = this.nameServers();
+    if (this.form.invalid || this.form.pending || this.creating() || !nameServers) return;
     this.creating.set(true);
     this.createError.set(null);
     try {
       const { name, host } = this.form.getRawValue();
-      const { operationId } = await this.ownServer.create(name, host);
+      const { operationId } = await this.ownServer.create(name, host, nameServers);
       await this.router.navigate(['/cluster/create', operationId]);
     } catch (error) {
       this.createError.set(

@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { CreateClusterDto } from '../../core/api/model/createClusterDto';
+import { NameServersChoice } from '../model/name-servers.models';
 import { AppConfigService } from '../../core/services/app-config.service';
 
 export const OWN_SERVER_PROVIDER = 'byos';
@@ -37,7 +38,11 @@ export class OwnServerClusterService {
     return `${this.appConfig.apiBaseUrl}/api/v1/infrastructure/clusters`;
   }
 
-  async create(name: string, host: string): Promise<OwnServerClusterCreated> {
+  async create(
+    name: string,
+    host: string,
+    nameServers?: NameServersChoice,
+  ): Promise<OwnServerClusterCreated> {
     const body: CreateClusterDto = {
       name: name.trim(),
       provider: CreateClusterDto.ProviderEnum.Byos,
@@ -46,6 +51,7 @@ export class OwnServerClusterService {
       workerCount: 0,
       sharedStorageEnabled: false,
       metadata: { byos: { host: host.trim() } },
+      nameServers,
     };
     const created = await firstValueFrom(
       this.http.post<{ operation_id: string; cluster_id: string }>(this.base, body),

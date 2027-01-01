@@ -107,6 +107,13 @@
               (zoneChange)="network.addSubnetZone = $event"
               (ipRangeChange)="network.addSubnetIpRange = $event"
             />
+            <app-name-servers-choice
+              class="mt-6 border-t border-fl-border pt-5"
+              [folded]="true"
+              [start]="state.nameServers()"
+              [provider]="selectedProvider()"
+              (chosen)="state.pickedNameServers.set($event)"
+            />
           }
           @case (4) {
             <app-cluster-create-step-endpoint
@@ -158,6 +165,7 @@
               [environmentNetwork]="state.environmentNetwork()"
               [vnet]="network.reviewVnet()"
               [networkComesWithCluster]="state.networkComesWithCluster()"
+              [nameServers]="state.nameServers()"
               [endpointMode]="state.endpointHostnameMode()"
               [zoneName]="state.selectedZone()?.zoneName ?? null"
               [firewallEnabled]="!!firewallConfigForm.get('enabled')?.value"

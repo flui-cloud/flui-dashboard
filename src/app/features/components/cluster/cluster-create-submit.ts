@@ -93,6 +93,7 @@ export class ClusterCreateSubmit {
           ? { vnetId, subnetId, autoAssignIp: true }
           : undefined,
       fluiManagedNetwork: this.buildFluiManagedNetwork(),
+      nameServers: state.nameServers() ?? undefined,
       endpointHostnameMode: state.endpointHostnameMode(),
       sharedStorageEnabled: state.sharedStorageEnabled(),
       sharedStorageVolumeSizeGb: state.sharedStorageEnabled()

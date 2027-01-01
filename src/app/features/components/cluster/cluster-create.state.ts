@@ -1,6 +1,11 @@
 import { computed, inject, signal } from '@angular/core';
 import { AsyncValidatorFn, FormArray, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { DnsZoneResponseDto } from '../../../core/api/model/dnsZoneResponseDto';
+import {
+  DEFAULT_NAME_SERVERS,
+  NameServersChoice,
+  providerHasItsOwn,
+} from '../../model/name-servers.models';
 import { AutoscaleDefaults } from '../../model/autoscale.models';
 import { NodeSizeOption, isControlClusterType } from '../../model/cluster.models';
 import { SubnetInfo, VNetInfo } from '../../model/vnet.models';
@@ -88,6 +93,15 @@ export class ClusterCreateState {
   readonly fluiBuildsNetwork = signal(true);
   readonly fluiNetworkCidr = signal('');
   readonly showNetworkHelp = signal(false);
+
+  readonly pickedNameServers = signal<NameServersChoice | null>(DEFAULT_NAME_SERVERS);
+  /** Null while what is written cannot be used. */
+  readonly nameServers = computed(() => {
+    const picked = this.pickedNameServers();
+    return picked?.source === 'provider' && !providerHasItsOwn(this.selectedProvider())
+      ? DEFAULT_NAME_SERVERS
+      : picked;
+  });
 
   readonly dnsZones = computed(() => this.dnsZonesService.zones());
 
@@ -210,6 +224,10 @@ export class ClusterCreateState {
   }
 
   isNetworkStepValid(): boolean {
+    return !!this.nameServers() && this.isNetworkChosen();
+  }
+
+  private isNetworkChosen(): boolean {
     if (this.environmentNetwork() || this.networkComesWithCluster()) return true;
     if (this.vnetRequired()) return !!this.selectedVNetId() && this.hasUsableSubnetSelected();
     if (this.selectedVNetId()) return this.hasUsableSubnetSelected();

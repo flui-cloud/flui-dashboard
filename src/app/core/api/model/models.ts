@@ -1066,6 +1066,7 @@ export * from './createWorkspaceJobDto';
 export * from './deleteWorkspaceDto';
 export * from './installationWorkspaceDto';
 export * from './keepWorkspaceCopiesDto';
+export * from './nameServersChoiceDto';
 export * from './stopWorkspaceDto';
 export * from './updateWorkspaceDto';
 export * from './updateWorkspaceJobDto';

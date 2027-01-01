@@ -21,6 +21,8 @@ import { RemoveWorkerDialogComponent } from './remove-worker-dialog.component';
 import { ResizeNodeDialogComponent } from './resize-node-dialog.component';
 import { ByosConnectNodeDialogComponent } from './byos-connect-node-dialog.component';
 import { NodeRow, buildNodeRows, isMasterNode } from './cluster-nodes-rows';
+import { CanDirective } from '../../../core/directives/can.directive';
+import { ClusterNameServersCard } from './cluster-name-servers-card';
 import { ClusterNodeMaintenanceCardComponent } from './cluster-node-maintenance-card.component';
 
 @Component({
@@ -41,6 +43,8 @@ import { ClusterNodeMaintenanceCardComponent } from './cluster-node-maintenance-
     RemoveWorkerDialogComponent,
     ResizeNodeDialogComponent,
     ByosConnectNodeDialogComponent,
+    CanDirective,
+    ClusterNameServersCard,
     ClusterNodeMaintenanceCardComponent,
   ],
   providers: [provideIcons({ lucidePlus, lucideRefreshCw, lucideServer })],
@@ -196,6 +200,11 @@ import { ClusterNodeMaintenanceCardComponent } from './cluster-node-maintenance-
       @if (!isByos()) {
         <app-cluster-node-maintenance-card [clusterId]="cid" />
       }
+      <app-cluster-name-servers-card
+        *fluiCan="'cluster:manage'"
+        [clusterId]="cid"
+        [provider]="cluster()?.provider ?? null"
+      />
     }
 
     @if (showByosDialog() && cluster()?.id; as cid) {

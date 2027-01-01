@@ -24,6 +24,7 @@ import { ClusterCreateStepNetwork } from './cluster-create-step-network';
 import { ClusterCreateStepEndpoint } from './cluster-create-step-endpoint';
 import { ClusterCreateStepFirewall } from './cluster-create-step-firewall';
 import { ClusterCreateStepReview } from './cluster-create-step-review';
+import { NameServersChoiceField } from './name-servers-choice';
 import { ClusterCreateState } from './cluster-create.state';
 import { ClusterCreateProvider } from './cluster-create-provider';
 import { ClusterCreateNetwork } from './cluster-create-network.service';
@@ -47,6 +48,7 @@ import { ClusterCreateOutcome, ClusterCreateSubmit } from './cluster-create-subm
     ClusterCreateStepEndpoint,
     ClusterCreateStepFirewall,
     ClusterCreateStepReview,
+    NameServersChoiceField,
   ],
   templateUrl: './cluster-creation-wizard.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,

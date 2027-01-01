@@ -4,6 +4,11 @@ import {
   architectureWarning,
 } from '../../../shared/components/architecture-badge.component';
 import { NodeSizeOption } from '../../model/cluster.models';
+import {
+  NameServersChoice,
+  describeNameServers,
+  slowForNewNames,
+} from '../../model/name-servers.models';
 import { FlAlert } from '../../../ui/patterns/alert';
 import { FlKeyValue, FlKvItem } from '../../../ui/patterns/key-value';
 import { DeployReviewGroup } from '../application/deploy-review-group';
@@ -44,6 +49,7 @@ export class ClusterCreateStepReview {
   readonly environmentNetwork = input<EnvironmentNetwork | null>(null);
   readonly vnet = input<ReviewVnet | null>(null);
   readonly networkComesWithCluster = input(false);
+  readonly nameServers = input<NameServersChoice | null>(null);
   readonly endpointMode = input<'ip' | 'domain'>('ip');
   readonly zoneName = input<string | null>(null);
   readonly firewallEnabled = input(false);
@@ -61,6 +67,11 @@ export class ClusterCreateStepReview {
   protected readonly warning = computed(() => architectureWarning(this.serverType()?.architecture));
 
   protected readonly estimateNote = ESTIMATE_NOTE;
+
+  protected readonly names = computed(() => {
+    const choice = this.nameServers();
+    return choice && { said: describeNameServers(choice), slow: slowForNewNames(choice) };
+  });
 
   protected money(value: number | string | null, decimals = 2): string {
     return formatMoney(value, this.currency(), decimals);

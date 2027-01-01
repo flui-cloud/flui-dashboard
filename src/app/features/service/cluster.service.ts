@@ -271,6 +271,7 @@ export class ClusterService {
         sshKeys: config.sshKeys,
         diskSizeGb: config.diskSizeGb,
         vnetConfig: config.vnetConfig,
+        nameServers: config.nameServers,
         firewallRules: config.firewallRules as Array<FirewallRuleDto> | undefined,
         endpointHostnameMode: config.endpointHostnameMode,
         sharedStorageEnabled: config.sharedStorageEnabled,

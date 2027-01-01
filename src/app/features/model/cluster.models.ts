@@ -1,3 +1,4 @@
+import type { NameServersChoice } from './name-servers.models';
 export enum ClusterStatus {
   NO_PROVIDER = 'no_provider',
   NO_CLUSTER = 'no_cluster',
@@ -100,6 +101,7 @@ export interface ClusterConfiguration {
   /** Ask Flui to build the private network rather than attach to one the
    *  provider offers. Only on providers that declare it. */
   fluiManagedNetwork?: { ipRange?: string };
+  nameServers?: NameServersChoice;
   endpointHostnameMode?: 'ip' | 'domain';
   sharedStorageEnabled?: boolean;
   sharedStorageVolumeSizeGb?: number;
