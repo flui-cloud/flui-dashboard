@@ -503,6 +503,7 @@ export class BackupService {
       name: string;
       clusterId?: string;
       recoveryTargetTime?: string;
+      force?: true;
       fromTemporaryInstance?: true;
     },
   ): Promise<CreateRestoreResult | 'from-temporary-instance' | null> {

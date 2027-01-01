@@ -87,4 +87,14 @@ describe('restoring a backup into a new database', () => {
     expect(wizard.submitting()).toBeFalse();
     expect(wizard.submitError()).toBeNull();
   });
+
+  it('goes on without the memory it may need only when asked to', async () => {
+    const wizard = await restore(true);
+    restoreDatabase.calls.reset();
+    restoreDatabase.and.resolveTo({ restore: { id: 'r2' }, operationId: null });
+    confirm.and.resolveTo(true);
+    wizard.force.set(true);
+    await wizard.onSubmitDatabase();
+    expect(restoreDatabase.calls.allArgs()).toEqual([['b1', { name: 'orders', force: true }]]);
+  });
 });

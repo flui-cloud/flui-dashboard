@@ -109,6 +109,14 @@ const STEP_TITLES = ['Backup', 'New database', 'Review'];
                       />
                     </div>
                   </fl-field>
+                  <label class="fl-check">
+                    <input
+                      type="checkbox"
+                      [ngModel]="force()"
+                      (ngModelChange)="force.set($event)"
+                    />
+                    Restore even if the cluster is short of memory
+                  </label>
                 }
                 @case (2) {
                   <app-deploy-review-group
@@ -133,6 +141,11 @@ const STEP_TITLES = ['Backup', 'New database', 'Review'];
                       <fl-kv-item key="Point in time">{{
                         dbAt() ? dbAt().replace('T', ' ') : 'Latest'
                       }}</fl-kv-item>
+                      @if (force()) {
+                        <fl-kv-item key="Memory"
+                          >Restored even if the cluster is short of it</fl-kv-item
+                        >
+                      }
                     </fl-key-value>
                   </app-deploy-review-group>
                   @if (submitError(); as e) {
@@ -230,6 +243,7 @@ export class RestoreWizardComponent implements OnInit {
   readonly clusterId = signal('');
   readonly dbName = signal('');
   readonly dbAt = signal('');
+  readonly force = signal(false);
 
   protected readonly clusterName = computed(() => {
     const id = this.clusterId();
@@ -281,6 +295,7 @@ export class RestoreWizardComponent implements OnInit {
       name,
       ...(clusterId ? { clusterId } : {}),
       ...(at ? { recoveryTargetTime: new Date(at).toISOString() } : {}),
+      ...(this.force() ? { force: true as const } : {}),
     };
     let result = await this.backup.restoreDatabase(artifactId, request);
     if (result === 'from-temporary-instance') {
