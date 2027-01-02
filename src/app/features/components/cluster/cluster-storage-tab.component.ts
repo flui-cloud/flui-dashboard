@@ -6,13 +6,14 @@ import { ClusterService } from '../../service/cluster.service';
 import { ClusterStorageService } from '../../service/cluster-storage.service';
 import { ApplicationSnapshotsService } from '../../service/application-snapshots.service';
 import { ProvidersService } from '../../service/providers.service';
-import { ProviderType } from '../../model/cluster.models';
+import { ProviderType, isControlClusterType } from '../../model/cluster.models';
 import { providerLabel } from './cluster-overview-view';
 import { ClusterOrphanedVolumesComponent } from './cluster-orphaned-volumes.component';
 import { ClusterReplicatedVolumesCardComponent } from './cluster-replicated-volumes-card.component';
 import { ClusterNodeDisksCardComponent } from './cluster-node-disks-card.component';
 import { StorageSnapshotsPanel } from './storage-snapshots-panel';
 import { StorageClassesPanel } from './storage-classes-panel';
+import { PlatformDatabasesCard } from './platform-databases-card';
 import { SharedDiskGrowthComponent } from './shared-disk-growth.component';
 import { STORAGE_STATUS, StorageStatusView } from './storage-format';
 import { FlPanel } from '../../../ui/patterns/panel';
@@ -35,6 +36,7 @@ import { FlStatus } from '../../../ui/primitives/status';
     StorageSnapshotsPanel,
     StorageClassesPanel,
     SharedDiskGrowthComponent,
+    PlatformDatabasesCard,
     FlPanel,
     FlTable,
     FlAlert,
@@ -155,6 +157,10 @@ import { FlStatus } from '../../../ui/primitives/status';
       </div>
     </fl-panel>
 
+    @if (runsFlui()) {
+      <app-platform-databases-card />
+    }
+
     @if (storage(); as s) {
       @if (s.enabled) {
         @if (s.status === 'READY' && namespaceBreakdown().length > 0) {
@@ -256,6 +262,10 @@ export class ClusterStorageTabComponent implements OnInit {
   readonly snapshotsLoading = this.snapshotsService.loading;
 
   readonly clusterId = computed(() => this.clusterService.cluster()?.id ?? null);
+  protected readonly runsFlui = computed(() => {
+    const type = this.clusterService.cluster()?.clusterType;
+    return !!type && isControlClusterType(type);
+  });
   private readonly orphanedVolumes = viewChild(ClusterOrphanedVolumesComponent);
 
   readonly nfsOpen = signal(false);
