@@ -21,9 +21,9 @@ import { FlTable } from '../../../ui/patterns/table';
 import { FlButton } from '../../../ui/primitives/button';
 import { FlStatus, StatusTone } from '../../../ui/primitives/status';
 import { ProviderUseKeysService, UseKeyValues } from '../../service/provider-use-keys.service';
-import { ProviderStorageKeyGuide } from './provider-storage-key-guide';
 import { untilAccepted } from './provider-storage-key-wait';
 import { ProviderUseKeyForm } from './provider-use-key-form';
+import { ProviderUseKeyGuide } from './provider-use-key-guide';
 import {
   HELD_KEY,
   countOf,
@@ -50,10 +50,14 @@ const INTRO: Record<string, string> = {
     FlPanel,
     FlStatus,
     FlTable,
-    ProviderStorageKeyGuide,
     ProviderUseKeyForm,
+    ProviderUseKeyGuide,
   ],
-  host: { class: 'fl-stack', '[hidden]': 'absent()' },
+  host: {
+    class: 'fl-stack',
+    '[hidden]': 'absent()',
+    '[class.col-span-full]': '!!guided()',
+  },
   template: `
     @if (!absent()) {
       <fl-panel title="Key for backups" data-testid="storage-key">
@@ -191,7 +195,8 @@ const INTRO: Record<string, string> = {
         }
       </fl-panel>
       @if (guided(); as asked) {
-        <app-provider-storage-key-guide
+        <app-provider-use-key-guide
+          use="storage"
           [asked]="asked"
           [providerName]="providerName()"
           [saving]="saving()"

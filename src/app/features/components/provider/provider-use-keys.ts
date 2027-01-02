@@ -5,7 +5,6 @@ import {
   StorageKeyDestinationDto,
 } from '../../../core/api';
 import type { StatusTone } from '../../../ui/primitives/status';
-import type { DnsKeyProvider } from '../../service/provider-use-keys.service';
 import { formatDateTime } from './provider-presentation';
 
 export interface UseKeyField {
@@ -15,15 +14,6 @@ export interface UseKeyField {
   readonly required?: boolean;
   readonly hint?: string;
   readonly options?: readonly { readonly value: string; readonly label: string }[];
-}
-
-const PAIR: readonly UseKeyField[] = [
-  { key: 'accessKey', label: 'Access key ID', secret: false },
-  { key: 'secretKey', label: 'Secret key', secret: true },
-];
-
-export function dnsKeyFields(provider: DnsKeyProvider): readonly UseKeyField[] {
-  return provider === 'hetzner' ? [{ key: 'apiKey', label: 'API token', secret: true }] : PAIR;
 }
 
 /** The fields of the key, then the place where it is asked. */
@@ -40,7 +30,10 @@ export function storageKeyFields(form: ObjectStorageKeyFormDto): readonly UseKey
 export function placesOf({
   regions,
   defaultRegion,
-}: ObjectStorageKeyFormDto): readonly { readonly value: string; readonly label: string }[] {
+}: Pick<ObjectStorageKeyFormDto, 'regions' | 'defaultRegion'>): readonly {
+  readonly value: string;
+  readonly label: string;
+}[] {
   return [...regions]
     .sort((a, b) => Number(b.id === defaultRegion) - Number(a.id === defaultRegion))
     .map(({ id, name, price }) => ({

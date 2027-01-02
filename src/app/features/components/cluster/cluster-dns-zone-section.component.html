@@ -263,16 +263,22 @@
           Enable Let's Encrypt TLS
         </label>
         @if (assignForm.enableTls) {
-          <label class="fl-check items-start">
-            <input type="checkbox" [(ngModel)]="assignForm.wildcardCertificate" />
-            <span class="flex flex-col gap-0.5">
-              Wildcard certificate (recommended)
-              <span class="text-fl-caption text-fl-ink-muted">
-                Uses the DNS-01 challenge to cover every subdomain of the zone. Requires Hetzner
-                DNS.
+          @if (wildcardPossible()) {
+            <label class="fl-check items-start">
+              <input type="checkbox" [(ngModel)]="assignForm.wildcardCertificate" />
+              <span class="flex flex-col gap-0.5">
+                Wildcard certificate (recommended)
+                <span class="text-fl-caption text-fl-ink-muted">
+                  Covers every subdomain of the zone.
+                </span>
               </span>
-            </span>
-          </label>
+            </label>
+          } @else {
+            <p class="text-fl-body-sm text-fl-ink-muted" data-testid="certificate-per-app">
+              Each application gets a certificate of its own: one for the whole zone is not
+              available yet where this domain is kept.
+            </p>
+          }
           <fl-field
             label="Provider"
             for="assign-provider"

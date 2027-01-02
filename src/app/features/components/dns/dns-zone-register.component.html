@@ -40,9 +40,10 @@
                 </span>
               </fl-field>
               @if (dnsZonesService.dnsCapableProviders().length === 0) {
-                <fl-alert tone="warning" title="No DNS-capable providers">
-                  No active provider supports DNS zones. Configure a provider with DNS capabilities
-                  first.
+                <fl-alert tone="warning" title="No provider for your domains yet">
+                  Open the provider that keeps your domain in
+                  <a class="fl-link" routerLink="/management/providers">Providers</a> and connect
+                  the account, or only a key for its DNS.
                 </fl-alert>
               }
             }
@@ -107,9 +108,11 @@
                       <span class="fl-radiocard__text">
                         <span class="fl-radiocard__title fl-mono">{{ zone.name }}</span>
                         <span class="fl-radiocard__desc">
-                          <span class="fl-mono">{{ zone.zoneId }}</span>
+                          @if (zone.zoneId !== zone.name) {
+                            <span class="fl-mono">{{ zone.zoneId }}</span>
+                          }
                           @if (alreadyRegistered) {
-                            · Already registered
+                            {{ zone.zoneId === zone.name ? '' : '· ' }}Already registered
                           }
                         </span>
                       </span>

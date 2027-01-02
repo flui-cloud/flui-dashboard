@@ -19,21 +19,12 @@ export interface CreateDnsZoneDto {
      */
     zoneName: string;
     /**
-     * DNS provider for this zone
+     * Who keeps the domain, as `GET /dns/zones/providers/list` lists them
      */
-    dnsProvider: CreateDnsZoneDto.DnsProviderEnum;
+    dnsProvider: string;
     /**
      * Optional human-readable description
      */
     description?: string;
 }
-export namespace CreateDnsZoneDto {
-    export const DnsProviderEnum = {
-        Hetzner: 'hetzner',
-        Scaleway: 'scaleway',
-        None: 'none'
-    } as const;
-    export type DnsProviderEnum = typeof DnsProviderEnum[keyof typeof DnsProviderEnum];
-}
-
 

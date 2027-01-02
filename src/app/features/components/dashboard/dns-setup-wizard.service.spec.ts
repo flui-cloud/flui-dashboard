@@ -143,6 +143,27 @@ describe('DnsSetupWizardService', () => {
       expect(dnsZones.registerZone).not.toHaveBeenCalled();
       expect(wiz.selectedZoneId()).toBe('z1');
     });
+
+    it('does not go on with one certificate for a domain that cannot have it', async () => {
+      const { wiz } = setup({
+        registered: [
+          {
+            id: 'z1',
+            zoneName: 'example.org',
+            providerZoneId: 'example.org',
+            dnsProvider: 'acme',
+            wildcardCertificates: false,
+          },
+        ],
+      });
+      await wiz.init('c-1');
+
+      expect(await wiz.ensureSelectedZoneRegistered()).toBeFalse();
+      expect(wiz.zoneError()).toContain('one certificate per app');
+
+      wiz.certMode.set('direct');
+      expect(await wiz.ensureSelectedZoneRegistered()).toBeTrue();
+    });
   });
 
   describe('names of the platform addresses', () => {

@@ -22,5 +22,9 @@ export interface ConnectDnsKeyDto {
      * Scaleway: the secret key
      */
     secretKey?: string;
+    /**
+     * The values of the form of any other provider, by key
+     */
+    fields?: object;
 }
 

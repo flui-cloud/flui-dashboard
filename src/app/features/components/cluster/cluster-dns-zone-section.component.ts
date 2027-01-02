@@ -143,6 +143,12 @@ export class ClusterDnsZoneSectionComponent {
     return this.availableZones().filter((z) => !assignedIds.has(z.id));
   });
 
+  /** Where the domain is kept decides whether one certificate can cover all its names. */
+  protected wildcardPossible(): boolean {
+    const zone = this.availableZones().find((z) => z.id === this.assignForm.dnsZoneId);
+    return zone?.wildcardCertificates !== false;
+  }
+
   protected hasWildcardAssignment = computed(() =>
     this.assignments().some((a) => a.wildcardCertificate),
   );
@@ -255,7 +261,8 @@ export class ClusterDnsZoneSectionComponent {
     if (!this.assignForm.dnsZoneId) return;
     const dto: AssignDnsZoneDto = {
       dnsZoneId: this.assignForm.dnsZoneId,
-      wildcardCertificate: this.assignForm.enableTls ? this.assignForm.wildcardCertificate : false,
+      wildcardCertificate:
+        this.assignForm.enableTls && this.assignForm.wildcardCertificate && this.wildcardPossible(),
       ...(this.assignForm.enableTls
         ? {
             certificateProvider: this.assignForm

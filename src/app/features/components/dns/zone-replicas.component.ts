@@ -13,7 +13,6 @@ import {
   DnsReplicaService,
   DnsZone,
   ReplicaDiffReport,
-  ReplicaProvider,
   ReplicaStatus,
 } from '../../service/dns-replica.service';
 import { DnsZonesService } from '../../service/dns-zones.service';
@@ -30,8 +29,6 @@ import { FlIcon } from '../../../ui/primitives/icon';
 import { FlSpinner } from '../../../ui/primitives/spinner';
 import { ZoneReplicaReport } from './zone-replica-report';
 
-const ALL_PROVIDERS: ReplicaProvider[] = ['hetzner', 'scaleway'];
-
 const STATUS: Record<ReplicaStatus, { tone: StatusTone; label: string }> = {
   active: { tone: 'success', label: 'Active' },
   degraded: { tone: 'error', label: 'Degraded' },
@@ -40,7 +37,7 @@ const STATUS: Record<ReplicaStatus, { tone: StatusTone; label: string }> = {
   disabled: { tone: 'neutral', label: 'Disabled' },
 };
 
-const PROVIDER_LABEL: Record<ReplicaProvider, string> = {
+const BUILT_IN: Record<string, string> = {
   hetzner: 'Hetzner',
   scaleway: 'Scaleway',
 };
@@ -95,7 +92,7 @@ export class ZoneReplicasComponent {
   readonly busyId = signal<string | null>(null);
   readonly adding = signal(false);
   readonly submitting = signal(false);
-  readonly newProvider = signal<ReplicaProvider | ''>('');
+  readonly newProvider = signal<string>('');
   readonly newProviderZoneId = signal('');
   readonly reports = signal<Record<string, ReplicaDiffReport>>({});
   readonly expandedReport = signal<string | null>(null);
@@ -104,15 +101,18 @@ export class ZoneReplicasComponent {
 
   readonly primaryLabel = computed(() => this.providerLabel(this.zone().dnsProvider));
 
-  readonly availableProviders = computed<ReplicaProvider[]>(() => {
+  readonly availableProviders = computed<string[]>(() => {
     const primary = this.zone().dnsProvider;
     const used = new Set<string>(this.replicas().map((r) => r.dnsProvider));
-    return ALL_PROVIDERS.filter((p) => p !== primary && !used.has(p));
+    const connected = this.dnsZonesService.dnsCapableProviders().map(({ id }) => id);
+    return [...new Set([...Object.keys(BUILT_IN), ...connected])].filter(
+      (p) => p !== primary && !used.has(p),
+    );
   });
 
   readonly canAddMore = computed(() => this.availableProviders().length > 0);
 
-  private readonly effectiveSecondary = computed<ReplicaProvider | ''>(() => {
+  private readonly effectiveSecondary = computed<string>(() => {
     const chosen = this.newProvider();
     if (chosen) return chosen;
     const available = this.availableProviders();
@@ -153,7 +153,10 @@ export class ZoneReplicasComponent {
   });
 
   providerLabel(provider: string): string {
-    return PROVIDER_LABEL[provider as ReplicaProvider] ?? provider;
+    const connected = this.dnsZonesService.dnsCapableProviders();
+    return (
+      BUILT_IN[provider] ?? connected.find(({ id }) => id === provider)?.displayName ?? provider
+    );
   }
 
   statusOf(status: ReplicaStatus): { tone: StatusTone; label: string } {
@@ -207,7 +210,7 @@ export class ZoneReplicasComponent {
   }
 
   onProviderChange(event: Event): void {
-    this.newProvider.set((event.target as HTMLSelectElement).value as ReplicaProvider | '');
+    this.newProvider.set((event.target as HTMLSelectElement).value as string);
   }
 
   onZoneIdChange(event: Event): void {

@@ -1,6 +1,6 @@
 import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ObjectStorageKeyFormDto } from '../../../core/api';
+import { DnsKeyFormDto, ObjectStorageKeyFormDto } from '../../../core/api';
 import { FlField } from '../../../ui/patterns/field';
 import { FlSegmented } from '../../../ui/patterns/filter-bar';
 import { FlPanel } from '../../../ui/patterns/panel';
@@ -11,11 +11,15 @@ import { ProviderGuide } from './provider-guide';
 import type { CredentialFieldDefinition } from './provider-presentation';
 import { placesOf } from './provider-use-keys';
 
-/** Makes the key for backups at the provider, one page of its console at a time. */
+/** The places are asked only where there are some. */
+export type GuidedKeyForm = DnsKeyFormDto &
+  Partial<Pick<ObjectStorageKeyFormDto, 'regions' | 'defaultRegion'>>;
+
+/** Makes a key for one use at the provider, one page of its console at a time. */
 @Component({
-  selector: 'app-provider-storage-key-guide',
+  selector: 'app-provider-use-key-guide',
   imports: [ReactiveFormsModule, FlButton, FlField, FlPanel, FlSegmented, ProviderGuide],
-  host: { class: 'fl-stack', 'data-testid': 'storage-key-guide' },
+  host: { class: 'fl-stack', '[attr.data-testid]': "use() + '-key-guide'" },
   template: `
     <fl-panel [title]="'Connect ' + asked().name">
       <button
@@ -32,20 +36,22 @@ import { placesOf } from './provider-use-keys';
         @if (guide().needs; as needs) {
           <p class="text-fl-body-sm text-fl-ink-muted">{{ needs }}</p>
         }
-        <fl-field
-          class="lg:max-w-lg"
-          label="Where backups are kept"
-          for="storage-region"
-          [hint]="aboutPlace()"
-        >
-          <span class="fl-select-wrap">
-            <select class="fl-select" id="storage-region" formControlName="region">
-              @for (place of places(); track place.value) {
-                <option [value]="place.value">{{ place.label }}</option>
-              }
-            </select>
-          </span>
-        </fl-field>
+        @if (places().length) {
+          <fl-field
+            class="lg:max-w-lg"
+            label="Where backups are kept"
+            for="storage-region"
+            [hint]="aboutPlace()"
+          >
+            <span class="fl-select-wrap">
+              <select class="fl-select" id="storage-region" formControlName="region">
+                @for (place of places(); track place.value) {
+                  <option [value]="place.value">{{ place.label }}</option>
+                }
+              </select>
+            </span>
+          </fl-field>
+        }
         @if (guide().command) {
           <fl-segmented
             class="self-start"
@@ -81,10 +87,11 @@ import { placesOf } from './provider-use-keys';
     }
   `,
 })
-export class ProviderStorageKeyGuide implements OnInit {
+export class ProviderUseKeyGuide implements OnInit {
   private readonly fb = inject(FormBuilder);
 
-  readonly asked = input.required<ObjectStorageKeyFormDto>();
+  readonly use = input.required<'storage' | 'dns'>();
+  readonly asked = input.required<GuidedKeyForm>();
   readonly providerName = input.required<string>();
   readonly saving = input(false);
   readonly waiting = input(false);
@@ -102,7 +109,10 @@ export class ProviderStorageKeyGuide implements OnInit {
     this.asked().fields.map((field) => ({ ...field, providerLabel: field.label })),
   );
   protected readonly minutes = computed(() => Math.ceil((this.asked().settlesInSeconds ?? 0) / 60));
-  protected readonly places = computed(() => placesOf(this.asked()));
+  protected readonly places = computed(() => {
+    const { regions = [], defaultRegion = '' } = this.asked();
+    return placesOf({ regions, defaultRegion });
+  });
   protected form: FormGroup = this.fb.group({});
 
   ngOnInit(): void {
@@ -111,13 +121,13 @@ export class ProviderStorageKeyGuide implements OnInit {
       ...Object.fromEntries(
         fields.map((field) => [field.key, ['', field.required ? Validators.required : []]]),
       ),
-      region: [defaultRegion],
+      ...(defaultRegion ? { region: [defaultRegion] } : {}),
     });
     if (this.guide().command) this.way.set('command');
   }
 
   protected aboutPlace(): string {
-    const { regions } = this.asked();
+    const { regions = [] } = this.asked();
     const chosen = regions.find(({ id }) => id === this.form.value.region);
     return [
       chosen?.price ? `Region ${chosen.id}. List price before tax, traffic is charged apart.` : '',

@@ -9,6 +9,7 @@ import { CreateDnsZoneDto } from '../../core/api/model/createDnsZoneDto';
 import { ProviderConfigurationDto } from '../../core/api/model/providerConfigurationDto';
 import { DnsZoneDelegationDto } from '../../core/api/model/dnsZoneDelegationDto';
 import { ProviderZone } from '../model/dns.models';
+import { ProviderUseKeysService } from './provider-use-keys.service';
 
 export interface DnsCapableProvider {
   id: string;
@@ -27,6 +28,7 @@ export class DnsZonesService {
   private readonly clusterDnsApi = inject(ClusterDNSZoneService);
   private readonly clustersApi = inject(InfrastructureClustersService);
   private readonly providerManagementApi = inject(ProviderManagementService);
+  private readonly useKeys = inject(ProviderUseKeysService);
 
   private readonly zonesData = signal<DnsZoneResponseDto[]>([]);
   private readonly providersData = signal<string[]>([]);
@@ -66,39 +68,41 @@ export class DnsZonesService {
     }
   }
 
-  /** Loads active configured providers that support DNS zones via capabilities check. */
+  /** Providers whose domains Flui can use: the account is connected, or a key for DNS alone. */
   async loadDnsCapableProviders(): Promise<void> {
     try {
-      const configurations = await firstValueFrom(
-        this.providerManagementApi.managementControllerGetUserProviderConfigurations(),
-      );
-      const activeConfigs = configurations.filter(
-        (c) => c.status === ProviderConfigurationDto.StatusEnum.Active,
-      );
-
-      const definitions = await Promise.allSettled(
-        activeConfigs.map((c) =>
-          firstValueFrom(
-            this.providerManagementApi.managementControllerGetProvider(c.provider as any),
-          ),
+      const [definitions, configurations] = await Promise.all([
+        firstValueFrom(this.providerManagementApi.managementControllerGetAvailableProviders()),
+        firstValueFrom(
+          this.providerManagementApi.managementControllerGetUserProviderConfigurations(),
         ),
+      ]);
+      const active = new Set<string>(
+        configurations
+          .filter((c) => c.status === ProviderConfigurationDto.StatusEnum.Active)
+          .map((c) => c.provider),
       );
-
-      const capable: DnsCapableProvider[] = [];
-      definitions.forEach((result) => {
-        if (result.status === 'fulfilled' && result.value?.capabilities?.features?.dnsZones) {
-          capable.push({
-            id: result.value.id,
-            displayName: result.value.displayName,
-            dnsZoneDelegation: result.value.dnsZoneDelegation,
-          });
-        }
-      });
-
-      this.dnsCapableProvidersData.set(capable);
+      const usable = await Promise.all(
+        definitions
+          .filter(({ capabilities }) => capabilities?.features?.dnsZones)
+          .map(async ({ id, displayName, dnsZoneDelegation }) =>
+            (await this.opensDomains(id, active.has(id)))
+              ? [{ id, displayName, dnsZoneDelegation }]
+              : [],
+          ),
+      );
+      this.dnsCapableProvidersData.set(usable.flat());
     } catch (err: unknown) {
       this.errorData.set(this.extractErrorMessage(err, 'Failed to load DNS-capable providers'));
     }
+  }
+
+  /** An account is enough, except where the provider wants a key for DNS alone. */
+  private opensDomains(provider: string, account: boolean): Promise<boolean> {
+    return firstValueFrom(this.useKeys.dns(provider)).then(
+      ({ connected, required }) => connected || (account && !required),
+      () => account,
+    );
   }
 
   async loadProviderZones(provider: string): Promise<void> {
@@ -113,7 +117,7 @@ export class DnsZonesService {
   /** Reads the zones of one provider account without touching the shared state. Throws on failure. */
   async fetchProviderZones(provider: string): Promise<ProviderZone[]> {
     const result = await firstValueFrom(
-      this.apiService.dnsZoneControllerListProviderZones(provider as 'hetzner' | 'none'),
+      this.apiService.dnsZoneControllerListProviderZones(provider),
     );
     let raw: unknown[];
     if (Array.isArray(result)) raw = result;

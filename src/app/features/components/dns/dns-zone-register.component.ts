@@ -119,7 +119,7 @@ export class DnsZoneRegisterComponent implements OnInit {
     const dto: CreateDnsZoneDto = {
       providerZoneId: this.selectedZoneId(),
       zoneName,
-      dnsProvider: provider as CreateDnsZoneDto.DnsProviderEnum,
+      dnsProvider: provider,
       ...(description ? { description } : {}),
     };
 

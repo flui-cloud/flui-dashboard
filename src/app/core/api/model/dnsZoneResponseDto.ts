@@ -14,7 +14,14 @@ export interface DnsZoneResponseDto {
     id: string;
     providerZoneId: string;
     zoneName: string;
-    dnsProvider: DnsZoneResponseDto.DnsProviderEnum;
+    /**
+     * Who keeps the domain, as `GET /dns/zones/providers/list` lists them
+     */
+    dnsProvider: string;
+    /**
+     * Whether one certificate can cover every name under this domain. When it cannot, each application gets its own.
+     */
+    wildcardCertificates: boolean;
     description?: string;
     /**
      * TTL applied to records Flui writes into this zone (seconds).
@@ -27,13 +34,4 @@ export interface DnsZoneResponseDto {
     createdAt: string;
     updatedAt: string;
 }
-export namespace DnsZoneResponseDto {
-    export const DnsProviderEnum = {
-        Hetzner: 'hetzner',
-        Scaleway: 'scaleway',
-        None: 'none'
-    } as const;
-    export type DnsProviderEnum = typeof DnsProviderEnum[keyof typeof DnsProviderEnum];
-}
-
 

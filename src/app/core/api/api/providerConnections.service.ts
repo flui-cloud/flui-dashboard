@@ -23,6 +23,8 @@ import { ConnectObjectStorageKeyDto } from '../model/connectObjectStorageKeyDto'
 // @ts-ignore
 import { DnsKeyChangeDto } from '../model/dnsKeyChangeDto';
 // @ts-ignore
+import { DnsKeyFormDto } from '../model/dnsKeyFormDto';
+// @ts-ignore
 import { DnsKeyStatusDto } from '../model/dnsKeyStatusDto';
 // @ts-ignore
 import { ObjectStorageKeyFormDto } from '../model/objectStorageKeyFormDto';
@@ -57,10 +59,10 @@ export class ProviderConnectionsService extends BaseService {
      * @param reportProgress flag to report request and response progress.
      * @param options additional options
      */
-    public dnsKeyControllerConnect(provider: 'hetzner' | 'scaleway', connectDnsKeyDto: ConnectDnsKeyDto, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<DnsKeyChangeDto>;
-    public dnsKeyControllerConnect(provider: 'hetzner' | 'scaleway', connectDnsKeyDto: ConnectDnsKeyDto, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<DnsKeyChangeDto>>;
-    public dnsKeyControllerConnect(provider: 'hetzner' | 'scaleway', connectDnsKeyDto: ConnectDnsKeyDto, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<DnsKeyChangeDto>>;
-    public dnsKeyControllerConnect(provider: 'hetzner' | 'scaleway', connectDnsKeyDto: ConnectDnsKeyDto, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+    public dnsKeyControllerConnect(provider: string, connectDnsKeyDto: ConnectDnsKeyDto, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<DnsKeyChangeDto>;
+    public dnsKeyControllerConnect(provider: string, connectDnsKeyDto: ConnectDnsKeyDto, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<DnsKeyChangeDto>>;
+    public dnsKeyControllerConnect(provider: string, connectDnsKeyDto: ConnectDnsKeyDto, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<DnsKeyChangeDto>>;
+    public dnsKeyControllerConnect(provider: string, connectDnsKeyDto: ConnectDnsKeyDto, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
         if (provider === null || provider === undefined) {
             throw new Error('Required parameter provider was null or undefined when calling dnsKeyControllerConnect.');
         }
@@ -122,6 +124,65 @@ export class ProviderConnectionsService extends BaseService {
     }
 
     /**
+     * What to fill in to connect a key made for DNS
+     * @endpoint get /api/v1/management/providers/{provider}/dns-key/form
+     * @param provider 
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public dnsKeyControllerForm(provider: string, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<DnsKeyFormDto>;
+    public dnsKeyControllerForm(provider: string, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<DnsKeyFormDto>>;
+    public dnsKeyControllerForm(provider: string, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<DnsKeyFormDto>>;
+    public dnsKeyControllerForm(provider: string, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        if (provider === null || provider === undefined) {
+            throw new Error('Required parameter provider was null or undefined when calling dnsKeyControllerForm.');
+        }
+
+        let localVarHeaders = this.defaultHeaders;
+
+        // authentication (bearer) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('bearer', 'Authorization', localVarHeaders, 'Bearer ');
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/api/v1/management/providers/${this.configuration.encodeParam({name: "provider", value: provider, in: "path", style: "simple", explode: false, dataType: "string", dataFormat: undefined})}/dns-key/form`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<DnsKeyFormDto>('get', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
      * Remove the DNS key and go back to the account key
      * @endpoint delete /api/v1/management/providers/{provider}/dns-key
      * @param provider 
@@ -129,10 +190,10 @@ export class ProviderConnectionsService extends BaseService {
      * @param reportProgress flag to report request and response progress.
      * @param options additional options
      */
-    public dnsKeyControllerRemove(provider: 'hetzner' | 'scaleway', observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<DnsKeyChangeDto>;
-    public dnsKeyControllerRemove(provider: 'hetzner' | 'scaleway', observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<DnsKeyChangeDto>>;
-    public dnsKeyControllerRemove(provider: 'hetzner' | 'scaleway', observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<DnsKeyChangeDto>>;
-    public dnsKeyControllerRemove(provider: 'hetzner' | 'scaleway', observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+    public dnsKeyControllerRemove(provider: string, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<DnsKeyChangeDto>;
+    public dnsKeyControllerRemove(provider: string, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<DnsKeyChangeDto>>;
+    public dnsKeyControllerRemove(provider: string, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<DnsKeyChangeDto>>;
+    public dnsKeyControllerRemove(provider: string, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
         if (provider === null || provider === undefined) {
             throw new Error('Required parameter provider was null or undefined when calling dnsKeyControllerRemove.');
         }
@@ -188,10 +249,10 @@ export class ProviderConnectionsService extends BaseService {
      * @param reportProgress flag to report request and response progress.
      * @param options additional options
      */
-    public dnsKeyControllerStatus(provider: 'hetzner' | 'scaleway', observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<DnsKeyStatusDto>;
-    public dnsKeyControllerStatus(provider: 'hetzner' | 'scaleway', observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<DnsKeyStatusDto>>;
-    public dnsKeyControllerStatus(provider: 'hetzner' | 'scaleway', observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<DnsKeyStatusDto>>;
-    public dnsKeyControllerStatus(provider: 'hetzner' | 'scaleway', observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+    public dnsKeyControllerStatus(provider: string, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<DnsKeyStatusDto>;
+    public dnsKeyControllerStatus(provider: string, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<DnsKeyStatusDto>>;
+    public dnsKeyControllerStatus(provider: string, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<DnsKeyStatusDto>>;
+    public dnsKeyControllerStatus(provider: string, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
         if (provider === null || provider === undefined) {
             throw new Error('Required parameter provider was null or undefined when calling dnsKeyControllerStatus.');
         }

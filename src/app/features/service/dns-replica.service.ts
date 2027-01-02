@@ -3,15 +3,12 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { AppConfigService } from '../../core/services/app-config.service';
 
-export type ReplicaProvider = 'hetzner' | 'scaleway';
-export type ReplicaProviderOrNone = ReplicaProvider | 'none';
-
 export type ReplicaStatus = 'pending' | 'populating' | 'active' | 'degraded' | 'disabled';
 
 export interface DnsReplica {
   id: string;
   dnsZoneId: string;
-  dnsProvider: ReplicaProviderOrNone;
+  dnsProvider: string;
   providerZoneId: string;
   status: ReplicaStatus;
   lastReconciledAt?: string | null;
@@ -24,7 +21,7 @@ export interface DnsZone {
   id: string;
   providerZoneId: string;
   zoneName: string;
-  dnsProvider: ReplicaProviderOrNone;
+  dnsProvider: string;
   description?: string;
   recordTtlSeconds: number;
   replicas: DnsReplica[];
@@ -50,7 +47,7 @@ export interface ReplicaDiffReport {
 }
 
 export interface RegisterReplicaInput {
-  dnsProvider: ReplicaProvider;
+  dnsProvider: string;
   providerZoneId?: string;
 }
 

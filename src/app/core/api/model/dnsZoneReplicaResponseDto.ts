@@ -12,7 +12,10 @@
 export interface DnsZoneReplicaResponseDto { 
     id: string;
     dnsZoneId: string;
-    dnsProvider: DnsZoneReplicaResponseDto.DnsProviderEnum;
+    /**
+     * Who keeps the domain, as `GET /dns/zones/providers/list` lists them
+     */
+    dnsProvider: string;
     providerZoneId: string;
     status: DnsZoneReplicaResponseDto.StatusEnum;
     lastReconciledAt?: string | null;
@@ -21,12 +24,6 @@ export interface DnsZoneReplicaResponseDto {
     updatedAt: string;
 }
 export namespace DnsZoneReplicaResponseDto {
-    export const DnsProviderEnum = {
-        Hetzner: 'hetzner',
-        Scaleway: 'scaleway',
-        None: 'none'
-    } as const;
-    export type DnsProviderEnum = typeof DnsProviderEnum[keyof typeof DnsProviderEnum];
     export const StatusEnum = {
         Pending: 'pending',
         Populating: 'populating',

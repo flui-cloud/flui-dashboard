@@ -485,7 +485,7 @@ export class DnsSetupWizardService {
     if (!option) return false;
     if (option.registeredId) {
       this.selectedZoneId.set(option.registeredId);
-      return true;
+      return this.certificateFits(option.registeredId);
     }
 
     this.registeringZone.set(true);
@@ -493,7 +493,7 @@ export class DnsSetupWizardService {
     const dto: CreateDnsZoneDto = {
       providerZoneId: option.providerZoneId ?? undefined,
       zoneName: option.zoneName,
-      dnsProvider: option.provider as CreateDnsZoneDto.DnsProviderEnum,
+      dnsProvider: option.provider,
     };
     const result = await this.dnsZonesService.registerZone(dto);
     this.registeringZone.set(false);
@@ -508,7 +508,17 @@ export class DnsSetupWizardService {
     );
     this.selectedZoneKey.set(key);
     this.selectedZoneId.set(result.id);
-    return true;
+    return this.certificateFits(result.id);
+  }
+
+  /** One certificate for every name is not possible wherever a domain can be kept. */
+  private certificateFits(zoneId: string): boolean {
+    const zone = this.dnsZonesService.zones().find(({ id }) => id === zoneId);
+    if (this.certMode() === 'direct' || zone?.wildcardCertificates !== false) return true;
+    this.zoneError.set(
+      `One certificate for everything is not available yet for ${zone.zoneName}, because of where the domain is kept. Go back and choose one certificate per app.`,
+    );
+    return false;
   }
 
   // ── Step 2b (wildcard only): System app names ───────────────────────

@@ -374,6 +374,8 @@ export * from './distributionNodeDto';
 export * from './distributionTotalsDto';
 export * from './dnsKeyChangeDto';
 export * from './dnsKeyClusterDto';
+export * from './dnsKeyFieldDto';
+export * from './dnsKeyFormDto';
 export * from './dnsKeyStatusDto';
 export * from './dnsLookupResponseDto';
 export * from './dnsZoneDelegationDto';

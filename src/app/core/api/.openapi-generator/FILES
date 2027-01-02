@@ -474,6 +474,8 @@ model/distributionNodeDto.ts
 model/distributionTotalsDto.ts
 model/dnsKeyChangeDto.ts
 model/dnsKeyClusterDto.ts
+model/dnsKeyFieldDto.ts
+model/dnsKeyFormDto.ts
 model/dnsKeyStatusDto.ts
 model/dnsLookupResponseDto.ts
 model/dnsZoneDelegationDto.ts

@@ -1,6 +1,6 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { DnsKeyChangeDto, DnsKeyClusterDto } from '../../../core/api';
+import { DnsKeyChangeDto, DnsKeyClusterDto, DnsKeyFormDto } from '../../../core/api';
 import { ConfirmService } from '../../../ui/overlays/confirm';
 import { FlAlert } from '../../../ui/patterns/alert';
 import { FlPanel } from '../../../ui/patterns/panel';
@@ -8,20 +8,18 @@ import { FlErrorState, FlLoadingState } from '../../../ui/patterns/states';
 import { FlTable } from '../../../ui/patterns/table';
 import { FlButton } from '../../../ui/primitives/button';
 import { FlStatus, StatusTone } from '../../../ui/primitives/status';
-import {
-  DnsKeyProvider,
-  ProviderUseKeysService,
-  UseKeyValues,
-} from '../../service/provider-use-keys.service';
+import { ProviderUseKeysService, UseKeyValues } from '../../service/provider-use-keys.service';
 import { ProviderUseKeyForm } from './provider-use-key-form';
-import { dnsKeyFields, hasNoSuchKey, useKeyErrorText, wordsForAPerson } from './provider-use-keys';
+import { ProviderUseKeyGuide } from './provider-use-key-guide';
+import { hasNoSuchKey, useKeyErrorText, wordsForAPerson } from './provider-use-keys';
 
-const INTRO: Record<DnsKeyProvider, string> = {
+const INTRO: Record<string, string> = {
   hetzner:
     'An API token with read and write access, made in the project that holds your DNS zones. A token reaches one whole project, so keep the zones in a project of their own.',
   scaleway:
     'A key with the DomainsDNSFullAccess permission on the project that holds your DNS zones.',
 };
+const ANY_INTRO = 'A key that only changes the records of your domains.';
 
 const ON_CLUSTER: Record<DnsKeyClusterDto['state'], { tone: StatusTone; label: string }> = {
   updated: { tone: 'success', label: 'Uses the new key' },
@@ -41,8 +39,13 @@ const ON_CLUSTER: Record<DnsKeyClusterDto['state'], { tone: StatusTone; label: s
     FlStatus,
     FlTable,
     ProviderUseKeyForm,
+    ProviderUseKeyGuide,
   ],
-  host: { class: 'fl-stack' },
+  host: {
+    class: 'fl-stack',
+    '[hidden]': 'absent()',
+    '[class.col-span-full]': '!!guided()',
+  },
   template: `
     @if (!absent()) {
       <fl-panel title="Key for DNS" data-testid="dns-key">
@@ -116,7 +119,12 @@ const ON_CLUSTER: Record<DnsKeyClusterDto['state'], { tone: StatusTone; label: s
             @if (removeError()) {
               <fl-alert tone="error" title="The key was not removed">{{ removeError() }}</fl-alert>
             }
-            @if (asking()) {
+            @if (askError()) {
+              <fl-alert tone="error" title="The key could not be asked for">{{
+                askError()
+              }}</fl-alert>
+            }
+            @if (asking() && form() && !form()?.guide) {
               <app-provider-use-key-form
                 use="dns"
                 [intro]="intro()"
@@ -134,6 +142,17 @@ const ON_CLUSTER: Record<DnsKeyClusterDto['state'], { tone: StatusTone; label: s
           <fl-loading-state [rows]="2" />
         }
       </fl-panel>
+      @if (guided(); as asked) {
+        <app-provider-use-key-guide
+          use="dns"
+          [asked]="asked"
+          [providerName]="providerName()"
+          [saving]="saving()"
+          [error]="saveError()"
+          (submitted)="connect($event)"
+          (cancelled)="asking.set(false)"
+        />
+      }
     }
   `,
 })
@@ -141,7 +160,8 @@ export class ProviderDnsKeyPanel {
   private readonly keys = inject(ProviderUseKeysService);
   private readonly confirm = inject(ConfirmService);
 
-  readonly provider = input.required<DnsKeyProvider>();
+  readonly provider = input.required<string>();
+  readonly providerName = input.required<string>();
   readonly canChange = input(false);
   /** Changes when the account key does: the copies in use may have followed it. */
   readonly accountKeyVersion = input(0);
@@ -156,8 +176,14 @@ export class ProviderDnsKeyPanel {
   protected readonly removeError = signal('');
   protected readonly onCluster = ON_CLUSTER;
 
-  protected readonly fields = computed(() => dnsKeyFields(this.provider()));
-  protected readonly intro = computed(() => INTRO[this.provider()]);
+  protected readonly form = signal<DnsKeyFormDto | null>(null);
+  protected readonly askError = signal('');
+  protected readonly fields = computed(() => this.form()?.fields ?? []);
+  protected readonly guided = computed(() => {
+    const form = this.form();
+    return this.asking() && form?.guide ? form : null;
+  });
+  protected readonly intro = computed(() => INTRO[this.provider()] ?? ANY_INTRO);
   protected readonly said = computed(() => wordsForAPerson(this.status()?.warning));
   protected readonly needsAttention = computed(() => {
     const s = this.status();
@@ -167,6 +193,7 @@ export class ProviderDnsKeyPanel {
     const source = this.status()?.source;
     if (source === 'dns') return { tone: 'success', label: 'Uses its own key' };
     if (source === 'account') return { tone: 'neutral', label: 'Uses the account key' };
+    if (this.status()?.required) return { tone: 'neutral', label: 'Needs a key of its own' };
     return { tone: 'neutral', label: 'No key connected' };
   });
 
@@ -178,7 +205,7 @@ export class ProviderDnsKeyPanel {
     });
   }
 
-  protected async load(provider: DnsKeyProvider): Promise<void> {
+  protected async load(provider: string): Promise<void> {
     this.failed.set(false);
     try {
       this.status.set(await firstValueFrom(this.keys.dns(provider)));
@@ -190,10 +217,16 @@ export class ProviderDnsKeyPanel {
     }
   }
 
-  protected ask(): void {
+  protected async ask(): Promise<void> {
     this.saveError.set('');
     this.removeError.set('');
-    this.asking.set(true);
+    this.askError.set('');
+    try {
+      this.form.set(await firstValueFrom(this.keys.dnsForm(this.provider())));
+      this.asking.set(true);
+    } catch (error) {
+      this.askError.set(useKeyErrorText(error));
+    }
   }
 
   protected async connect(values: UseKeyValues): Promise<void> {
@@ -213,7 +246,9 @@ export class ProviderDnsKeyPanel {
   protected async remove(): Promise<void> {
     const agreed = await this.confirm.confirm({
       title: 'Remove the key for DNS?',
-      body: 'DNS records and certificates go back to the key of the whole account, and a copy of it is kept on every cluster that serves your zones.',
+      body: this.status()?.required
+        ? 'Flui will no longer reach the domains kept there until another key is connected.'
+        : 'DNS records and certificates go back to the key of the whole account, and a copy of it is kept on every cluster that serves your zones.',
       confirmLabel: 'Remove key',
       destructive: true,
     });

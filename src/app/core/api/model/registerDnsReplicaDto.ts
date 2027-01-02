@@ -13,19 +13,10 @@ export interface RegisterDnsReplicaDto {
     /**
      * The provider that will host this redundancy replica of the zone. Must differ from the primary provider.
      */
-    dnsProvider: RegisterDnsReplicaDto.DnsProviderEnum;
+    dnsProvider: string;
     /**
-     * Provider zone identifier (Hetzner numeric zone id; Scaleway zone name). Omit to look it up by zone name in the provider account.
+     * Provider zone identifier (Hetzner: its number; any other: the zone name). Omit to look it up by zone name in the provider account.
      */
     providerZoneId?: string;
 }
-export namespace RegisterDnsReplicaDto {
-    export const DnsProviderEnum = {
-        Hetzner: 'hetzner',
-        Scaleway: 'scaleway',
-        None: 'none'
-    } as const;
-    export type DnsProviderEnum = typeof DnsProviderEnum[keyof typeof DnsProviderEnum];
-}
-
 

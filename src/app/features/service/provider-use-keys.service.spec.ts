@@ -1,19 +1,24 @@
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { ProviderConnectionsService } from '../../core/api';
-import { ProviderUseKeysService, takesDnsKey } from './provider-use-keys.service';
+import { ProviderUseKeysService } from './provider-use-keys.service';
 
 describe('the keys made for one use', () => {
   const connect = jasmine.createSpy('connect').and.returnValue(of({}));
+  const connectDns = jasmine.createSpy('connectDns').and.returnValue(of({}));
   let keys: ProviderUseKeysService;
 
   beforeEach(() => {
     connect.calls.reset();
+    connectDns.calls.reset();
     TestBed.configureTestingModule({
       providers: [
         {
           provide: ProviderConnectionsService,
-          useValue: { objectStorageKeyControllerConnect: connect },
+          useValue: {
+            objectStorageKeyControllerConnect: connect,
+            dnsKeyControllerConnect: connectDns,
+          },
         },
       ],
     });
@@ -35,7 +40,12 @@ describe('the keys made for one use', () => {
     expect(connect).toHaveBeenCalledOnceWith('acme', { accessKey: 'A', secretKey: 'S' });
   });
 
-  it('knows which providers take one for DNS', () => {
-    expect(['hetzner', 'scaleway', 'acme'].filter(takesDnsKey)).toEqual(['hetzner', 'scaleway']);
+  it('sends whatever the form for DNS asked', () => {
+    keys.connectDns('acme', { project: 'shop', token: 'T' }).subscribe();
+    expect(connectDns).toHaveBeenCalledOnceWith('acme', {
+      fields: { project: 'shop', token: 'T' },
+    });
+    keys.connectDns('hetzner', { apiKey: 'K' }).subscribe();
+    expect(connectDns).toHaveBeenCalledWith('hetzner', { apiKey: 'K', fields: { apiKey: 'K' } });
   });
 });

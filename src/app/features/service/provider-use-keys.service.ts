@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
   DnsKeyChangeDto,
+  DnsKeyFormDto,
   DnsKeyStatusDto,
   ObjectStorageKeyFormDto,
   ObjectStorageKeyStatusDto,
@@ -9,28 +10,30 @@ import {
   UpdateKeyDestinationsResultDto,
 } from '../../core/api';
 
-/** The providers that take a key made for DNS alone, beside the key of the whole account. */
-export type DnsKeyProvider = 'hetzner' | 'scaleway';
-
 export type UseKeyValues = Readonly<Record<string, string>>;
 
-export function takesDnsKey(provider: string): provider is DnsKeyProvider {
-  return provider === 'hetzner' || provider === 'scaleway';
-}
+/** An installation from before the forms reads these beside the others. */
+const NAMED_FIELDS = new Set(['apiKey', 'accessKey', 'secretKey']);
 
 @Injectable({ providedIn: 'root' })
 export class ProviderUseKeysService {
   private readonly api = inject(ProviderConnectionsService);
 
-  dns(provider: DnsKeyProvider): Observable<DnsKeyStatusDto> {
+  dns(provider: string): Observable<DnsKeyStatusDto> {
     return this.api.dnsKeyControllerStatus(provider);
   }
 
-  connectDns(provider: DnsKeyProvider, values: UseKeyValues): Observable<DnsKeyChangeDto> {
-    return this.api.dnsKeyControllerConnect(provider, values);
+  /** What to ask for, and how the key is made at the provider. */
+  dnsForm(provider: string): Observable<DnsKeyFormDto> {
+    return this.api.dnsKeyControllerForm(provider);
   }
 
-  removeDns(provider: DnsKeyProvider): Observable<DnsKeyChangeDto> {
+  connectDns(provider: string, fields: UseKeyValues): Observable<DnsKeyChangeDto> {
+    const named = Object.entries(fields).filter(([key]) => NAMED_FIELDS.has(key));
+    return this.api.dnsKeyControllerConnect(provider, { ...Object.fromEntries(named), fields });
+  }
+
+  removeDns(provider: string): Observable<DnsKeyChangeDto> {
     return this.api.dnsKeyControllerRemove(provider);
   }
 

@@ -81,4 +81,24 @@ describe('taking a DNS zone off a cluster', () => {
     await mount(false);
     expect(fixture.nativeElement.querySelector('[data-testid="zone-remove-confirm"]')).toBeNull();
   });
+
+  it('asks for one certificate only where the domain can have it', async () => {
+    await mount(true);
+    fixture.componentRef.setInput('assignments', []);
+    fixture.componentRef.setInput('availableZones', [
+      { id: 'z-1', zoneName: 'one.test', dnsProvider: 'hetzner', wildcardCertificates: true },
+      { id: 'z-2', zoneName: 'two.test', dnsProvider: 'acme', wildcardCertificates: false },
+    ]);
+    const sent: unknown[] = [];
+    fixture.componentInstance.assignZone.subscribe((dto) => sent.push(dto.wildcardCertificate));
+    const section = fixture.componentInstance as unknown as {
+      assignForm: { dnsZoneId: string; enableTls: boolean };
+      submitAssign(): void;
+    };
+    for (const dnsZoneId of ['z-1', 'z-2']) {
+      Object.assign(section.assignForm, { dnsZoneId, enableTls: true });
+      section.submitAssign();
+    }
+    expect(sent).toEqual([true, false]);
+  });
 });

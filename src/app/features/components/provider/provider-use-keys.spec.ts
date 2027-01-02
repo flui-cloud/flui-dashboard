@@ -5,6 +5,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Subject, of, throwError } from 'rxjs';
 import {
   DnsKeyChangeDto,
+  DnsKeyFormDto,
   ObjectStorageKeyFormDto,
   ObjectStorageKeyStatusDto,
 } from '../../../core/api';
@@ -52,6 +53,12 @@ const FORM: ObjectStorageKeyFormDto = {
     { id: 'nbg1', name: 'Nuremberg' },
   ],
   defaultRegion: 'nbg1',
+};
+
+const TOKEN_FORM: DnsKeyFormDto = {
+  provider: 'hetzner',
+  name: 'Hetzner',
+  fields: [{ key: 'apiKey', label: 'API token', hint: '', secret: true, required: true }],
 };
 
 const GUIDED = {
@@ -127,9 +134,7 @@ describe('a key made for one use', () => {
     fixture = TestBed.createComponent(panel);
     fixture.componentRef.setInput('provider', provider);
     fixture.componentRef.setInput('canChange', canChange);
-    if (panel === ProviderStorageKeyPanel) {
-      fixture.componentRef.setInput('providerName', 'Acme Cloud');
-    }
+    fixture.componentRef.setInput('providerName', 'Acme Cloud');
     fixture.detectChanges();
     await settle();
   }
@@ -137,6 +142,7 @@ describe('a key made for one use', () => {
   beforeEach(() => {
     api = jasmine.createSpyObj<ProviderUseKeysService>('keys', [
       'dns',
+      'dnsForm',
       'connectDns',
       'removeDns',
       'storage',
@@ -147,6 +153,7 @@ describe('a key made for one use', () => {
     api.storage.and.returnValue(of(storage()));
     api.storageForm.and.returnValue(of(FORM));
     api.dns.and.returnValue(of(dns()));
+    api.dnsForm.and.returnValue(of(TOKEN_FORM));
     confirm = jasmine.createSpy('confirm').and.resolveTo(true);
   });
 
@@ -445,16 +452,58 @@ describe('a key made for one use', () => {
   });
 
   describe('for DNS', () => {
-    it('asks Hetzner for a token and Scaleway for a pair', async () => {
+    it('asks for what the provider asks', async () => {
       await render(ProviderDnsKeyPanel, 'hetzner');
       await press('dns-key-connect');
       expect(host().querySelector('#dns-apiKey')).not.toBeNull();
       expect(host().querySelector('#dns-accessKey')).toBeNull();
-      fixture.destroy();
-      TestBed.resetTestingModule();
-      await render(ProviderDnsKeyPanel, 'scaleway');
+      expect(at('dns-key-guide')).toBeNull();
+    });
+
+    it('leads to the key where there are steps to make it, without asking for a place', async () => {
+      const { provider, name, fields, guide } = GUIDED;
+      api.dnsForm.and.returnValue(of({ provider, name, fields, guide, settlesInSeconds: 20 }));
+      api.connectDns.and.returnValue(of(dns({ connected: true, source: 'dns' })));
+      await render(ProviderDnsKeyPanel, 'acme');
       await press('dns-key-connect');
-      expect(host().querySelector('#dns-accessKey')).not.toBeNull();
+      expect(at('dns-key-guide')!.textContent).toContain('Connect Acme Boxes');
+      expect(host().querySelector('#storage-region')).toBeNull();
+      const printed = host().querySelector<HTMLTextAreaElement>('#guide-printed')!;
+      printed.value = 'id=KEY\nsecret=hidden';
+      printed.dispatchEvent(new Event('input'));
+      await settle();
+      await press('wizard-next');
+      expect(api.connectDns).toHaveBeenCalledOnceWith('acme', {
+        accessKey: 'KEY',
+        secretKey: 'hidden',
+      });
+      expect(at('dns-key-guide')).toBeNull();
+      expect(text()).toContain('Uses its own key');
+    });
+
+    it('says when the account alone opens no domains', async () => {
+      api.dns.and.returnValue(of(dns({ connected: false, source: null, required: true })));
+      await render(ProviderDnsKeyPanel, 'acme');
+      expect(text()).toContain('Needs a key of its own');
+    });
+
+    it('gives a value of several lines the room it needs', async () => {
+      const { provider, name, fields, guide } = GUIDED;
+      const long = fields.map((field) => ({ ...field, format: 'pem' as const }));
+      const { command: _, ...steps } = guide as { command?: object };
+      api.dnsForm.and.returnValue(of({ provider, name, fields: long, guide: steps }));
+      await render(ProviderDnsKeyPanel, 'acme');
+      await press('dns-key-connect');
+      for (let n = 0; n < 5 && !host().querySelector('textarea'); n++) await press('wizard-next');
+      expect(host().querySelector('textarea')).not.toBeNull();
+    });
+
+    it('says why the form could not be read, and asks for nothing', async () => {
+      api.dnsForm.and.returnValue(throwError(() => refusal(500)));
+      await render(ProviderDnsKeyPanel, 'acme');
+      await press('dns-key-connect');
+      expect(text()).toContain('The key could not be asked for');
+      expect(host().querySelector('form')).toBeNull();
     });
 
     it('says how the change went on each cluster', async () => {

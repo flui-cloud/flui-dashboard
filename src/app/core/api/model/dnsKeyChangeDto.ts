@@ -11,7 +11,7 @@ import { DnsKeyClusterDto } from './dnsKeyClusterDto';
 
 
 export interface DnsKeyChangeDto { 
-    provider: DnsKeyChangeDto.ProviderEnum;
+    provider: string;
     /**
      * Whether a key made for DNS is connected
      */
@@ -20,6 +20,10 @@ export interface DnsKeyChangeDto {
      * The key DNS records and certificates use
      */
     source: DnsKeyChangeDto.SourceEnum | null;
+    /**
+     * The key of the account does not open the domains here: nothing works without one made for DNS
+     */
+    required?: boolean;
     warning?: string;
     /**
      * Clusters whose copy of the key could not be renewed yet. Flui tries again every few minutes.
@@ -32,12 +36,6 @@ export interface DnsKeyChangeDto {
     note?: string;
 }
 export namespace DnsKeyChangeDto {
-    export const ProviderEnum = {
-        Hetzner: 'hetzner',
-        Scaleway: 'scaleway',
-        None: 'none'
-    } as const;
-    export type ProviderEnum = typeof ProviderEnum[keyof typeof ProviderEnum];
     export const SourceEnum = {
         Dns: 'dns',
         Account: 'account'
