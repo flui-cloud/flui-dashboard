@@ -91,6 +91,7 @@ describe('a key made for one use', () => {
 
   async function settle(): Promise<void> {
     await fixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve));
     fixture.detectChanges();
   }
 
@@ -356,6 +357,72 @@ describe('a key made for one use', () => {
       await press('wizard-next');
       expect(text()).toContain('It cannot write.');
       expect(printed.value).toContain('id=KEY');
+    });
+
+    describe('that the provider does not know yet', () => {
+      let later: (() => void)[];
+      const tooNew = () =>
+        new HttpErrorResponse({
+          status: 400,
+          error: { message: 'Not known.', code: 'STORAGE_KEY_NOT_ACCEPTED_YET' },
+        });
+
+      async function tenSecondsOn(): Promise<void> {
+        later.splice(0).forEach((next) => next());
+        await settle();
+      }
+
+      async function sendKey(): Promise<void> {
+        await press('storage-key-connect');
+        const printed = host().querySelector<HTMLTextAreaElement>('#guide-printed')!;
+        printed.value = 'id=KEY\nsecret=hidden';
+        printed.dispatchEvent(new Event('input'));
+        await settle();
+        await press('wizard-next');
+      }
+
+      beforeEach(async () => {
+        later = [];
+        const real = window.setTimeout.bind(window);
+        spyOn(window, 'setTimeout').and.callFake(((next: () => void, ms?: number) =>
+          ms === 10_000 ? later.push(next) : real(next, ms)) as typeof window.setTimeout);
+        api.storageForm.and.returnValue(of({ ...GUIDED, settlesInSeconds: 480 }));
+        api.connectStorage.and.returnValue(throwError(tooNew));
+        await render(ProviderStorageKeyPanel, 'acme');
+        await sendKey();
+      });
+
+      it('sends it again until it is taken', async () => {
+        expect(text()).toContain('has not accepted the key yet');
+        expect(text()).toContain('up to 8 minutes');
+        expect(text()).toContain('If the key is not new, cancel and check it.');
+        expect(text()).not.toContain('Not known.');
+        await tenSecondsOn();
+        expect(api.connectStorage).toHaveBeenCalledTimes(2);
+        api.connectStorage.and.returnValue(of(storage()));
+        await tenSecondsOn();
+        expect(at('storage-key-guide')).toBeNull();
+        expect(later).toEqual([]);
+      });
+
+      it('stops once the time is over, and says what was wrong', async () => {
+        const now = Date.now();
+        spyOn(Date, 'now').and.returnValue(now + 481_000);
+        await tenSecondsOn();
+        expect(text()).toContain('Not known.');
+        expect(later).toEqual([]);
+      });
+
+      it('does not send a cancelled key again, even with the form open once more', async () => {
+        [...host().querySelectorAll('button')]
+          .find((b) => b.textContent!.trim() === 'Cancel')!
+          .click();
+        await settle();
+        await press('storage-key-connect');
+        await tenSecondsOn();
+        expect(api.connectStorage).toHaveBeenCalledTimes(1);
+        expect(text()).not.toContain('has not accepted the key yet');
+      });
     });
 
     it('sends a key once while it is being tried', async () => {

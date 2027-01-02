@@ -23,7 +23,7 @@ import { placesOf } from './provider-use-keys';
         flButton="ghost"
         size="sm"
         type="button"
-        [disabled]="saving()"
+        [disabled]="saving() && !waiting()"
         (click)="cancelled.emit()"
       >
         Cancel
@@ -70,7 +70,13 @@ import { placesOf } from './provider-use-keys';
     />
     @if (saving()) {
       <p class="text-fl-body-sm text-fl-ink-muted" role="status">
-        Flui is trying the key. This can take a few minutes.
+        @if (waiting()) {
+          {{ providerName() }} has not accepted the key yet. A new one can take up to
+          {{ minutes() }} minutes: Flui keeps trying, leave this page open. If the key is not new,
+          cancel and check it.
+        } @else {
+          Flui is trying the key. This can take a few minutes.
+        }
       </p>
     }
   `,
@@ -81,6 +87,7 @@ export class ProviderStorageKeyGuide implements OnInit {
   readonly asked = input.required<ObjectStorageKeyFormDto>();
   readonly providerName = input.required<string>();
   readonly saving = input(false);
+  readonly waiting = input(false);
   readonly error = input('');
   readonly submitted = output<UseKeyValues>();
   readonly cancelled = output<void>();
@@ -94,6 +101,7 @@ export class ProviderStorageKeyGuide implements OnInit {
   protected readonly fields = computed<CredentialFieldDefinition[]>(() =>
     this.asked().fields.map((field) => ({ ...field, providerLabel: field.label })),
   );
+  protected readonly minutes = computed(() => Math.ceil((this.asked().settlesInSeconds ?? 0) / 60));
   protected readonly places = computed(() => placesOf(this.asked()));
   protected form: FormGroup = this.fb.group({});
 

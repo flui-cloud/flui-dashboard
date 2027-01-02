@@ -1,4 +1,13 @@
-import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  input,
+  signal,
+  untracked,
+} from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
   ObjectStorageKeyFormDto,
@@ -13,6 +22,7 @@ import { FlButton } from '../../../ui/primitives/button';
 import { FlStatus, StatusTone } from '../../../ui/primitives/status';
 import { ProviderUseKeysService, UseKeyValues } from '../../service/provider-use-keys.service';
 import { ProviderStorageKeyGuide } from './provider-storage-key-guide';
+import { untilAccepted } from './provider-storage-key-wait';
 import { ProviderUseKeyForm } from './provider-use-key-form';
 import {
   HELD_KEY,
@@ -167,7 +177,7 @@ const INTRO: Record<string, string> = {
                 [saving]="saving()"
                 [error]="saveError()"
                 (submitted)="connect($event)"
-                (cancelled)="asking.set(false)"
+                (cancelled)="cancel()"
               />
             }
           </div>
@@ -185,9 +195,10 @@ const INTRO: Record<string, string> = {
           [asked]="asked"
           [providerName]="providerName()"
           [saving]="saving()"
+          [waiting]="waiting()"
           [error]="saveError()"
           (submitted)="connect($event)"
-          (cancelled)="asking.set(false)"
+          (cancelled)="cancel()"
         />
       }
     }
@@ -208,6 +219,8 @@ export class ProviderStorageKeyPanel {
   protected readonly failed = signal(false);
   protected readonly asking = signal(false);
   protected readonly saving = signal(false);
+  /** The provider does not know the key yet, and Flui is asking again. */
+  protected readonly waiting = signal(false);
   protected readonly updating = signal(false);
   protected readonly saveError = signal('');
   protected readonly updateError = signal('');
@@ -254,7 +267,11 @@ export class ProviderStorageKeyPanel {
     return many ? `${countOf(many, 'destination')} updated.` : 'No destination was updated.';
   });
 
+  /** The key being connected: an earlier one, cancelled while it waited, is not sent again. */
+  private attempt = 0;
+
   constructor() {
+    inject(DestroyRef).onDestroy(() => this.attempt++);
     effect(() => {
       const provider = this.provider();
       this.accountKeyVersion();
@@ -287,17 +304,43 @@ export class ProviderStorageKeyPanel {
 
   protected async connect(values: UseKeyValues): Promise<void> {
     if (this.saving()) return;
+    const attempt = ++this.attempt;
+    const provider = this.provider();
     this.saving.set(true);
     this.saveError.set('');
     try {
-      this.status.set(await firstValueFrom(this.keys.connectStorage(this.provider(), values)));
+      const status = await untilAccepted(
+        () => firstValueFrom(this.keys.connectStorage(provider, values)),
+        {
+          seconds: this.form()?.settlesInSeconds ?? 0,
+          waiting: () => this.waiting.set(true),
+          stopped: () => attempt !== this.attempt,
+        },
+      );
+      if (!status) return;
+      if (attempt !== this.attempt) {
+        await this.load(this.provider());
+        return;
+      }
+      this.status.set(status);
       this.result.set(null);
       this.asking.set(false);
     } catch (error) {
-      this.saveError.set(useKeyErrorText(error));
+      if (attempt === this.attempt) this.saveError.set(useKeyErrorText(error));
     } finally {
-      this.saving.set(false);
+      if (attempt === this.attempt) this.settle();
     }
+  }
+
+  protected cancel(): void {
+    this.attempt++;
+    this.asking.set(false);
+    this.settle();
+  }
+
+  private settle(): void {
+    this.saving.set(false);
+    this.waiting.set(false);
   }
 
   protected async update(): Promise<void> {

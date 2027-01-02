@@ -18,6 +18,10 @@ export interface ObjectStorageKeyFormDto {
     regions: Array<ObjectStorageKeyRegionDto>;
     defaultRegion: string;
     /**
+     * Seconds the provider can take to accept a key just made. Until then connecting answers with the code STORAGE_KEY_NOT_ACCEPTED_YET: send the same key again.
+     */
+    settlesInSeconds?: number;
+    /**
      * The steps to make the key at the provider
      */
     guide?: object;
