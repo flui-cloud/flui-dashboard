@@ -9,6 +9,7 @@ import { DbConsoleService } from '../../service/db-console.service';
 import { MaskModeService } from '../../../core/services/mask-mode.service';
 import { CurrentSurfaceService } from '../../../core/services/current-surface.service';
 import { evaluateEndpointReadiness } from '../../model/endpoint-readiness';
+import { accessOf } from '../../model/app-access';
 import { buildOpenAppUrl } from '../../model/open-app-url';
 import { DbConnectionInfo } from '../../model/db-console.models';
 import { databaseEngineOf } from '../../model/db-engine';
@@ -23,6 +24,7 @@ import { FlPanel } from '../../../ui/patterns/panel';
 import { FlLoadingState } from '../../../ui/patterns/states';
 import { FlUsageBar } from '../../../ui/patterns/usage-bar';
 import { FlButton } from '../../../ui/primitives/button';
+import { UnfinishedInstall } from './unfinished-install';
 import { CatalogInstallStatusBadgeComponent } from './catalog-install-status-badge.component';
 import { CatalogInstallEndpoint } from './catalog-install-endpoint';
 import { CatalogInstallResources } from './catalog-install-resources';
@@ -58,6 +60,7 @@ const TERMINAL_STATES: Set<CatalogInstallResponseDto.StatusEnum> = new Set([
     CatalogInstallEndpoint,
     CatalogInstallResources,
     AppDbConnectCardComponent,
+    UnfinishedInstall,
   ],
   template: `
     @let inst = install();
@@ -84,7 +87,12 @@ const TERMINAL_STATES: Set<CatalogInstallResponseDto.StatusEnum> = new Set([
       } @else if (errorMessage()) {
         <fl-alert tone="error" title="Could not load the install">{{ errorMessage() }}</fl-alert>
       } @else if (inst) {
-        @if (inst.status === 'FAILED' && inst.errorMessage) {
+        <app-unfinished-install
+          [installId]="inst.id"
+          [status]="inst.status"
+          [canFinish]="!readOnly()"
+        />
+        @if (inst.status === 'FAILED' && inst.errorMessage && !inst.canResume) {
           <fl-alert tone="error" title="Install failed">{{ inst.errorMessage }}</fl-alert>
         }
 
@@ -199,6 +207,9 @@ export class CatalogInstallDetailComponent implements OnInit, OnDestroy {
 
   protected readonly components = signal<ApplicationResponseDto[]>([]);
   protected readonly primaryId = signal<string | undefined>(undefined);
+  protected readonly readOnly = computed(() =>
+    this.components().some((c) => accessOf(c)?.readOnly),
+  );
   private readonly componentsKey = signal<string | null>(null);
 
   private readonly id = toSignal(this.route.paramMap.pipe(map((p) => p.get('id'))), {

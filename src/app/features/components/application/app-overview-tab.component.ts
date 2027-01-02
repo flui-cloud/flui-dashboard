@@ -12,6 +12,7 @@ import { ApplicationMonitoringService } from '../../service/application-monitori
 import { AppVariablesService } from '../../service/app-variables.service';
 import { AppEndpointsService } from '../../service/app-endpoints.service';
 import { AppRevisionsService } from '../../service/app-revisions.service';
+import { UnfinishedInstall } from '../catalog/unfinished-install';
 import { ProblemBanner } from '../problems/problem-banner';
 import { hasPublicEndpoint, isBuildingBlock } from '../../model/app-exposure';
 import { ClientConnectionSectionComponent } from './client-connection-section.component';
@@ -37,6 +38,7 @@ import { DbImportCardComponent } from './db-import-card.component';
     AppOverviewProtection,
     AppOverviewConnect,
     ProblemBanner,
+    UnfinishedInstall,
     ClientConnectionSectionComponent,
     InternalServiceInfoComponent,
     AppLatestReleaseCardComponent,
@@ -93,6 +95,8 @@ export class AppOverviewTabComponent implements OnInit {
 
   readonly isDatabase = computed(() => !!databaseEngineOf(this.app()));
 
+  readonly readOnly = computed(() => !!accessOf(this.app())?.readOnly);
+
   readonly isPublicApp = computed(() => hasPublicEndpoint(this.app()));
 
   readonly internalServiceMode = computed<InternalServiceMode>(() =>
@@ -103,6 +107,12 @@ export class AppOverviewTabComponent implements OnInit {
     const app = this.app();
     return app ? recentEvents([app], [this.revisionsService.events()], 3) : [];
   });
+
+  /** Finishing the setup is what gives the app its address. */
+  protected reloadAddresses(): void {
+    const clusterId = this.app()?.clusterId;
+    if (clusterId) void this.endpointsService.loadEndpoints(clusterId);
+  }
 
   ngOnInit(): void {
     const app = this.app();

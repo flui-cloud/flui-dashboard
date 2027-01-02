@@ -249,6 +249,27 @@ export class CatalogService {
     }
   }
 
+  /** Goes on with an install that stopped short. Null once nobody is waiting for it any more. */
+  /** Null when nobody waits any more, or it could not be read. */
+  follow(id: string, waiting: () => boolean): Promise<CatalogInstallResponseDto | null> {
+    return this.pollInstall(id, undefined, () => {
+      if (!waiting()) throw new Error('left');
+    }).catch(() => null);
+  }
+
+  async resume(id: string, waiting: () => boolean): Promise<CatalogInstallResponseDto | null> {
+    try {
+      const queued = await firstValueFrom(this.api.catalogControllerResume(id));
+      this._currentInstall.set(queued);
+      return await this.pollInstall(id, queued.operationId, () => {
+        if (!waiting()) throw new Error('left');
+      });
+    } catch (err) {
+      if (!waiting()) return null;
+      throw new Error(this.extractError(err, 'The setup could not be finished.'), { cause: err });
+    }
+  }
+
   /** `services` holds the removal to the databases a person was shown. */
   async uninstall(id: string, services?: string): Promise<CatalogUninstallResponseDto | null> {
     try {

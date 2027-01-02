@@ -7,6 +7,7 @@
  * https://openapi-generator.tech
  * Do not edit the class manually.
  */
+import { UnfinishedInstallDto } from './unfinishedInstallDto';
 
 
 export interface CatalogInstallResponseDto { 
@@ -44,6 +45,14 @@ export interface CatalogInstallResponseDto {
      */
     connectedSlug?: string;
     errorMessage?: string;
+    /**
+     * True for a FAILED install that can go on from where it stopped: its applications are there, and `POST /catalog/installs/:id/resume` finishes what is missing. Flui does it by itself once they are all running, three times at most.
+     */
+    canResume: boolean;
+    /**
+     * What an install that stopped short was doing.
+     */
+    unfinished?: UnfinishedInstallDto | null;
     createdAt: string;
     updatedAt: string;
 }

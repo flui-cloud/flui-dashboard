@@ -73,6 +73,7 @@ api/maintenanceWindows.service.ts
 api/mcp.service.ts
 api/me.service.ts
 api/messagingConsole.service.ts
+api/modelAccess.service.ts
 api/objectStoreConsole.service.ts
 api/objectStoreShare.service.ts
 api/observability.service.ts
@@ -112,6 +113,7 @@ model/accessDeltaPrincipalDto.ts
 model/accessDeltaSectionDto.ts
 model/accessPreviewBindingDto.ts
 model/accessPreviewDto.ts
+model/accessVariablesDto.ts
 model/accountDoneDto.ts
 model/accountFactorDto.ts
 model/accountLimitsDto.ts
@@ -324,6 +326,7 @@ model/clusterLeftoversDto.ts
 model/clusterMaintenanceDto.ts
 model/clusterMetricsHistoryResponseDto.ts
 model/clusterMetricsResponseDto.ts
+model/clusterModelsDto.ts
 model/clusterNodeDto.ts
 model/clusterPowerOperationResponseDto.ts
 model/clusterResponseDto.ts
@@ -547,6 +550,7 @@ model/giveBackAlarmDto.ts
 model/giveBackDto.ts
 model/giveBackItemDto.ts
 model/giveBackReasonDto.ts
+model/giveModelsDto.ts
 model/healthCheckConfigDto.ts
 model/healthHistoryPointDto.ts
 model/healthStatusDto.ts
@@ -665,8 +669,11 @@ model/messagingCreateStreamDto.ts
 model/messagingPeekDto.ts
 model/messagingPublishDto.ts
 model/metricsDataPointDto.ts
+model/modelAccessDto.ts
 model/modelOfferDto.ts
 model/models.ts
+model/modelSourceDto.ts
+model/modelUseDto.ts
 model/monthToDateDto.ts
 model/nameAvailabilityResponseDto.ts
 model/nameServersChoiceDto.ts
@@ -837,6 +844,7 @@ model/removedServiceDto.ts
 model/renderDto.ts
 model/renderNoteDto.ts
 model/renderedUnitDto.ts
+model/renewedKeyDto.ts
 model/repairBuildReportingDto.ts
 model/replicaCpuMetricsDto.ts
 model/replicaInfoDto.ts
@@ -1064,6 +1072,7 @@ model/triggerBuildDto.ts
 model/triggerBuildResponseDto.ts
 model/triggerScheduledJobResponseDto.ts
 model/triggerStandaloneBuildDto.ts
+model/unfinishedInstallDto.ts
 model/unitBuildDto.ts
 model/unitEnvVarDto.ts
 model/unitFactNumberDto.ts
@@ -1086,6 +1095,7 @@ model/updateCredentialsExpiryDto.ts
 model/updateFirewallRulesDto.ts
 model/updateGhcrPatExpiryDto.ts
 model/updateIdentityRoleDto.ts
+model/updateInferenceConnectionDto.ts
 model/updateKeyDestinationsResultDto.ts
 model/updateMeDto.ts
 model/updateNodeMetadataDto.ts

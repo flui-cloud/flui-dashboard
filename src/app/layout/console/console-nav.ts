@@ -99,6 +99,8 @@ export class ConsoleNav {
   private shows(entry: NavEntry): boolean {
     if (entry.onlyWithSystemApps && !this.systemApps.shown()) return false;
     if (entry.reads && !this.sandbox.allows('GET', entry.reads)) return false;
+    if (entry.permission && !this.perms.isAdmin() && !this.perms.can(entry.permission))
+      return false;
     if (!entry.section) return true;
     if (!this.perms.hasSection(entry.section)) return false;
     return !entry.fullAccessOnly || !this.perms.isSectionReadOnly(entry.section);

@@ -167,6 +167,16 @@ describe('applications list rows', () => {
     expect(row.memory).toBeNull();
   });
 
+  it('asks for attention when the setup of a running app stopped short', () => {
+    const row = buildListRow(
+      group({ setupUnfinished: true }),
+      ctx({ usage: new Map([['a1', metrics('a1', 1, 1, 1, 1)]]) }),
+    );
+    expect(row.attention).toBe(true);
+    expect(row.tone).toBe('warn');
+    expect(row.subtitle.text).toBe('Setup is not finished');
+  });
+
   it('asks for attention when a running app is short of replicas', () => {
     const row = buildListRow(group(), ctx({ usage: new Map([['a1', metrics('a1', 1, 2, 1, 1)]]) }));
     expect(row.attention).toBeTrue();

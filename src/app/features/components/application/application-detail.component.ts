@@ -294,6 +294,9 @@ export class ApplicationDetailComponent implements OnDestroy {
         { label: 'Sign-in', route: 'identity', icon: 'lucideKeyRound' },
         { label: 'Messaging', route: 'messaging', icon: 'lucideMessagesSquare' },
       );
+      if (!this.sandbox.guest()) {
+        baseTabs.push({ label: 'Models', route: 'models', icon: 'lucideCpu' });
+      }
     }
     return baseTabs.filter((t) => opensTab(app, t.route));
   });

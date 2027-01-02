@@ -72,6 +72,8 @@ export interface AppGroupView {
   url?: string;
   catalogSlug?: string;
   catalogInstallId?: string;
+  /** Its install from the catalog stopped short: it may run, and a step of its setup is missing. */
+  setupUnfinished?: boolean;
   primaryComponentId?: string;
   projectId?: string | null;
   createdAt: string;

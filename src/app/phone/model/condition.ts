@@ -24,6 +24,7 @@ const WORDS: Record<Condition, string> = {
   stopped: 'Stopped',
 };
 
+const UNFINISHED = 'Setup not finished';
 const WAITS = 'Waiting for a server with room';
 
 const WARNS: ReadonlySet<Condition> = new Set(['slow', 'unwell']);
@@ -80,12 +81,14 @@ function conditionOf(
     return 'moving';
   }
   if ((own === 'well' || own === 'moving') && problem?.severity === 'critical') return 'unwell';
+  if (own === 'well' && group.setupUnfinished) return 'unwell';
   return own === 'well' && slowness ? 'slow' : own;
 }
 
 function wordOf(group: AppGroupView, condition: Condition, problem: Problem | null): string {
   if ((condition === 'down' || condition === 'unwell') && problem) return problem.short;
   if (group.status === 'waiting_for_room') return WAITS;
+  if (condition === 'unwell' && group.status === 'running') return UNFINISHED;
   return condition === 'moving' && group.status === 'degraded' ? 'Starting' : WORDS[condition];
 }
 
@@ -153,6 +156,16 @@ function troubleOf(app: AppNow): Trouble {
       question: `${app.problem.title}. What should I do?`,
       link: problemsLink(app.problem),
       act: 'See the problem',
+      app,
+    };
+  }
+  if (app.word === UNFINISHED) {
+    return {
+      key: app.id,
+      says: `The setup of ${app.name} is not finished.`,
+      question: `The setup of ${app.name} is not finished. What should I do?`,
+      link: appLink(app.id),
+      act: 'Finish it',
       app,
     };
   }

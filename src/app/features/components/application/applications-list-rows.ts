@@ -262,6 +262,14 @@ function subtitleOf({
       href: null,
     };
   }
+  if (group.setupUnfinished) {
+    const part = group.units?.find((unit) => unit.setupUnfinished)?.name;
+    return {
+      text: ['Setup is not finished', part].filter(Boolean).join(' · '),
+      tone: 'warn',
+      href: null,
+    };
+  }
   if (replicaShort) {
     return {
       text: `${replicas.ready} of ${replicas.desired} replicas ready`,
@@ -336,7 +344,8 @@ export function buildListRow(group: AppGroupView, ctx: ListRowContext): ListRow 
   const replicaShort =
     status === ApplicationStatusEnum.Running && replicas.known && replicas.ready < replicas.desired;
   const endpointBroken = isEndpointBroken(primary);
-  const attention = ATTENTION_STATUSES.has(status) || replicaShort || endpointBroken;
+  const attention =
+    ATTENTION_STATUSES.has(status) || !!group.setupUnfinished || replicaShort || endpointBroken;
 
   const host = hostOf(group.url ?? primary?.url);
   const subtitle = subtitleOf({

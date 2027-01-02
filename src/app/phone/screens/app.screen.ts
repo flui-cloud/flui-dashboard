@@ -1,4 +1,13 @@
-import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
@@ -22,6 +31,7 @@ import { sayDay } from '../model/words';
 import { PhoneBar } from '../ui/bar';
 import { PHONE_ICONS } from '../ui/icons';
 import { PhoneReading, Reading } from '../ui/reading';
+import { PhoneUnfinished } from '../ui/unfinished';
 import { PhoneWaiting } from '../ui/waiting';
 
 const LOOK_AGAIN_MS = 60_000;
@@ -30,13 +40,20 @@ const GOING = new Set(['running', 'degraded']);
 
 @Component({
   selector: 'app-app-screen',
-  imports: [PhoneWaiting, RouterLink, FlIcon, PhoneBar, PhoneReading],
+  imports: [PhoneWaiting, RouterLink, FlIcon, PhoneBar, PhoneReading, PhoneUnfinished],
   providers: [PHONE_ICONS, AppMeasures, ProblemPage],
   host: { class: 'fa-screen' },
   template: `
     <app-bar [title]="app()?.name ?? ''" back="/apps/applications" />
     <div class="fa-body">
       @if (app(); as app) {
+        @if (app.catalogInstallId; as installId) {
+          <app-phone-unfinished
+            [installId]="installId"
+            [canFinish]="mayRestart()"
+            (finished)="load()"
+          />
+        }
         @if (told(); as told) {
           <div class="fa-state">
             <h2 class="fa-title fa-title--mid" [class]="tone()" data-testid="state">
@@ -49,7 +66,7 @@ const GOING = new Set(['running', 'degraded']);
         }
         @if (going() && readings().length) {
           <app-reading [readings]="readings()" [label]="app.name" />
-        } @else if (!told()) {
+        } @else if (!told() && !unfinished()) {
           <div style="padding: 12px 24px 20px">
             @if (app.status !== 'running' || !startRefused()) {
               <div class="fa-figure fa-figure--huge" [class]="tone()" data-testid="state">
@@ -237,6 +254,10 @@ export class AppScreen {
   });
   /** Something is wrong enough to be said before anything else. */
   protected readonly told = computed(() => TROUBLED.has(this.now()?.condition ?? 'well'));
+  private readonly setup = viewChild(PhoneUnfinished);
+  protected readonly unfinished = computed(
+    () => !!this.setup()?.shown() || !!this.setup()?.underWay(),
+  );
   protected readonly going = computed(() => GOING.has(this.app()?.status ?? ''));
   protected readonly tone = computed(() => {
     const now = this.now();

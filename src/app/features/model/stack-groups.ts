@@ -118,6 +118,7 @@ export function withStacks(
       createdAt: stack.createdAt,
       components,
       stackId: stack.id,
+      setupUnfinished: units.some((unit) => unit.setupUnfinished),
       units,
     });
   }
