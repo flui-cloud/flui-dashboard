@@ -1,6 +1,13 @@
 @if (app(); as app) {
   <div class="fl-stack">
     <app-problem-banner [applicationId]="app.id" />
+    @if (app.catalogInstallId; as installId) {
+      <app-unfinished-install
+        [installId]="installId"
+        [canFinish]="!readOnly()"
+        (finished)="reloadAddresses()"
+      />
+    }
 
     <app-overview-summary [app]="app" />
 

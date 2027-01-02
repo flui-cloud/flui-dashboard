@@ -42,6 +42,10 @@ export interface ApplicationGroupDto {
     catalogSlug?: string;
     catalogInstallId?: string;
     /**
+     * True when its install from the catalog stopped short: the applications may run, and a step of their setup is still missing. `POST /catalog/installs/:id/resume` finishes it.
+     */
+    setupUnfinished?: boolean;
+    /**
      * Set when the group is a saved stack, which is only shown with `stacks=true`. It then has no `catalogInstallId`: its applications can come from several places, and removing them is done one component at a time.
      */
     stackId?: string;

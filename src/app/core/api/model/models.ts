@@ -999,6 +999,7 @@ export * from './triggerBuildResponseDto';
 export * from './triggerScheduledJobResponseDto';
 export * from './triggerStandaloneBuildDto';
 export * from './turnOnPushDto';
+export * from './unfinishedInstallDto';
 export * from './unitBuildDto';
 export * from './unitEnvVarDto';
 export * from './unitFactNumberDto';

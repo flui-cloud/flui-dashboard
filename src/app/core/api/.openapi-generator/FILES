@@ -1072,6 +1072,7 @@ model/triggerBuildDto.ts
 model/triggerBuildResponseDto.ts
 model/triggerScheduledJobResponseDto.ts
 model/triggerStandaloneBuildDto.ts
+model/unfinishedInstallDto.ts
 model/unitBuildDto.ts
 model/unitEnvVarDto.ts
 model/unitFactNumberDto.ts

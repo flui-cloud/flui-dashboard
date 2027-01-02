@@ -134,6 +134,7 @@ interface BundleMeta {
   url?: string;
   primaryComponentId?: string;
   catalogSlug?: string;
+  setupUnfinished?: boolean;
   category: Application['category'];
   createdAt: string;
 }
@@ -178,6 +179,7 @@ function bundleMetaOf(group: ApplicationGroupDto): { installId: string; meta: Bu
       url: group.url,
       primaryComponentId: group.primaryComponentId,
       catalogSlug: group.catalogSlug,
+      setupUnfinished: group.setupUnfinished,
       category: group.category,
       createdAt: group.createdAt,
     },
@@ -266,6 +268,7 @@ export class ApplicationService {
         url: m.url,
         catalogSlug: m.catalogSlug,
         catalogInstallId: installId,
+        setupUnfinished: m.setupUnfinished,
         primaryComponentId: m.primaryComponentId,
         projectId: primary?.projectId ?? null,
         createdAt: m.createdAt,

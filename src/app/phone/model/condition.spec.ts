@@ -106,6 +106,17 @@ describe('how everything is', () => {
     expect(appNow(group('web', 'stopped'), new Map(), [grave]).problem).toBeNull();
   });
 
+  it('does not call well an app whose setup stopped short', () => {
+    const app = appNow({ ...group('chat', 'running'), setupUnfinished: true }, new Map());
+    expect(app.condition).toBe('unwell');
+    expect(app.word).toBe('Setup not finished');
+    const [trouble] = troublesOf([app], [], []);
+    expect(trouble.says).toBe('The setup of chat is not finished.');
+    expect(trouble.link).toBe('/apps/applications/chat-1');
+    const down = appNow({ ...group('chat', 'failed'), setupUnfinished: true }, new Map());
+    expect(down.word).toBe('Down');
+  });
+
   it('gives an app that was just created a moment', () => {
     const at = Date.parse('2026-12-29T10:00:00Z');
     const made = { ...group('web', 'degraded'), createdAt: '2026-12-29T09:59:00Z' };
