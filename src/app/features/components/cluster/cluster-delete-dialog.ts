@@ -1,6 +1,7 @@
 import { Clipboard } from '@angular/cdk/clipboard';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { provideIcons } from '@ng-icons/core';
 import { lucideCheck, lucideCopy, lucideX } from '@ng-icons/lucide';
 import { firstValueFrom } from 'rxjs';
@@ -11,6 +12,8 @@ import { OwnServerClusterService } from '../../service/own-server-cluster.servic
 import { CopiesService } from '../../stacks/data/copies.service';
 import { HeldInstance } from '../../stacks/data/held-instances';
 import { HeldInstancesList } from '../../stacks/ui/held-instances-list';
+import { LostApplicationDto } from '../../../core/api/model/lostApplicationDto';
+import { LostApplicationsDto } from '../../../core/api/model/lostApplicationsDto';
 import { SshAccessService, SshAccessView } from '../../service/ssh-access.service';
 
 /** Servers no key of the person opens and whose SSH refuses passwords: once given back, only the provider console gets in. */
@@ -23,7 +26,7 @@ export function lockedOnceGivenBack(view: SshAccessView | null): string[] {
 
 @Component({
   selector: 'app-cluster-delete-dialog',
-  imports: [CdkTrapFocus, FlButton, FlIcon, FlSpinner, HeldInstancesList],
+  imports: [CdkTrapFocus, FlButton, FlIcon, FlSpinner, HeldInstancesList, RouterLink],
   providers: [provideIcons({ lucideX, lucideCopy, lucideCheck })],
   template: `
     <div
@@ -85,6 +88,56 @@ export function lockedOnceGivenBack(view: SshAccessView | null): string[] {
             <p>
               This removes the cluster, its nodes and everything on it, Workspaces and their files
               included. It cannot be undone.
+            </p>
+          }
+          @if (applications(); as apps) {
+            @if (apps.total > 0) {
+              <div class="fl-stack" data-testid="cluster-applications">
+                <p [class.text-fl-warning]="apps.withoutBackup > 0">
+                  {{ lost(apps) }}
+                </p>
+                <div class="text-fl-body-sm">
+                  <button
+                    type="button"
+                    class="fl-link"
+                    [attr.aria-expanded]="appsOpen()"
+                    aria-controls="lost-applications"
+                    data-testid="cluster-applications-toggle"
+                    (click)="appsOpen.set(!appsOpen())"
+                  >
+                    {{ appsOpen() ? 'Hide' : 'Show' }} applications
+                  </button>
+                </div>
+                @if (appsOpen()) {
+                  <ul id="lost-applications" class="m-0 max-h-48 list-none overflow-auto p-0">
+                    @for (app of apps.listed; track app.id) {
+                      <li class="flex justify-between gap-3 py-1 text-fl-body-sm">
+                        <a class="fl-link truncate" [routerLink]="['/apps/applications', app.id]">
+                          {{ app.name }}
+                        </a>
+                        <span
+                          class="shrink-0"
+                          [class.text-fl-warning]="app.holdsData && !app.lastBackupAt"
+                          [class.text-fl-ink-muted]="!app.holdsData || app.lastBackupAt"
+                          >{{ backupOf(app) }}</span
+                        >
+                      </li>
+                    }
+                    @if (apps.hidden > 0) {
+                      <li class="py-1 text-fl-body-sm text-fl-ink-muted">
+                        And {{ apps.hidden }} you cannot see.
+                      </li>
+                    }
+                  </ul>
+                  <p class="text-fl-body-sm text-fl-ink-muted">
+                    To back one up or move it, open it before you delete.
+                  </p>
+                }
+              </div>
+            }
+          } @else if (applicationsUnread()) {
+            <p class="text-fl-warning" data-testid="cluster-applications-unread">
+              Its applications could not be read. Any that run here are lost too, with their data.
             </p>
           }
           @if (instances(); as held) {
@@ -198,6 +251,9 @@ export class ClusterDeleteDialog implements OnInit {
   protected readonly locked = computed(() => lockedOnceGivenBack(this.access()));
   protected readonly instances = signal<readonly HeldInstance[] | null>(null);
   protected readonly instancesUnread = signal(false);
+  protected readonly applications = signal<LostApplicationsDto | null>(null);
+  protected readonly applicationsUnread = signal(false);
+  protected readonly appsOpen = signal(false);
   protected readonly byHandOpen = signal(false);
   protected readonly command = signal<string | null>(null);
   protected readonly commandError = signal<string | null>(null);
@@ -207,14 +263,42 @@ export class ClusterDeleteDialog implements OnInit {
     const id = this.clusterId();
     if (!id) return;
     this.copies.onCluster(id).then(
-      (held) => this.instances.set(held),
-      () => this.instancesUnread.set(true),
+      (taken) => {
+        this.instances.set(taken.instances);
+        this.applications.set(taken.applications);
+        this.applicationsUnread.set(!taken.applications);
+      },
+      () => {
+        this.instancesUnread.set(true);
+        this.applicationsUnread.set(true);
+      },
     );
     if (!this.ownServers()) return;
     firstValueFrom(this.sshAccess.get(id)).then(
       (view) => this.access.set(view),
       () => this.access.set(null),
     );
+  }
+
+  protected lost(apps: LostApplicationsDto): string {
+    const all =
+      apps.total === 1
+        ? '1 application is lost with it'
+        : `${apps.total} applications are lost with it`;
+    if (!apps.withoutBackup) return `${all}.`;
+    const without = apps.withoutBackup === 1 ? '1 keeps data' : `${apps.withoutBackup} keep data`;
+    return `${all}. ${without} with no backup.`;
+  }
+
+  protected backupOf(app: LostApplicationDto): string {
+    if (app.lastBackupAt) {
+      const day = new Date(app.lastBackupAt).toLocaleDateString('en-GB', {
+        day: 'numeric',
+        month: 'short',
+      });
+      return `Backed up ${day}`;
+    }
+    return app.holdsData ? 'No backup' : 'No data';
   }
 
   protected toggleByHand(): void {

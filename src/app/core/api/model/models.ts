@@ -535,6 +535,8 @@ export * from './loginDto';
 export * from './loginResponseDto';
 export * from './logsDto';
 export * from './lookedAtDto';
+export * from './lostApplicationDto';
+export * from './lostApplicationsDto';
 export * from './lostInstanceDto';
 export * from './lostRevisionDto';
 export * from './machineRoomDto';

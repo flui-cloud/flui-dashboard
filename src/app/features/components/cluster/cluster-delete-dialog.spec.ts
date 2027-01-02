@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed, fakeAsync, flush } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { OwnServerClusterService } from '../../service/own-server-cluster.service';
 import { CopiesService } from '../../stacks/data/copies.service';
@@ -25,6 +26,8 @@ const view = (over: Partial<SshAccessView> = {}): SshAccessView => ({
   ...over,
 });
 
+const none = { total: 0, withoutBackup: 0, hidden: 0, listed: [] };
+
 describe('deleting a cluster', () => {
   it('names the servers only the provider console would open once given back', () => {
     expect(lockedOnceGivenBack(view())).toEqual(['edge-master']);
@@ -47,6 +50,7 @@ describe('deleting a cluster', () => {
       TestBed.configureTestingModule({
         imports: [ClusterDeleteDialog],
         providers: [
+          provideRouter([]),
           { provide: SshAccessService, useValue: { get } },
           { provide: OwnServerClusterService, useValue: { uninstallCommand } },
           { provide: CopiesService, useValue: { onCluster } },
@@ -65,13 +69,44 @@ describe('deleting a cluster', () => {
 
     beforeEach(() => {
       get = jasmine.createSpy('get').and.returnValue(of(view()));
-      onCluster = jasmine.createSpy('onCluster').and.resolveTo([]);
+      onCluster = jasmine
+        .createSpy('onCluster')
+        .and.resolveTo({ instances: [], applications: none });
       uninstallCommand = jasmine.createSpy('uninstallCommand').and.resolveTo({
         command: "echo 'abc' | base64 -d | sudo sh",
         rootCommand: '',
         script: '',
       });
     });
+
+    it('says how many applications go, and lists them only when asked', fakeAsync(() => {
+      onCluster.and.resolveTo({
+        instances: [],
+        applications: {
+          total: 2,
+          withoutBackup: 1,
+          hidden: 1,
+          listed: [{ id: 'a1', name: 'db', holdsData: true, lastBackupAt: null }],
+        },
+      });
+      open(false);
+      expect(testid('cluster-applications')?.textContent).toContain(
+        '2 applications are lost with it. 1 keeps data with no backup.',
+      );
+      expect(testid('cluster-applications')?.textContent).not.toContain('db');
+      (testid('cluster-applications-toggle') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      const list = testid('cluster-applications');
+      expect(list?.querySelector('a')?.getAttribute('href')).toBe('/apps/applications/a1');
+      expect(list?.textContent).toContain('No backup');
+      expect(list?.textContent).toContain('And 1 you cannot see.');
+    }));
+
+    it('never reads an unanswered list as no applications', fakeAsync(() => {
+      onCluster.and.resolveTo({ instances: [], applications: null });
+      open(false);
+      expect(testid('cluster-applications-unread')).not.toBeNull();
+    }));
 
     it('on own servers, says they are given back and warns about a server no key of the person opens', fakeAsync(() => {
       open(true);
@@ -133,10 +168,13 @@ describe('deleting a cluster', () => {
     }));
 
     it('lists the temporary instances that are lost with it', fakeAsync(() => {
-      onCluster.and.resolveTo([
-        { id: 'i-1', name: 'Shop · try-1', state: 'ready' },
-        { id: 'i-2', name: 'Shop · try-2', state: 'removal_blocked' },
-      ]);
+      onCluster.and.resolveTo({
+        instances: [
+          { id: 'i-1', name: 'Shop · try-1', state: 'ready' },
+          { id: 'i-2', name: 'Shop · try-2', state: 'removal_blocked' },
+        ],
+        applications: none,
+      });
       open(false);
       expect(onCluster).toHaveBeenCalledWith('c-1');
       expect(testid('cluster-instances')?.textContent).toContain('Shop · try-1');

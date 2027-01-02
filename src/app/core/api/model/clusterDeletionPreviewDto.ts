@@ -7,10 +7,12 @@
  * https://openapi-generator.tech
  * Do not edit the class manually.
  */
+import { LostApplicationsDto } from './lostApplicationsDto';
 import { LostInstanceDto } from './lostInstanceDto';
 
 
 export interface ClusterDeletionPreviewDto { 
+    applications: LostApplicationsDto;
     temporaryInstances: Array<LostInstanceDto>;
 }
 

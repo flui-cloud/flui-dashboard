@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { ClustersService as ClustersApi } from '../../../core/api/api/clusters.service';
 import { StacksService as StacksApi } from '../../../core/api/api/stacks.service';
+import { LostApplicationsDto } from '../../../core/api/model/lostApplicationsDto';
 import { CloneStackDto } from '../../../core/api/model/cloneStackDto';
 import { CopyChoices, CopyPlan } from './copy-draft';
 import { HeldInstance } from './held-instances';
@@ -43,6 +44,12 @@ export interface Placed {
 }
 
 /** Copies of a stack: temporary instances, and permanent ones while they are being made. */
+/** What deleting a cluster takes along. */
+export interface TakenByCluster {
+  instances: HeldInstance[];
+  applications: LostApplicationsDto | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class CopiesService {
   private readonly api = inject(StacksApi);
@@ -223,15 +230,21 @@ export class CopiesService {
     return firstValueFrom(this.api.stackClonesControllerAbandon(stack.projectId, stack.id));
   }
 
-  /** The temporary instances that would go with a cluster, whichever stack they came from. */
-  async onCluster(clusterId: string): Promise<HeldInstance[]> {
+  /**
+   * What would go with a cluster. `applications` is null when the API does not
+   * say, which is not the same as none.
+   */
+  async onCluster(clusterId: string): Promise<TakenByCluster> {
     try {
       const answer = await firstValueFrom(
         this.clusters.clusterInstancesControllerPreview(clusterId),
       );
-      return answer.temporaryInstances;
+      return {
+        instances: answer.temporaryInstances,
+        applications: answer.applications ?? null,
+      };
     } catch (error) {
-      if (isWithoutStacks(error)) return [];
+      if (isWithoutStacks(error)) return { instances: [], applications: null };
       throw error;
     }
   }
