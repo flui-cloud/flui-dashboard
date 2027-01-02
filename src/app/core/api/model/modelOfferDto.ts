@@ -11,6 +11,10 @@
 
 export interface ModelOfferDto { 
     /**
+     * These models are offered as beta
+     */
+    beta?: boolean;
+    /**
      * The provider it belongs to, e.g. "hetzner"
      */
     provider: string;

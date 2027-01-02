@@ -11,6 +11,10 @@ import { DnsKeyClusterDto } from './dnsKeyClusterDto';
 
 
 export interface DnsKeyStatusDto { 
+    /**
+     * The DNS of this provider is beta
+     */
+    beta?: boolean;
     provider: string;
     /**
      * Whether a key made for DNS is connected

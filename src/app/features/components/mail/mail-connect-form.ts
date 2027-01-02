@@ -45,18 +45,17 @@ let nextId = 0;
       <legend>Provider</legend>
       <div class="grid grid-cols-1 gap-2 md:grid-cols-2">
         @for (p of providers(); track p.id) {
-          <label class="fl-radiocard" [attr.title]="p.unproven ? unprovenNote(p) : null">
+          <label class="fl-radiocard">
             <input
               type="radio"
               [name]="id + '-provider'"
               [checked]="chosen() === p.id"
-              [disabled]="!!p.unproven"
               (change)="choose(p.id)"
             />
             <span class="fl-radiocard__text">
               <span class="fl-radiocard__title">{{ p.name }}</span>
-              @if (p.unproven) {
-                <span class="fl-radiocard__desc">Coming soon</span>
+              @if (p.beta) {
+                <span class="fl-radiocard__desc">Beta</span>
               }
             </span>
           </label>
@@ -243,12 +242,8 @@ export class MailConnectForm implements OnInit {
   protected readonly sending = computed(() => activeIn(this.connections(), this.slot().id));
 
   ngOnInit(): void {
-    const offerable = this.providers().find((p) => !p.unproven);
+    const offerable = this.providers().find((p) => !p.beta);
     this.choose(offerable?.id ?? null);
-  }
-
-  protected unprovenNote(p: MailProviderProfile): string {
-    return `${p.name} is implemented but no message has been sent through it end to end yet.`;
   }
 
   protected known(provider: MailProviderId): MailDomainProofs[] {

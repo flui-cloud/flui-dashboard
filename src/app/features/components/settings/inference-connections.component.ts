@@ -173,7 +173,7 @@ const DEFAULT_PRESET = ACCOUNT_PRESETS[0];
                 (change)="applyPreset()"
               >
                 @for (o of offers(); track o.provider) {
-                  <option [value]="o.provider">{{ o.name }}</option>
+                  <option [value]="o.provider">{{ o.name }}{{ o.beta ? ' (beta)' : '' }}</option>
                 }
                 @for (p of presets; track p.id) {
                   <option [value]="p.id">{{ p.label }}</option>

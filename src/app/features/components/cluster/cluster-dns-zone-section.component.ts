@@ -202,7 +202,8 @@ export class ClusterDnsZoneSectionComponent {
   }
 
   protected getZoneDisplay(zone: DnsZoneResponseDto): string {
-    return getZoneDisplayName(zone.zoneName, zone.dnsProvider);
+    const name = getZoneDisplayName(zone.zoneName, zone.dnsProvider);
+    return zone.dnsBeta ? `${name} (beta)` : name;
   }
 
   protected certLabel(provider: string | undefined | null): string {

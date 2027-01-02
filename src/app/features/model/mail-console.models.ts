@@ -325,7 +325,7 @@ export interface MailProviderProfile {
   automatesDomain: boolean;
   blindSpot: string;
   fields: MailProviderField[];
-  unproven?: boolean;
+  beta?: boolean;
   credentialHelp?: {
     where: string;
     href: string;
@@ -376,7 +376,7 @@ export const MAIL_PROVIDERS: MailProviderProfile[] = [
     id: 'zeptomail',
     name: 'ZeptoMail',
     summary: 'Transactional only. Domains are verified in Zoho’s own console.',
-    unproven: true,
+    beta: true,
     scopes: ['transactional'],
     needsSecret: true,
     secretLabel: 'Send-mail token',
@@ -403,7 +403,7 @@ export const MAIL_PROVIDERS: MailProviderProfile[] = [
     id: 'smtp',
     name: 'SMTP relay',
     summary: 'Anything that speaks SMTP, including AWS SES. Nothing is set up for you.',
-    unproven: true,
+    beta: true,
     scopes: ['transactional', 'bulk'],
     needsSecret: true,
     secretLabel: 'Password',

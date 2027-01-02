@@ -11,6 +11,10 @@ import { DnsZoneReplicaResponseDto } from './dnsZoneReplicaResponseDto';
 
 
 export interface DnsZoneResponseDto { 
+    /**
+     * The DNS of its provider is beta
+     */
+    dnsBeta?: boolean;
     id: string;
     providerZoneId: string;
     zoneName: string;

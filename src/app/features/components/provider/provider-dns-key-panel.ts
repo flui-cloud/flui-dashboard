@@ -48,7 +48,10 @@ const ON_CLUSTER: Record<DnsKeyClusterDto['state'], { tone: StatusTone; label: s
   },
   template: `
     @if (!absent()) {
-      <fl-panel title="Key for DNS" data-testid="dns-key">
+      <fl-panel
+        [title]="status()?.beta ? 'Key for DNS (beta)' : 'Key for DNS'"
+        data-testid="dns-key"
+      >
         @if (canChange() && !asking() && status()) {
           <div panelActions class="fl-row">
             @if (status()?.connected) {

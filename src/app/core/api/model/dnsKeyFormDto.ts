@@ -11,6 +11,10 @@ import { DnsKeyFieldDto } from './dnsKeyFieldDto';
 
 
 export interface DnsKeyFormDto { 
+    /**
+     * The DNS of this provider is beta
+     */
+    beta?: boolean;
     provider: string;
     name: string;
     fields: Array<DnsKeyFieldDto>;
