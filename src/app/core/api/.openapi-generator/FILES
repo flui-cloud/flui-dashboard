@@ -352,6 +352,7 @@ model/confirmedInstancesDto.ts
 model/connectClientDto.ts
 model/connectDnsKeyDto.ts
 model/connectMailProviderDto.ts
+model/connectModelOfferDto.ts
 model/connectObjectStorageKeyDto.ts
 model/connectPatDto.ts
 model/connectPatResponseDto.ts
@@ -662,6 +663,7 @@ model/messagingCreateStreamDto.ts
 model/messagingPeekDto.ts
 model/messagingPublishDto.ts
 model/metricsDataPointDto.ts
+model/modelOfferDto.ts
 model/models.ts
 model/monthToDateDto.ts
 model/nameAvailabilityResponseDto.ts

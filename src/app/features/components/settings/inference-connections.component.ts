@@ -9,6 +9,7 @@ import {
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { provideIcons } from '@ng-icons/core';
 import { lucidePlus, lucideTrash2 } from '@ng-icons/lucide';
+import { ModelOfferDto } from '../../../core/api';
 import { InferenceSettingsService } from '../../service/inference-settings.service';
 import { ReadOnlySectionDirective } from '../../../shared/directives/read-only-section.directive';
 import { SandboxLevelNoticeComponent } from '../../../shared/components/sandbox-level-notice.component';
@@ -24,6 +25,7 @@ import { FlIcon } from '../../../ui/primitives/icon';
 import { FlSpinner } from '../../../ui/primitives/spinner';
 import { FlStatus } from '../../../ui/primitives/status';
 import { FlTag } from '../../../ui/primitives/tag';
+import { ModelOfferConnectComponent } from './model-offer-connect.component';
 
 interface ConnUiState {
   validating: boolean;
@@ -49,6 +51,7 @@ const DEFAULT_PRESET = CONNECTION_PRESETS[0];
     ReadOnlySectionDirective,
     SandboxLevelNoticeComponent,
     ReactiveFormsModule,
+    ModelOfferConnectComponent,
     FlAlert,
     FlField,
     FlPanel,
@@ -74,7 +77,7 @@ const DEFAULT_PRESET = CONNECTION_PRESETS[0];
           flButton
           size="sm"
           type="button"
-          (click)="showForm.set(true)"
+          (click)="openForm()"
         >
           <fl-icon name="lucidePlus" />
           Add connection
@@ -177,51 +180,63 @@ const DEFAULT_PRESET = CONNECTION_PRESETS[0];
                 formControlName="preset"
                 (change)="applyPreset()"
               >
+                @for (o of offers(); track o.provider) {
+                  <option [value]="o.provider">{{ o.name }}</option>
+                }
                 @for (p of presets; track p.id) {
                   <option [value]="p.id">{{ p.label }}</option>
                 }
               </select>
             </span>
           </fl-field>
-          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          @if (offer(); as o) {
+            <p class="text-fl-body-sm text-fl-ink-muted">
+              You pay for what you use. Answers come from {{ o.answersFrom }}.
+              <a class="fl-link" [href]="o.pricingUrl" target="_blank" rel="noopener noreferrer"
+                >Prices</a
+              >
+            </p>
+          } @else {
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <fl-field
+                label="Label"
+                for="conn-label"
+                [error]="isInvalid('label') ? 'Required.' : null"
+              >
+                <div class="fl-input fl-input--lg">
+                  <input id="conn-label" formControlName="label" placeholder="OpenAI (prod)" />
+                </div>
+              </fl-field>
+              <fl-field
+                label="Base URL"
+                for="conn-url"
+                [error]="isInvalid('baseUrl') ? 'Valid URL required.' : null"
+              >
+                <div class="fl-input fl-input--lg">
+                  <input
+                    id="conn-url"
+                    formControlName="baseUrl"
+                    placeholder="https://api.openai.com/v1"
+                  />
+                </div>
+              </fl-field>
+            </div>
             <fl-field
-              label="Label"
-              for="conn-label"
-              [error]="isInvalid('label') ? 'Required.' : null"
-            >
-              <div class="fl-input fl-input--lg">
-                <input id="conn-label" formControlName="label" placeholder="OpenAI (prod)" />
-              </div>
-            </fl-field>
-            <fl-field
-              label="Base URL"
-              for="conn-url"
-              [error]="isInvalid('baseUrl') ? 'Valid URL required.' : null"
+              label="API key"
+              for="conn-key"
+              [error]="isInvalid('apiKey') ? 'Required.' : null"
             >
               <div class="fl-input fl-input--lg">
                 <input
-                  id="conn-url"
-                  formControlName="baseUrl"
-                  placeholder="https://api.openai.com/v1"
+                  id="conn-key"
+                  type="password"
+                  formControlName="apiKey"
+                  placeholder="sk-…"
+                  autocomplete="new-password"
                 />
               </div>
             </fl-field>
-          </div>
-          <fl-field
-            label="API key"
-            for="conn-key"
-            [error]="isInvalid('apiKey') ? 'Required.' : null"
-          >
-            <div class="fl-input fl-input--lg">
-              <input
-                id="conn-key"
-                type="password"
-                formControlName="apiKey"
-                placeholder="sk-…"
-                autocomplete="new-password"
-              />
-            </div>
-          </fl-field>
+          }
           <label class="fl-check">
             <input type="checkbox" id="conn-default" formControlName="isDefault" />
             Set as default
@@ -231,15 +246,25 @@ const DEFAULT_PRESET = CONNECTION_PRESETS[0];
           }
           <div class="flex justify-end gap-2">
             <button flButton="ghost" type="button" (click)="cancelForm()">Cancel</button>
-            <button flButton="primary" type="submit" [disabled]="creating()">
-              @if (creating()) {
-                <fl-spinner label="Adding" />
-              }
-              Add
-            </button>
+            @if (!offer()) {
+              <button flButton="primary" type="submit" [disabled]="creating()">
+                @if (creating()) {
+                  <fl-spinner label="Adding" />
+                }
+                Add
+              </button>
+            }
           </div>
         </form>
       </fl-panel>
+      <!-- Made anew for each provider, so a key never goes to another one. -->
+      @for (o of chosen(); track o.provider) {
+        <app-model-offer-connect
+          [offer]="o"
+          [asDefault]="form.controls.isDefault.value"
+          (connected)="offerConnected($event.id)"
+        />
+      }
     }
   `,
 })
@@ -262,6 +287,11 @@ export class InferenceConnectionsComponent implements OnInit {
 
   protected readonly presets = CONNECTION_PRESETS;
 
+  /** One without its guide is connected by hand, as any other. */
+  protected readonly offers = computed(() => this.service.offers().filter(({ guide }) => guide));
+  protected readonly offer = signal<ModelOfferDto | null>(null);
+  protected readonly chosen = computed(() => [this.offer()].filter((one) => one !== null));
+
   readonly form = this.fb.nonNullable.group({
     preset: [DEFAULT_PRESET.id],
     label: [DEFAULT_PRESET.label, Validators.required],
@@ -270,8 +300,15 @@ export class InferenceConnectionsComponent implements OnInit {
     isDefault: [false],
   });
 
+  protected openForm(): void {
+    this.service.loadOffers();
+    this.showForm.set(true);
+  }
+
   applyPreset(): void {
-    const preset = CONNECTION_PRESETS.find((p) => p.id === this.form.controls.preset.value);
+    const chosen = this.form.controls.preset.value;
+    this.offer.set(this.offers().find(({ provider }) => provider === chosen) ?? null);
+    const preset = CONNECTION_PRESETS.find((p) => p.id === chosen);
     if (!preset || preset.id === 'custom') {
       this.form.patchValue({ label: '', baseUrl: '' });
       return;
@@ -379,7 +416,13 @@ export class InferenceConnectionsComponent implements OnInit {
     });
   }
 
+  protected offerConnected(id: string): void {
+    this.cancelForm();
+    this.validateConn(id);
+  }
+
   cancelForm(): void {
+    this.offer.set(null);
     this.showForm.set(false);
     this.form.reset({
       preset: DEFAULT_PRESET.id,

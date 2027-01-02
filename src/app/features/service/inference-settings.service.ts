@@ -4,6 +4,8 @@ import { Observable, tap, catchError, throwError } from 'rxjs';
 import { InferenceService } from '../../core/api/api/inference.service';
 import { AssistantService } from '../../core/api/api/assistant.service';
 import { InferenceConnectionDto } from '../../core/api/model/inferenceConnectionDto';
+import { ConnectModelOfferDto } from '../../core/api/model/connectModelOfferDto';
+import { ModelOfferDto } from '../../core/api/model/modelOfferDto';
 import { InferenceProviderInfoDto } from '../../core/api/model/inferenceProviderInfoDto';
 import { CreateInferenceConnectionDto } from '../../core/api/model/createInferenceConnectionDto';
 import { ValidationResultDto } from '../../core/api/model/validationResultDto';
@@ -40,6 +42,8 @@ export class InferenceSettingsService {
   readonly providers = signal<InferenceProviderInfoDto[]>([]);
   readonly configuredProviders = computed(() => this.providers().filter((p) => p.configured));
   readonly connections = signal<InferenceConnectionDto[]>([]);
+  /** Models the providers host, which nobody uses until their key is connected. */
+  readonly offers = signal<ModelOfferDto[]>([]);
   readonly recommendations = signal<AssistantRecommendationsDto | null>(null);
   readonly isHosted = signal(false);
 
@@ -80,6 +84,21 @@ export class InferenceSettingsService {
     );
   }
 
+  loadOffers(): Promise<boolean> {
+    return arrived(this.http.get<ModelOfferDto[]>(this.offersUrl()), (o) =>
+      this.offers.set(o ?? []),
+    );
+  }
+
+  connectOffer(provider: string, dto: ConnectModelOfferDto): Observable<InferenceConnectionDto> {
+    return this.http
+      .post<InferenceConnectionDto>(
+        `${this.offersUrl()}/${encodeURIComponent(provider)}/connect`,
+        dto,
+      )
+      .pipe(tap(() => this.loadConnections()));
+  }
+
   validateProvider(provider: InferenceProvider): Observable<ValidationResultDto> {
     return this.api.inferenceControllerValidateProvider(provider);
   }
@@ -106,6 +125,10 @@ export class InferenceSettingsService {
     return this.http.get<InferenceUsage>(`${this.appConfig.apiBaseUrl}/api/v1/inference/usage`, {
       params: { days },
     });
+  }
+
+  private offersUrl(): string {
+    return `${this.appConfig.apiBaseUrl}/api/v1/inference/offers`;
   }
 }
 
